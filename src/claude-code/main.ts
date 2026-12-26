@@ -1,7 +1,9 @@
 import { join } from "node:path";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect, Layer, Schema } from "effect";
+import { FetchHttpClient } from "effect/http";
 import type { PlatformError } from "effect/PlatformError";
+import { Accounts } from "../core/accounts.ts";
 import { Approvals } from "../core/approvals.ts";
 import { Registry } from "../core/registry.ts";
 import { Repositories } from "../core/repositories.ts";
@@ -23,7 +25,7 @@ type Setup = Readonly<{
 type LocalServices =
   Approvals | Repositories | InstalledSkills | DataDir | NodeServices.NodeServices;
 
-/** Everything except the publisher list and the reviewer, which tests replace. */
+/** Everything except the publisher list, GitHub accounts and the reviewer, which tests replace. */
 export const servicesFor = ({
   places,
   dataDir,
@@ -47,6 +49,7 @@ export const answer = (stdin: string): Promise<string> => {
   const services = Layer.mergeAll(
     servicesFor({ places, dataDir }),
     Registry.layer,
+    Accounts.layer().pipe(Layer.provide(FetchHttpClient.layer)),
     reviewer.pipe(Layer.provide(NodeServices.layer))
   );
   return Schema.decodeUnknownEffect(Schema.fromJsonString(HookInput))(stdin).pipe(

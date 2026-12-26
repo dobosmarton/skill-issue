@@ -4,14 +4,14 @@ import type { FileSystem } from "effect";
 import type { Origin } from "../core/assessment.ts";
 import type { Unit } from "../core/checker.ts";
 import type { SelfDescription } from "../core/claims.ts";
-import { SKILL_FILE } from "../core/skill-path.ts";
+import { describeManifest, PLUGIN_MANIFEST_FILE, PluginManifest } from "../core/plugin-manifest.ts";
+import { isSkillFile } from "../core/skill-path.ts";
 import { toSlug } from "../core/source.ts";
 import {
   InstalledPlugins,
   KnownMarketplaces,
   MarketplaceCatalog,
   PluginDirectoryBindings,
-  PluginManifest,
   readConfig,
 } from "./config-files.ts";
 import { isDirectory, namesIn } from "./lookup.ts";
@@ -44,7 +44,7 @@ const findSkillFiles = Effect.fnUntraced(function* (
     yield* namesIn(dir),
     Effect.fnUntraced(function* (name): Finding<readonly string[]> {
       const path = join(dir, name);
-      if (name === SKILL_FILE) return [path];
+      if (isSkillFile(name)) return [path];
       if (depth === 0 || name === "node_modules") return [];
       return (yield* isDirectory(path)) ? yield* findSkillFiles(path, depth - 1) : [];
     }),
@@ -60,11 +60,9 @@ const describePlugin = Effect.fnUntraced(function* (
   const skills = yield* Effect.forEach(skillFiles, describeSkillFile, {
     concurrency: FILE_CONCURRENCY,
   });
-  const manifest = yield* readConfig(PluginManifest, join(path, ".claude-plugin", "plugin.json"));
+  const manifest = yield* readConfig(PluginManifest, join(path, PLUGIN_MANIFEST_FILE));
   if (!manifest) return skills;
-  const { name = basename(path), description = null, author } = manifest;
-  const authorName = typeof author === "string" ? author : author?.name;
-  return [{ name, description, author: authorName ?? null }, ...skills];
+  return [describeManifest(manifest, basename(path)), ...skills];
 });
 
 /** Plugins from Claude's plugin directory are recorded as "github.com/owner/repo#folder". */

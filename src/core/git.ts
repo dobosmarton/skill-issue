@@ -11,6 +11,8 @@ export type RunGit<R = never> = (
 ) => Effect.Effect<GitResult, RepositoryUnavailable, R>;
 
 const TIMEOUT = "25 seconds";
+/** Trying again would most likely take just as long. */
+export const TOO_SLOW = "it took too long to download";
 const NEWLINE = "\n".charCodeAt(0);
 
 /** Never prompts, never runs repository hooks, and ignores the user's git configuration. */
@@ -49,16 +51,19 @@ export const gitFor = (slug: string, url: string): RunGit<ChildProcessSpawner> =
       return { ok: code === 0, raw: Buffer.from(raw) };
     },
     Effect.scoped,
-    Effect.timeout(TIMEOUT),
-    Effect.mapError((error) => new RepositoryUnavailable({ slug, reason: error.message }))
+    Effect.mapError(({ message }) => new RepositoryUnavailable({ slug, reason: message })),
+    Effect.timeoutOrElse({
+      duration: TIMEOUT,
+      orElse: () => Effect.fail(new RepositoryUnavailable({ slug, reason: TOO_SLOW })),
+    })
   );
 
 const pathInside = (folder: string, path: string): string =>
   folder === "" ? path : path.slice(folder.length + 1);
 
 /** Parses `git cat-file --batch` output: a "<id> blob <size>" line, the content, a newline. */
-export const parseBatch = (raw: Buffer): ReadonlyMap<string, string> => {
-  const texts = new Map<string, string>();
+export const parseBatch = (raw: Buffer): ReadonlyMap<string, Buffer> => {
+  const contents = new Map<string, Buffer>();
   let offset = 0;
   while (offset < raw.length) {
     const lineEnd = raw.indexOf(NEWLINE, offset);
@@ -67,20 +72,42 @@ export const parseBatch = (raw: Buffer): ReadonlyMap<string, string> => {
     offset = lineEnd + 1;
     if (type !== "blob") continue;
     const end = offset + Number(size);
-    texts.set(id, raw.toString("utf8", offset, end));
+    contents.set(id, raw.subarray(offset, end));
     offset = end + 1;
   }
-  return texts;
+  return contents;
+};
+
+/** Parses `git cat-file --batch-check` output. Missing files are left out. */
+export const parseSizes = (output: string): ReadonlyMap<string, number> =>
+  new Map(
+    output.split("\n").flatMap((line): readonly [string, number][] => {
+      const [, id, size] = /^([0-9a-f]{40}) blob (\d+)$/.exec(line) ?? [];
+      return id && size ? [[id, Number(size)]] : [];
+    })
+  );
+
+export type TreeEntry = Readonly<{
+  path: string;
+  id: string;
+  /** A submodule is another repository, shown as a folder. */
+  kind: "file" | "link" | "submodule";
+}>;
+
+const kindOf = (mode: string): TreeEntry["kind"] => {
+  if (mode === "120000") return "link";
+  return mode === "160000" ? "submodule" : "file";
 };
 
 /** Parses `git ls-tree -r -z` output. */
-export const parseTree = (output: string, folder: string): FileMap =>
-  new Map(
-    output.split("\0").flatMap((entry): readonly [string, string][] => {
-      const [, blob, path] = /^\d+ blob ([0-9a-f]{40})\t([\s\S]+)$/.exec(entry) ?? [];
-      return blob && path ? [[pathInside(folder, path), blob]] : [];
-    })
-  );
+export const parseTree = (output: string, folder: string): readonly TreeEntry[] =>
+  output.split("\0").flatMap((entry): readonly TreeEntry[] => {
+    const [, mode, id, path] = /^(\d+) \w+ ([0-9a-f]{40})\t([\s\S]+)$/.exec(entry) ?? [];
+    return mode && id && path ? [{ path: pathInside(folder, path), id, kind: kindOf(mode) }] : [];
+  });
+
+export const toFileMap = (entries: readonly TreeEntry[]): FileMap =>
+  new Map(entries.filter(({ kind }) => kind !== "submodule").map(({ path, id }) => [path, id]));
 
 /** One file version, as it appears in the set returned by `parseHistory`. */
 export const fileVersion = (path: string, blob: string): string => `${blob} ${path}`;

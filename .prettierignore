@@ -1,4 +1,6 @@
 plugin/dist
+/dist/
 package-lock.json
 data/official-skills.json
 repos/
+src/web/page/components/ui/

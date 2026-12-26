@@ -1,5 +1,7 @@
+import { describeAccount, relationTo } from "./accounts.ts";
+import type { Account, Relation } from "./accounts.ts";
 import type { Assessment, Subject } from "./assessment.ts";
-import { findMentions, imitatedAccount } from "./claims.ts";
+import { imitatedAccount, isNamedAfter } from "./claims.ts";
 import type { Claim } from "./claims.ts";
 import { isOfficial } from "./comparison.ts";
 import type { Comparison, Comparisons, OfficialComparison } from "./comparison.ts";
@@ -7,6 +9,16 @@ import { publisherOfRepo } from "./registry.ts";
 import type { Publisher, RegistryData } from "./registry.ts";
 import type { Match } from "./repository.ts";
 import { listSome } from "./wording.ts";
+
+/** Which companies a skill names, and who is behind its source. */
+export type Identity = Readonly<{
+  claims: readonly Claim[];
+  mentions: readonly Publisher[];
+  /** The company that the source belongs to. */
+  sourcePublisher: Publisher | null;
+  /** Null when it was not needed, or when GitHub could not tell. */
+  account: Account | null;
+}>;
 
 /** Everything known about a skill that matches no company's published files. */
 type Evidence = Readonly<{
@@ -23,6 +35,9 @@ type Evidence = Readonly<{
   /** False when that company's repositories could not be read. */
   isClaimChecked: boolean;
   mentions: readonly Publisher[];
+  account: Account | null;
+  /** Companies it is named after, although its source is known to be someone else's. */
+  strangers: readonly Publisher[];
   /** The official account that the source's account name imitates. */
   imitated: string | null;
   incomplete: readonly string[];
@@ -37,17 +52,21 @@ const differsOnlyInPackages = ({ files }: Subject, { different }: Match): boolea
   files.has("package.json") &&
   different.every((path) => path.startsWith("node_modules/"));
 
+const relationOf = (account: Account | null, publisher: Publisher): Relation =>
+  account === null ? "unclear" : relationTo(publisher, account);
+
 const gatherEvidence = (
   subject: Subject,
   registry: RegistryData,
-  claims: readonly Claim[],
+  { claims, mentions, sourcePublisher, account }: Identity,
   { found, unreachable }: Comparisons
 ): Evidence => {
   const { name, aliases, origin } = subject;
-  const sourcePublisher = publisherOfRepo(registry, origin.repo);
   const falseClaim = claims.find((claim) => claim.publisher !== sourcePublisher);
   const unreadPublishers = unreachable.map((slug) => publisherOfRepo(registry, slug));
-  const names = [...new Set([name, ...aliases])];
+  const isStranger = (publisher: Publisher): boolean =>
+    relationOf(account, publisher) === "unrelated" &&
+    [name, ...aliases].some((one) => isNamedAfter(one, publisher));
   return {
     subject,
     source: origin.repo ? `github.com/${origin.repo}` : origin.label,
@@ -56,7 +75,9 @@ const gatherEvidence = (
     official: found.filter(isOfficial).toSorted((a, b) => b.match.identical - a.match.identical)[0],
     falseClaim,
     isClaimChecked: !unreadPublishers.some((publisher) => publisher === falseClaim?.publisher),
-    mentions: [...new Set(names.flatMap((text) => findMentions(registry, text)))],
+    mentions,
+    account,
+    strangers: mentions.filter(isStranger),
     imitated: origin.repo ? imitatedAccount(registry, origin.repo) : null,
     incomplete:
       unreachable.length > 0
@@ -87,7 +108,7 @@ const editedOriginal: Explanation = ({ subject, official, sourcePublisher, incom
     headline: `${subject.name} is recorded as coming from ${sourcePublisher.name}, but the files are different.`,
     details: [
       `Not in any version at github.com/${official.slug}: ${listSome(official.match.different)}.`,
-      "Either it was edited on this computer, or it is not the original.",
+      "Either it was edited afterwards, or it is not the original.",
       ...incomplete,
     ],
   };
@@ -108,16 +129,19 @@ const changedCopy: Explanation = ({ subject, official, source, incomplete }) => 
   };
 };
 
-const falselyClaimed: Explanation = ({ subject, falseClaim, isClaimChecked, source }) => {
+const falselyClaimed: Explanation = (evidence) => {
+  const { subject, falseClaim, isClaimChecked, source, account } = evidence;
   if (!falseClaim || !isClaimChecked) return null;
   const company = falseClaim.publisher.name;
+  const isDisproved = relationOf(account, falseClaim.publisher) === "unrelated";
   return {
     verdict: "blocked",
-    headline: `${subject.name} says it is from ${company}, but that could not be confirmed.`,
+    headline: `${subject.name} says it is from ${company}, but ${isDisproved ? "it is not" : "that could not be confirmed"}.`,
     details: [
       `It says "${falseClaim.quote}".`,
+      ...(isDisproved && account ? [`It comes from ${describeAccount(account)}.`] : []),
       subject.origin.repo
-        ? `It was installed from ${source}, which is not a known ${company} account.`
+        ? `It comes from ${source}, which is not a known ${company} account.`
         : `Source: ${source}. It matches no known ${company} skill.`,
     ],
   };
@@ -144,25 +168,51 @@ const describeSource = ({ subject, atSource }: Evidence): readonly string[] => {
     : [`These files are not in that repository: ${listSome(different)}.`];
 };
 
-const unconfirmed = (evidence: Evidence): Assessment => {
-  const { subject, source, sourcePublisher, mentions, falseClaim, official, imitated } = evidence;
-  const others = mentions.filter((publisher) => publisher !== sourcePublisher);
+const describeMention = (account: Account | null, publisher: Publisher): string => {
+  const { name } = publisher;
+  return account?.website && relationTo(publisher, account) === "claimed"
+    ? `${name} is in its name. The account gives ${account.website} as its website, but GitHub has not confirmed that it owns it.`
+    : `${name} is in its name, but nothing shows that it comes from ${name}.`;
+};
+
+const describeUnconfirmed = (evidence: Evidence): readonly string[] => {
+  const { source, sourcePublisher, mentions, strangers, account } = evidence;
+  const { falseClaim, official, imitated } = evidence;
+  const others = mentions.filter(
+    (publisher) => publisher !== sourcePublisher && !strangers.includes(publisher)
+  );
+  return [
+    `Source: ${source}.`,
+    ...describeSource(evidence),
+    ...others.map((publisher) => describeMention(account, publisher)),
+    ...(falseClaim ? [`It says "${falseClaim.quote}", which could not be checked.`] : []),
+    ...(official ? [`${official.publisher.name} has a different skill with the same name.`] : []),
+    ...(imitated ? [`The account name is very close to the official "${imitated}".`] : []),
+    ...evidence.incomplete,
+  ];
+};
+
+/** Not blocked, because an honest skill for a company's product is often named after it. */
+const namedAfterStranger: Explanation = (evidence) => {
+  const { subject, strangers, account } = evidence;
+  if (strangers.length === 0 || account === null) return null;
+  const companies = strangers.map(({ name }) => name).join(" or ");
   return {
     verdict: "unknown",
-    headline: `${subject.name} has no confirmed publisher.`,
+    headline: `${subject.name} is not published by ${companies}.`,
     details: [
-      `Source: ${source}.`,
-      ...describeSource(evidence),
-      ...others.map(
-        ({ name }) => `${name} is in its name, but nothing shows that it comes from ${name}.`
-      ),
-      ...(falseClaim ? [`It says "${falseClaim.quote}", which could not be checked.`] : []),
-      ...(official ? [`${official.publisher.name} has a different skill with the same name.`] : []),
-      ...(imitated ? [`The account name is very close to the official "${imitated}".`] : []),
-      ...evidence.incomplete,
+      `It is named after ${companies}, but it comes from ${describeAccount(account)}.`,
+      ...describeUnconfirmed(evidence),
     ],
+    notPublishedBy: companies,
   };
 };
+
+const unconfirmed = (evidence: Evidence): Assessment => ({
+  verdict: "unknown",
+  headline: `${evidence.subject.name} has no confirmed publisher.`,
+  details: describeUnconfirmed(evidence),
+});
 
 /** In order of importance: the first one that applies is shown. */
 const EXPLANATIONS: readonly Explanation[] = [
@@ -171,16 +221,17 @@ const EXPLANATIONS: readonly Explanation[] = [
   changedCopy,
   falselyClaimed,
   imitatedSource,
+  namedAfterStranger,
 ];
 
 /** Explains a skill that matches no company's published files. */
 export const explainMismatch = (
   subject: Subject,
   registry: RegistryData,
-  claims: readonly Claim[],
+  identity: Identity,
   comparisons: Comparisons
 ): Assessment => {
-  const evidence = gatherEvidence(subject, registry, claims, comparisons);
+  const evidence = gatherEvidence(subject, registry, identity, comparisons);
   const explained = EXPLANATIONS.map((explain) => explain(evidence)).find((one) => one !== null);
   return explained ?? unconfirmed(evidence);
 };

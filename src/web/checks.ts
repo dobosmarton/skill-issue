@@ -1,0 +1,170 @@
+import { Cache, Context, Effect, Exit, Layer, Semaphore } from "effect";
+import type { FileSystem } from "effect";
+import type { Accounts } from "../core/accounts.ts";
+import type { Assessment } from "../core/assessment.ts";
+import { inspect } from "../core/checker.ts";
+import type { ReadError, RepositoryUnavailable } from "../core/errors.ts";
+import { toFileMap } from "../core/git.ts";
+import { checkWebsite } from "../core/install-check.ts";
+import { readPlugins, readSkills, toSubject } from "../core/offers.ts";
+import type { Offer } from "../core/offers.ts";
+import { Registry } from "../core/registry.ts";
+import { Repositories } from "../core/repositories.ts";
+import { readRepositoryFolder } from "../core/repository-files.ts";
+import type { Reviewer } from "../core/reviewer.ts";
+import type { Version } from "../core/versions.ts";
+import { LinkProblem } from "./api.ts";
+import type { Choice, Found, Report, Target } from "./api.ts";
+import { chooseOffers } from "./choose.ts";
+import { parseLink } from "./link.ts";
+import type { Link } from "./link.ts";
+
+type Services = Accounts | Registry | Repositories | Reviewer | FileSystem.FileSystem;
+type Checking<A, E = LinkProblem> = Effect.fn.Return<A, E, Services>;
+type RepositoryLink = Extract<Link, { kind: "repository" }>;
+
+const CHECKS_AT_ONCE = 6;
+const MAX_REMEMBERED = 1_000;
+const MAX_DESCRIPTION = 2_000;
+const REMEMBER_FOR = "10 minutes";
+/** A problem can be over in a moment, so it is not remembered for long. */
+const REMEMBER_PROBLEM_FOR = "5 seconds";
+
+const UNREADABLE =
+  "This is not a link to a skill. Paste a link from GitHub or skills.sh, or an install command.";
+const NOT_ON_GITHUB =
+  "Only skills on GitHub can be checked here. If this page links to a GitHub repository, paste that link.";
+const NO_SKILL =
+  "There is no skill or plugin at this address. A skill is a folder with a file called SKILL.md.";
+const NOT_FOUND = "Check the link. The repository may be private, deleted or very large.";
+
+const explainUnavailable = ({ message }: RepositoryUnavailable | ReadError): LinkProblem =>
+  new LinkProblem({ message: `Could not read ${message}. ${NOT_FOUND}` });
+
+const readOffers = Effect.fnUntraced(function* (
+  repo: string,
+  commit: string
+): Checking<readonly Offer[], RepositoryUnavailable> {
+  const repository = yield* (yield* Repositories).open(repo);
+  const files = toFileMap(yield* repository.entries("", commit));
+  const skills = yield* readSkills(repository, files);
+  return [...(yield* readPlugins(repository, files, skills)), ...skills];
+}, Effect.mapError(explainUnavailable));
+
+const resolve = Effect.fnUntraced(function* (
+  repo: string,
+  address: string
+): Checking<Version, RepositoryUnavailable> {
+  const repository = yield* (yield* Repositories).open(repo);
+  return yield* repository.resolve(address);
+}, Effect.mapError(explainUnavailable));
+
+/**
+ * GitHub shows every fork's commits under the address of the original, so a link can carry a
+ * well-known name and lead to a stranger's files.
+ */
+const warnAboutFork = (assessment: Assessment, repo: string): Assessment => ({
+  verdict: "blocked",
+  headline: `This link does not lead to a version that github.com/${repo} published.`,
+  details: [
+    "None of its branches or tags contain this version. GitHub also shows versions from other people's forks under this address.",
+    assessment.headline,
+    ...assessment.details,
+  ],
+});
+
+/** Anything longer is no real description, and would only fill the memory. */
+const describe = ({ self }: Offer): string | null =>
+  self[0]?.description?.slice(0, MAX_DESCRIPTION) ?? null;
+
+const toChoice = (offer: Offer, repo: string, commit: string): Choice => ({
+  repo,
+  commit,
+  folder: offer.folder,
+  kind: offer.kind,
+  name: offer.name,
+  description: describe(offer),
+  skillCount: offer.kind === "plugin" ? offer.self.length - 1 : 1,
+});
+
+const findInRepository = Effect.fnUntraced(function* ({
+  slug: repo,
+  address,
+  names,
+}: RepositoryLink): Checking<Found> {
+  const { commit, path } = yield* resolve(repo, address);
+  const chosen = chooseOffers(yield* readOffers(repo, commit), path, names);
+  if (chosen.length === 0) return yield* new LinkProblem({ message: NO_SKILL });
+  const choices = chosen.map((offer) => toChoice(offer, repo, commit));
+  return { _tag: "Repository", repo, choices };
+});
+
+const find = Effect.fnUntraced(function* (pasted: string): Checking<Found> {
+  const link = parseLink(pasted);
+  if (link === null) return yield* new LinkProblem({ message: UNREADABLE });
+  if (link.kind === "repository") return yield* findInRepository(link);
+  const assessment = checkWebsite(link.source, yield* Registry);
+  if (assessment === null) return yield* new LinkProblem({ message: NOT_ON_GITHUB });
+  return { _tag: "Website", assessment };
+});
+
+const inspectOffer = Effect.fnUntraced(function* (
+  offer: Offer,
+  repo: string,
+  { commit, isPublished }: Version
+): Checking<Assessment, RepositoryUnavailable | ReadError> {
+  const repository = yield* (yield* Repositories).open(repo);
+  const { files, source } = yield* readRepositoryFolder(repository, offer.folder, commit);
+  const assessment = yield* inspect(toSubject(offer, files, repo, commit), source);
+  if (isPublished || assessment.verdict === "verified") return assessment;
+  // A fork can also hold files that the repository did publish.
+  const published = yield* repository.match(files, offer.folder, null);
+  return published?.different.length === 0 ? assessment : warnAboutFork(assessment, repo);
+});
+
+const check = Effect.fnUntraced(function* (target: Target): Checking<Report> {
+  const { repo, folder, kind } = target;
+  const version = yield* resolve(repo, target.commit);
+  const offers = yield* readOffers(repo, version.commit);
+  const offer = offers.find((one) => one.kind === kind && one.folder === folder);
+  if (!offer) return yield* new LinkProblem({ message: NO_SKILL });
+
+  const assessment = yield* inspectOffer(offer, repo, version).pipe(
+    Effect.mapError(explainUnavailable)
+  );
+  return {
+    ...target,
+    name: offer.name,
+    description: describe(offer),
+    assessment,
+  };
+});
+
+const make = Effect.gen(function* () {
+  const services = yield* Effect.context<Services>();
+  const places = yield* Semaphore.make(CHECKS_AT_ONCE);
+  const answer = <A>(
+    asked: Effect.Effect<A, LinkProblem, Services>
+  ): Effect.Effect<A, LinkProblem> =>
+    asked.pipe(Semaphore.withPermit(places), Effect.provideContext(services));
+
+  const reports = yield* Cache.makeWith((target: Target) => answer(check(target)), {
+    capacity: MAX_REMEMBERED,
+    timeToLive: (exit) => (Exit.isSuccess(exit) ? REMEMBER_FOR : REMEMBER_PROBLEM_FOR),
+  });
+  return {
+    find: (pasted: string): Effect.Effect<Found, LinkProblem> => answer(find(pasted)),
+    check: (target: Target): Effect.Effect<Report, LinkProblem> => Cache.get(reports, target),
+  };
+});
+
+/** Answers what the website asks. Results are shared by everyone who asks for the same version. */
+export class Checks extends Context.Service<
+  Checks,
+  {
+    readonly find: (pasted: string) => Effect.Effect<Found, LinkProblem>;
+    readonly check: (target: Target) => Effect.Effect<Report, LinkProblem>;
+  }
+>()("skill-issue/web/Checks") {
+  static readonly layer: Layer.Layer<Checks, never, Services> = Layer.effect(Checks, make);
+}

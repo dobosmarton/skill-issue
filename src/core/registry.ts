@@ -6,6 +6,8 @@ export const Publisher = Schema.Struct({
   name: Schema.NonEmptyString,
   /** Lowercase names the company goes by. */
   aliases: Schema.NonEmptyArray(Schema.String),
+  /** True for names such as "Linear", because "linear-algebra" is not named after the company. */
+  isOrdinaryWord: Schema.optionalKey(Schema.Boolean),
   /** GitHub accounts proven to belong to the company; see scripts/verify-publishers.ts. */
   owners: Schema.NonEmptyArray(Schema.String),
   sites: Schema.Array(Schema.String),

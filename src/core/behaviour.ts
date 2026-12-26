@@ -1,10 +1,10 @@
 import { Effect } from "effect";
 import type { FileSystem } from "effect";
-import type { PlatformError } from "effect/PlatformError";
 import type { Assessment } from "./assessment.ts";
 import type { SelfDescription } from "./claims.ts";
 import { readContents } from "./contents.ts";
-import type { Contents, UnreadFile } from "./contents.ts";
+import type { Contents, FileSource, UnreadFile } from "./contents.ts";
+import type { ReadError } from "./errors.ts";
 import { findFacts } from "./facts.ts";
 import type { Facts } from "./facts.ts";
 import { publisherOfHost, Registry } from "./registry.ts";
@@ -15,8 +15,7 @@ import { listSome } from "./wording.ts";
 
 export type Reviewed = Readonly<{
   name: string;
-  /** Path inside the skill → where the file is on this computer. */
-  locations: ReadonlyMap<string, string>;
+  source: FileSource;
   self: readonly SelfDescription[];
 }>;
 
@@ -70,6 +69,14 @@ const describeNotes = (concerns: readonly Concern[]): readonly string[] => {
   ];
 };
 
+const describeMismatch = (name: string, { publisher, notPublishedBy }: Assessment): string => {
+  const mismatch = "does things its description does not mention";
+  if (publisher !== undefined) return `${name} is published by ${publisher}, but it ${mismatch}.`;
+  return notPublishedBy === undefined
+    ? `${name} ${mismatch}.`
+    : `${name} is not published by ${notPublishedBy}, and it ${mismatch}.`;
+};
+
 const describeUnreviewed = (count: number): readonly string[] => {
   if (count === 0) return [];
   const [files, them] = count === 1 ? ["1 file", "it"] : [`${count} files`, "them"];
@@ -99,14 +106,29 @@ const reviewParts = Effect.fnUntraced(function* (
 });
 
 /**
- * Adds what a skill does to what is known about its publisher. It can turn "unknown" into
- * "blocked", but never the other way round.
+ * A review also objects to harmless things now and then. When a known company is behind a skill,
+ * its word is therefore not enough to block it, and the user decides.
+ */
+const objectTo = (
+  name: string,
+  assessment: Assessment
+): Pick<Assessment, "verdict" | "headline"> =>
+  assessment.verdict === "blocked"
+    ? assessment
+    : {
+        verdict: assessment.publisher === undefined ? "blocked" : "unknown",
+        headline: describeMismatch(name, assessment),
+      };
+
+/**
+ * Adds what a skill does to what is known about its publisher. That can only make the verdict
+ * stricter, whoever published it.
  */
 export const addBehaviour = Effect.fnUntraced(function* (
   assessment: Assessment,
   reviewed: Reviewed
-): Effect.fn.Return<Assessment, PlatformError, Registry | Reviewer | FileSystem.FileSystem> {
-  const contents = yield* readContents(reviewed.locations);
+): Effect.fn.Return<Assessment, ReadError, Registry | Reviewer | FileSystem.FileSystem> {
+  const contents = yield* readContents(reviewed.source);
   const { reviews, unreviewedFiles } = yield* reviewParts(reviewed, contents.parts);
   const concerns = reviews.flatMap((review) => review.concerns);
   const serious = concerns.filter((concern) => concern.serious);
@@ -118,14 +140,15 @@ export const addBehaviour = Effect.fnUntraced(function* (
     ...describeNotes(concerns.filter((concern) => !concern.serious)),
     ...describeUnreviewed(unreviewedFiles),
   ];
-  if (serious.length === 0) return { ...assessment, details };
+  const isReviewed = unreviewedFiles === 0;
+  if (serious.length === 0) return { ...assessment, details, isReviewed };
 
-  const isAlreadyBlocked = assessment.verdict === "blocked";
+  const { verdict, headline } = objectTo(reviewed.name, assessment);
   return {
-    verdict: "blocked",
-    headline: isAlreadyBlocked
-      ? assessment.headline
-      : `${reviewed.name} does things its description does not mention.`,
+    ...assessment,
+    verdict,
+    headline,
     details: [...serious.map(describeConcern), ...details],
+    isReviewed,
   };
 });

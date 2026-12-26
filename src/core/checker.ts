@@ -1,11 +1,13 @@
 import { Effect, Option } from "effect";
 import type { FileSystem } from "effect";
+import type { Accounts } from "./accounts.ts";
 import { Approvals } from "./approvals.ts";
 import { assess } from "./assess.ts";
-import type { Assessment, Origin, Verdict } from "./assessment.ts";
+import type { Assessment, Origin, Subject, Verdict } from "./assessment.ts";
 import { addBehaviour } from "./behaviour.ts";
 import { findClaims } from "./claims.ts";
 import type { SelfDescription } from "./claims.ts";
+import type { FileSource } from "./contents.ts";
 import type { ReadError } from "./errors.ts";
 import { publisherOfRepo, Registry } from "./registry.ts";
 import type { Repositories } from "./repositories.ts";
@@ -34,7 +36,8 @@ export type CheckResult = Readonly<{
   assessment: Assessment | null;
 }>;
 
-export type CheckServices = Approvals | Registry | Repositories | Reviewer | FileSystem.FileSystem;
+export type CheckServices =
+  Accounts | Approvals | Registry | Repositories | Reviewer | FileSystem.FileSystem;
 type Checking<A> = Effect.fn.Return<A, ReadError, CheckServices>;
 
 type Inspection = Readonly<{ fingerprint: string; assessment: Assessment }>;
@@ -45,18 +48,22 @@ export type Baseline = Readonly<{ label: string; isAccepted: boolean; isFromComp
 const SETUP_CONCURRENCY = 4;
 const APPROVED: CheckResult = { verdict: "approved", assessment: null };
 
-/**
- * Finds out who published a unit and, unless a company we know did, what it does. Earlier
- * approvals are not considered.
- */
+/** Finds out who published a skill, and what it does. */
+export const inspect = Effect.fnUntraced(function* (
+  subject: Subject,
+  source: FileSource
+): Effect.fn.Return<Assessment, ReadError, Exclude<CheckServices, Approvals>> {
+  const published = yield* assess(subject);
+  return yield* addBehaviour(published, { name: subject.name, source, self: subject.self });
+});
+
+/** Inspects an installed unit. Earlier approvals are not considered. */
 export const inspectUnit = Effect.fnUntraced(function* (unit: Unit): Checking<Inspection> {
-  const { files, locations, fingerprint } = yield* readSkillFiles(unit.path);
+  const { files, source, fingerprint } = yield* readSkillFiles(unit.path);
   const self = yield* unit.self;
   const aliases = unit.kind === "plugin" ? [] : self.map((description) => description.name);
-  const { label: name, origin } = unit;
-  const published = yield* assess({ name, aliases, self, files, origin });
-  if (published.publisher !== undefined) return { fingerprint, assessment: published };
-  return { fingerprint, assessment: yield* addBehaviour(published, { name, locations, self }) };
+  const subject = { name: unit.label, aliases, self, files, origin: unit.origin };
+  return { fingerprint, assessment: yield* inspect(subject, source) };
 });
 
 /** Checks an installed unit. Only the first check of a given version needs the network. */
@@ -73,7 +80,8 @@ export const checkUnit = Effect.fnUntraced(function* (unit: Unit): Checking<Chec
 
   // The files may have changed since the first fingerprint, so the inspected one is recorded.
   const { assessment, fingerprint: inspected } = yield* inspectUnit(unit);
-  yield* assessment.verdict === "verified"
+  // Without a review, a company's skill may run, but the review is tried again later.
+  yield* assessment.verdict === "verified" && assessment.isReviewed
     ? approvals.approve(inspected, unit.label, "verified")
     : approvals.saveResult(inspected, assessment);
   return { verdict: assessment.verdict, assessment };

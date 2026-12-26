@@ -1,7 +1,9 @@
 import { defineConfig } from "oxlint";
 
 export default defineConfig({
-  ignorePatterns: ["plugin/dist/**", "repos/**"],
+  // The components in ui/ are shadcn's own code, in shadcn's style.
+  ignorePatterns: ["dist/**", "plugin/dist/**", "repos/**", "src/web/page/components/ui/**"],
+  plugins: ["typescript", "unicorn", "oxc", "react"],
   categories: { correctness: "error" },
   rules: {
     // How code is written in this project.
@@ -12,6 +14,12 @@ export default defineConfig({
     "typescript/explicit-function-return-type": "error",
     "typescript/explicit-module-boundary-types": "error",
     "typescript/no-explicit-any": "error",
+
+    // The page shows text from skills that nobody has checked. It must never become HTML.
+    "react/no-danger": "error",
+    "react/jsx-no-script-url": "error",
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
 
     // Common mistakes that the "correctness" category leaves out.
     "no-array-constructor": "error",

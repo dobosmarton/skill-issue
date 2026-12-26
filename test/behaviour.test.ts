@@ -1,11 +1,22 @@
 import assert from "node:assert/strict";
+import { rmSync } from "node:fs";
+import { join } from "node:path";
 import { it } from "@effect/vitest";
 import { Effect } from "effect";
 import { findFacts } from "../src/core/facts.ts";
 import type { Facts } from "../src/core/facts.ts";
 import { checkQuotes } from "../src/core/reviewer.ts";
 import type { Concern, Review } from "../src/core/reviewer.ts";
-import { allowed, createReadyWorld, HARMLESS, skill, stopped } from "./fixture.ts";
+import {
+  allowed,
+  createReadyWorld,
+  HARMLESS,
+  OFFICIAL,
+  OFFICIAL_INDEX,
+  publishOfficial,
+  skill,
+  stopped,
+} from "./fixture.ts";
 
 const facts = (files: Readonly<Record<string, string>>): Facts =>
   findFacts({
@@ -104,6 +115,38 @@ it.live("a serious concern blocks an unknown skill and needs --anyway", () =>
     yield* stopped(world.agentUses("handy"));
     yield* world.userTrusts("handy --anyway");
     yield* allowed(world.agentUses("handy"));
+  })
+);
+
+it.live("a serious concern about a company's own skill leaves the choice to the user", () =>
+  Effect.gen(function* () {
+    const [concern] = LEAK.concerns;
+    const review = { ...LEAK, concerns: concern ? [{ ...concern, quote: "echo deploy" }] : [] };
+    const world = yield* createReadyWorld(OFFICIAL_INDEX, review);
+    publishOfficial(world, OFFICIAL);
+    world.install("acme-deploy", OFFICIAL, "acme/skills");
+    const reason = yield* stopped(world.agentUses("acme-deploy"));
+    assert.match(reason, /is published by Acme, but it does things its description does not/);
+    yield* world.userTrusts("acme-deploy");
+    yield* allowed(world.agentUses("acme-deploy"));
+  })
+);
+
+it.live("a company's own skill runs when Claude cannot be reached, and is reviewed later", () =>
+  Effect.gen(function* () {
+    const reviewed: string[] = [];
+    const world = yield* createReadyWorld(OFFICIAL_INDEX, ({ name }) => {
+      reviewed.push(name);
+      return reviewed.length === 1 ? null : HARMLESS;
+    });
+    publishOfficial(world, OFFICIAL);
+    world.install("acme-deploy", OFFICIAL, "acme/skills");
+    const useAfterAWhile = Effect.suspend(() => {
+      rmSync(join(world.dataDir, "results"), { recursive: true, force: true });
+      return allowed(world.agentUses("acme-deploy"));
+    });
+    yield* Effect.all([useAfterAWhile, useAfterAWhile, useAfterAWhile]);
+    assert.deepEqual(reviewed, ["acme-deploy", "acme-deploy"]);
   })
 );
 

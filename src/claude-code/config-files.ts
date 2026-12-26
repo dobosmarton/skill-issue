@@ -57,12 +57,6 @@ export const PluginDirectoryBindings = Schema.Struct({
   bindings: Schema.Record(Schema.String, Schema.Struct({ repositoryKey: OptionalText })),
 });
 
-export const PluginManifest = Schema.Struct({
-  name: OptionalText,
-  description: OptionalText,
-  author: Schema.optionalKey(Schema.Union([Schema.String, Schema.Struct({ name: OptionalText })])),
-});
-
 export const SyncedSkills = Schema.Struct({
   skills: Schema.Array(Schema.Struct({ name: Schema.String, source: OptionalText })),
 });

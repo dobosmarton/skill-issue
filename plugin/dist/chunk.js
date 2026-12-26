@@ -208,6 +208,7 @@ function isError(input) {
 function isIterable(input) {
   return hasProperty2(input, Symbol.iterator) || isString(input);
 }
+var or = /* @__PURE__ */ dual(2, (self, that) => (a) => self(a) || that(a));
 
 // src/claude-code/shell-tools.ts
 var SHELL_TOOLS = ["Bash", "PowerShell"];
@@ -252,5 +253,6 @@ export {
   isTagged,
   isError,
   isIterable,
+  or,
   isShellTool
 };

@@ -30,5 +30,9 @@ export const Assessment = Schema.Struct({
   details: Schema.Array(Schema.String),
   /** The company that published all of the skill's own files. Absent when that is not proven. */
   publisher: Schema.optionalKey(Schema.String),
+  /** The company in the skill's name, when someone else is known to have published it. */
+  notPublishedBy: Schema.optionalKey(Schema.String),
+  /** Whether Claude reviewed what it does. Absent when that was not asked. */
+  isReviewed: Schema.optionalKey(Schema.Boolean),
 });
 export type Assessment = typeof Assessment.Type;

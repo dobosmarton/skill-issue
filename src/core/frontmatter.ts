@@ -12,7 +12,23 @@ const FIELD = /^(\s*)([A-Za-z_-]+):\s*(.*)$/;
 /** ">-" or "|": the value is on the indented lines below. */
 const BLOCK_MARKER = /^[>|][+-]?\d*$/;
 
-const unquote = (value: string): string => value.trim().replace(/^(["'])(.*)\1$/s, "$2");
+const QUOTED = /^(["'])(.*)\1$/s;
+const ESCAPED = /\\(?:x([\da-fA-F]{2})|u([\da-fA-F]{4})|U([\da-fA-F]{8})|(.))/gs;
+const LAST_CHARACTER = 0x10ffff;
+
+const readEscape = (_: string, x?: string, u?: string, long?: string, other = ""): string => {
+  const code = x ?? u ?? long;
+  if (code === undefined) return /[nrt]/.test(other) ? " " : other;
+  return String.fromCodePoint(Math.min(parseInt(code, 16), LAST_CHARACTER));
+};
+
+/** Undoes escapes too. "\x56ercel" would otherwise hide a name from us, but not from an agent. */
+const unquote = (value: string): string => {
+  const trimmed = value.trim();
+  const [, quote, text = trimmed] = QUOTED.exec(trimmed) ?? [];
+  if (quote === undefined) return trimmed;
+  return quote === "'" ? text.replaceAll("''", "'") : text.replace(ESCAPED, readEscape);
+};
 
 const readIndentedLines = (lines: readonly string[], start: number, indent: number): string => {
   const rest = lines.slice(start);

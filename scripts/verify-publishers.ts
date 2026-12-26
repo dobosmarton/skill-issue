@@ -9,6 +9,7 @@ import { Console, Effect, Schema } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { ownsHost, Registry } from "../src/core/registry.ts";
 import type { Publisher } from "../src/core/registry.ts";
+import { hostOf } from "../src/core/source.ts";
 
 const Organization = Schema.fromJsonString(
   Schema.Struct({
@@ -33,15 +34,12 @@ const siteLinksTo = (site: string, owner: string): Effect.Effect<boolean> =>
     Effect.orElseSucceed(() => false)
   );
 
-const hostOf = (address: string): string =>
-  URL.parse(address.includes("://") ? address : `https://${address}`)?.hostname ?? "";
-
 const hasVerifiedDomain = Effect.fnUntraced(
   function* (owner: string, publisher: Publisher) {
     const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
     const output = yield* spawner.string(ChildProcess.make("gh", ["api", `orgs/${owner}`]));
     const { is_verified, blog } = yield* Schema.decodeUnknownEffect(Organization)(output);
-    return is_verified === true && ownsHost(publisher, hostOf(blog ?? ""));
+    return is_verified === true && ownsHost(publisher, hostOf(blog ?? "") ?? "");
   },
   Effect.orElseSucceed(() => false)
 );

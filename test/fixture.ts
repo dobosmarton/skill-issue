@@ -4,10 +4,14 @@ import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { Effect, Layer } from "effect";
+import type { FileSystem } from "effect";
 import type { HookInput, HookOutput } from "../src/claude-code/hook-messages.ts";
 import { servicesFor } from "../src/claude-code/main.ts";
 import { respond } from "../src/claude-code/respond.ts";
+import { Accounts, AccountUnavailable } from "../src/core/accounts.ts";
+import type { Account } from "../src/core/accounts.ts";
 import { Registry } from "../src/core/registry.ts";
+import type { Repositories } from "../src/core/repositories.ts";
 import type { Publisher, RegistryData } from "../src/core/registry.ts";
 import { Reviewer, ReviewUnavailable } from "../src/core/reviewer.ts";
 import type { Review, ReviewRequest } from "../src/core/reviewer.ts";
@@ -23,8 +27,17 @@ export type World = Readonly<{
   home: string;
   project: string;
   dataDir: string;
+  /** The engine's services, for tests that do not go through Claude Code. */
+  services: Layer.Layer<
+    Accounts | Registry | Repositories | Reviewer | FileSystem.FileSystem,
+    Error
+  >;
   /** Commits files to a pretend GitHub repository. */
   publish: (slug: string, files: Files) => void;
+  /** Where that pretend repository is on this computer. */
+  repositoryDir: (slug: string) => string;
+  /** Tells who owns a pretend repository. Without this, GitHub cannot say. */
+  register: (slug: string, account: Partial<Account>) => void;
   /** Puts a skill in the user's skills folder, optionally with a recorded source. */
   install: (name: string, files: Files, source?: string) => void;
   start: Answer<HookOutput>;
@@ -71,10 +84,13 @@ export const stopped = (answer: Answer<string | null>): Answer<string> =>
 export const allowed = (answer: Answer<string | null>): Answer<void> =>
   answer.pipe(Effect.map((reason) => assert.equal(reason, null)));
 
-const git = (dir: string, ...args: readonly string[]): void => {
+/** Runs git in a pretend repository and gives its output. */
+export const git = (dir: string, ...args: readonly string[]): string => {
   const settings = ["user.name=t", "user.email=t@example.com", "commit.gpgsign=false"];
   const options = settings.flatMap((setting) => ["-c", setting]);
-  execFileSync("git", [...options, ...args], { cwd: dir, stdio: "pipe" });
+  return execFileSync("git", [...options, ...args], { cwd: dir, stdio: "pipe" })
+    .toString()
+    .trim();
 };
 
 const commitTo = (dir: string, files: Files): void => {
@@ -94,6 +110,16 @@ const pretendReviewer = (review: PretendReview): Layer.Layer<Reviewer> =>
       return answer
         ? Effect.succeed(answer)
         : Effect.fail(new ReviewUnavailable({ reason: "offline" }));
+    },
+  });
+
+const pretendAccounts = (known: ReadonlyMap<string, Account>): Layer.Layer<Accounts> =>
+  Layer.succeed(Accounts, {
+    ownerOf: (slug) => {
+      const account = known.get(slug);
+      return account
+        ? Effect.succeed(account)
+        : Effect.fail(new AccountUnavailable({ reason: "offline" }));
     },
   });
 
@@ -139,6 +165,7 @@ export const createWorld = (
   const configDir = join(home, ".claude");
   [configDir, project, github].forEach((dir) => mkdirSync(dir, { recursive: true }));
   const sources = new Map<string, object>();
+  const accounts = new Map<string, Account>();
 
   const layer = Layer.mergeAll(
     servicesFor({
@@ -147,6 +174,7 @@ export const createWorld = (
       urlFor: (slug) => `file://${join(github, slug)}`,
     }),
     pretendReviewer(review),
+    pretendAccounts(accounts),
     Layer.succeed(Registry, { publishers: [ACME], officialSkills })
   );
 
@@ -155,9 +183,16 @@ export const createWorld = (
     home,
     project,
     dataDir,
+    services: layer,
+    repositoryDir: (slug) => join(github, slug),
     // Services are rebuilt for every call, because every hook call is a new process.
     ...actionsIn(project, (input) => respond(input).pipe(Effect.provide(layer))),
     publish: (slug, files) => commitTo(join(github, slug), files),
+    register: (slug, account): void => {
+      const login = slug.split("/")[0] ?? slug;
+      const unproven = { isPersonal: false, website: null, isWebsiteProven: false };
+      accounts.set(slug, { login, ...unproven, ...account });
+    },
     install: (name, files, source): void => {
       writeFiles(join(configDir, "skills", name), files);
       const skillPath = `skills/${name}/SKILL.md`;

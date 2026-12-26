@@ -1,5 +1,9 @@
 # plugin/dist is build output, but it is committed on purpose: it is what users run.
 
+# The built website, and the repositories it has downloaded
+/dist/
+/.website-data/
+
 # Installed packages
 node_modules/
 

@@ -75,6 +75,10 @@ export const findMentions = (registry: RegistryData, text: string): readonly Pub
   );
 };
 
+/** Whether a name with a company in it means that company, and not the ordinary word. */
+export const isNamedAfter = (name: string, { aliases, isOrdinaryWord }: Publisher): boolean =>
+  isOrdinaryWord !== true || aliases.includes(normalize(name));
+
 const isOneTypoApart = (a: string, b: string): boolean => {
   if (Math.abs(a.length - b.length) > 1) return false;
   const start = [...a].findIndex((char, index) => char !== b[index]);

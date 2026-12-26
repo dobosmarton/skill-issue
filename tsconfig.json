@@ -20,5 +20,6 @@
     "resolveJsonModule": true,
     "skipLibCheck": true
   },
-  "include": ["src", "scripts", "test", "vitest.config.ts", "oxlint.config.ts"]
+  "include": ["src", "scripts", "test", "vite.config.ts", "vitest.config.ts", "oxlint.config.ts"],
+  "exclude": ["src/web/page", "test/page.test.ts"]
 }

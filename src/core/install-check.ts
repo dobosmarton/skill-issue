@@ -1,43 +1,30 @@
-import { basename } from "node:path";
 import { Effect } from "effect";
+import type { Accounts } from "./accounts.ts";
 import { assess } from "./assess.ts";
-import type { Assessment, Subject } from "./assessment.ts";
+import type { Assessment } from "./assessment.ts";
 import { findClaims, findMentions } from "./claims.ts";
-import type { SelfDescription } from "./claims.ts";
 import type { RepositoryUnavailable } from "./errors.ts";
-import { parseFrontmatter } from "./frontmatter.ts";
+import { toFileMap } from "./git.ts";
 import type { InstallRequest } from "./install-command.ts";
+import { readSkills, toSubject } from "./offers.ts";
+import type { Offer } from "./offers.ts";
 import { publisherOfHost, publisherOfRepo, Registry } from "./registry.ts";
 import type { RegistryData } from "./registry.ts";
 import { Repositories } from "./repositories.ts";
 import type { Repository } from "./repository.ts";
 import type { FileMap } from "./skill-files.ts";
-import { isSkillFile, skillFolder } from "./skill-path.ts";
-import { toSlug } from "./source.ts";
+import { hostOf, toSlug } from "./source.ts";
 
-/** A skill in a repository that is about to be installed. */
-type OfferedSkill = Readonly<{
-  folder: string;
-  /** Its folder name, and the name it gives itself. */
-  names: readonly string[];
-  self: SelfDescription;
-}>;
+type Services = Accounts | Registry | Repositories;
 
 const CHECK_CONCURRENCY = 3;
 /** Sites where anyone can publish. Their names do not say who published something. */
 const CODE_HOSTS = new Set(["github.com", "gitlab.com"]);
 const LOCAL_PATH = /^[./~]/;
 
-const hostOf = (source: string): string | null => {
-  if (LOCAL_PATH.test(source)) return null;
-  const url = URL.parse(source.includes("://") ? source : `https://${source}`);
-  const host = url?.hostname.toLowerCase();
-  return host?.includes(".") ? host : null;
-};
-
-/** Stops websites that carry a company's name but are not the company's. */
-const checkWebsite = (source: string, registry: RegistryData): Assessment | null => {
-  const host = hostOf(source);
+/** Finds websites that carry a company's name but are not the company's. */
+export const checkWebsite = (source: string, registry: RegistryData): Assessment | null => {
+  const host = LOCAL_PATH.test(source) ? null : hostOf(source);
   if (host === null || CODE_HOSTS.has(host) || publisherOfHost(registry, host)) return null;
   const [named] = findMentions(registry, host.replace(/\./g, " "));
   if (!named) return null;
@@ -48,59 +35,36 @@ const checkWebsite = (source: string, registry: RegistryData): Assessment | null
   };
 };
 
-const readOfferedSkills = Effect.fnUntraced(function* (
-  repository: Repository,
-  slug: string,
-  files: FileMap
-): Effect.fn.Return<readonly OfferedSkill[], RepositoryUnavailable> {
-  const skillFiles = [...files].filter(([path]) => isSkillFile(path));
-  const texts = yield* repository.readText(skillFiles.map(([, blob]) => blob));
-  return skillFiles.map(([path, blob]) => {
-    const folder = skillFolder(path);
-    const folderName = basename(folder === "" ? slug : folder);
-    const { name, description, author } = parseFrontmatter(texts.get(blob) ?? "");
-    return {
-      folder,
-      names: name ? [folderName, name] : [folderName],
-      self: { name: name ?? folderName, description, author },
-    };
-  });
-});
-
 const filesInFolder = (files: FileMap, folder: string): FileMap => {
   if (folder === "") return files;
   const inside = [...files].filter(([path]) => path.startsWith(`${folder}/`));
   return new Map(inside.map(([path, blob]) => [path.slice(folder.length + 1), blob]));
 };
 
+const namesOf = ({ name, aliases }: Offer): readonly string[] => [name, ...aliases];
+
 /** Most skills claim nothing and share no official name; those skip the slow comparison. */
-const needsComparison = ({ names, self }: OfferedSkill, registry: RegistryData): boolean =>
-  names.some((name) => registry.officialSkills.has(name.toLowerCase())) ||
-  findClaims(registry, self).length > 0;
+const needsComparison = (offer: Offer, registry: RegistryData): boolean =>
+  namesOf(offer).some((name) => registry.officialSkills.has(name.toLowerCase())) ||
+  offer.self.some((self) => findClaims(registry, self).length > 0);
 
 /** Finds the first impostor among the skills an install command would add from a repository. */
 const checkRepository = Effect.fnUntraced(function* (
   repository: Repository,
   slug: string,
   wanted: readonly string[]
-): Effect.fn.Return<Assessment | null, RepositoryUnavailable, Registry | Repositories> {
+): Effect.fn.Return<Assessment | null, RepositoryUnavailable, Services> {
   const registry = yield* Registry;
-  const files = yield* repository.files("");
-  const isWanted = ({ names }: OfferedSkill): boolean =>
-    wanted.length === 0 || names.some((name) => wanted.includes(name));
-  const toSubject = ({ folder, names, self }: OfferedSkill): Subject => ({
-    name: self.name,
-    aliases: names,
-    self: [self],
-    files: filesInFolder(files, folder),
-    origin: { repo: slug, folder, commit: null, label: slug },
-  });
-
-  const offered = yield* readOfferedSkills(repository, slug, files);
+  const files = toFileMap(yield* repository.entries(""));
+  const isWanted = (offer: Offer): boolean =>
+    wanted.length === 0 || namesOf(offer).some((name) => wanted.includes(name));
+  const offered = yield* readSkills(repository, files);
   const suspicious = offered.filter((skill) => isWanted(skill) && needsComparison(skill, registry));
-  const results = yield* Effect.forEach(suspicious, (skill) => assess(toSubject(skill)), {
-    concurrency: CHECK_CONCURRENCY,
-  });
+  const results = yield* Effect.forEach(
+    suspicious,
+    (skill) => assess(toSubject(skill, filesInFolder(files, skill.folder), slug, null)),
+    { concurrency: CHECK_CONCURRENCY }
+  );
   return results.find((result) => result.verdict === "blocked") ?? null;
 });
 
@@ -112,7 +76,7 @@ const checkRepository = Effect.fnUntraced(function* (
 export const checkInstall = Effect.fnUntraced(function* ({
   source,
   skills,
-}: InstallRequest): Effect.fn.Return<Assessment | null, never, Registry | Repositories> {
+}: InstallRequest): Effect.fn.Return<Assessment | null, never, Services> {
   const registry = yield* Registry;
   const slug = toSlug(source);
   if (slug === null) return checkWebsite(source, registry);

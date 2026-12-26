@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { dirname, isAbsolute, join, relative, sep } from "node:path";
 import { Effect, FileSystem, Option, Ref, Schema } from "effect";
 import type { PlatformError } from "effect/PlatformError";
+import type { FileSource } from "./contents.ts";
 import { UnreadableFiles } from "./errors.ts";
 import type { ReadError } from "./errors.ts";
 import { SKILL_FILE } from "./skill-path.ts";
@@ -11,8 +12,7 @@ export type FileMap = ReadonlyMap<string, string>;
 
 export type SkillFiles = Readonly<{
   files: FileMap;
-  /** Path inside the skill → where the file is on this computer. */
-  locations: ReadonlyMap<string, string>;
+  source: FileSource;
   /** Changes whenever any file is added, removed, renamed or edited. */
   fingerprint: string;
 }>;
@@ -148,6 +148,21 @@ const hashEntry = Effect.fnUntraced(function* (
   ];
 });
 
+/** `locations` maps each path inside the skill to where the file is on this computer. */
+const localSource = (locations: ReadonlyMap<string, string>): FileSource => ({
+  paths: [...locations.keys()],
+  read: Effect.fnUntraced(function* (paths) {
+    const fs = yield* FileSystem.FileSystem;
+    const contents = yield* Effect.forEach(
+      paths,
+      (path) => fs.readFile(locations.get(path) ?? path),
+      { concurrency: READ_CONCURRENCY }
+    );
+    return new Map(contents.map((content, index) => [paths[index] ?? "", Buffer.from(content)]));
+  }),
+  unread: [],
+});
+
 /** Reads a skill folder, or a single command file, which is then treated as its SKILL.md. */
 export const readSkillFiles = Effect.fnUntraced(
   function* (path: string): Effect.fn.Return<SkillFiles, ReadError, FileSystem.FileSystem> {
@@ -161,7 +176,7 @@ export const readSkillFiles = Effect.fnUntraced(
     const fingerprint = all.reduce((hash, { digest }) => hash.update(digest), createHash("sha256"));
     return {
       files: new Map(all.filter((file) => file.isCompared).map((file) => [file.path, file.blob])),
-      locations: new Map(all.map((file) => [file.path, file.location])),
+      source: localSource(new Map(all.map((file) => [file.path, file.location]))),
       fingerprint: fingerprint.digest("hex"),
     };
   },

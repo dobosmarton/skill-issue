@@ -102,6 +102,7 @@
   {
     "name": "Expo",
     "aliases": ["expo"],
+    "isOrdinaryWord": true,
     "owners": ["expo"],
     "sites": ["expo.dev"],
     "domains": ["expo.dev"],
@@ -110,6 +111,7 @@
   {
     "name": "Sentry",
     "aliases": ["sentry", "getsentry"],
+    "isOrdinaryWord": true,
     "owners": ["getsentry"],
     "sites": ["sentry.io"],
     "domains": ["sentry.io"],
@@ -134,6 +136,7 @@
   {
     "name": "Neon",
     "aliases": ["neon", "neondatabase"],
+    "isOrdinaryWord": true,
     "owners": ["neondatabase"],
     "sites": ["neon.com"],
     "domains": ["neon.com", "neon.tech"],
@@ -142,6 +145,7 @@
   {
     "name": "Clerk",
     "aliases": ["clerk"],
+    "isOrdinaryWord": true,
     "owners": ["clerk"],
     "sites": ["clerk.com"],
     "domains": ["clerk.com"],
@@ -150,6 +154,7 @@
   {
     "name": "Resend",
     "aliases": ["resend"],
+    "isOrdinaryWord": true,
     "owners": ["resend"],
     "sites": ["resend.com"],
     "domains": ["resend.com"],
@@ -158,6 +163,7 @@
   {
     "name": "Slack",
     "aliases": ["slack"],
+    "isOrdinaryWord": true,
     "owners": ["slackapi"],
     "sites": ["docs.slack.dev"],
     "domains": ["slack.com", "slack.dev"],
@@ -166,6 +172,7 @@
   {
     "name": "Notion",
     "aliases": ["notion", "makenotion"],
+    "isOrdinaryWord": true,
     "owners": ["makenotion"],
     "sites": ["developers.notion.com"],
     "domains": ["notion.com", "notion.so"],
@@ -174,6 +181,7 @@
   {
     "name": "Linear",
     "aliases": ["linear"],
+    "isOrdinaryWord": true,
     "owners": ["linear"],
     "sites": ["linear.app"],
     "domains": ["linear.app"],
@@ -193,6 +201,14 @@
     "owners": ["browserbase"],
     "sites": ["www.browserbase.com"],
     "domains": ["browserbase.com"],
+    "skillRepos": []
+  },
+  {
+    "name": "Meta",
+    "aliases": ["facebook", "meta platforms"],
+    "owners": ["meta", "facebookresearch", "facebookincubator"],
+    "sites": ["opensource.fb.com"],
+    "domains": ["fb.com", "meta.com", "facebook.com"],
     "skillRepos": []
   }
 ]

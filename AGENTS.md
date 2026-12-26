@@ -1,8 +1,17 @@
 # skill-issue
 
-Checks who really published an agent skill and what it does, before it runs. `README.md` explains how it works and how the code is organised.
+Checks who really published an agent skill and what it does, before it runs. A Claude Code plugin and a website share one engine. `README.md` explains how it works and how the code is organised.
 
 Run `npm run build` after every change in `src/` or `data/`, and `npm run check` before every commit.
+
+## The website's page
+
+`src/web/page/` uses shadcn/ui. Build new parts from its components instead of writing your own.
+
+- Add a component with `npx shadcn@latest add <name>`, then move the packages it adds to `devDependencies`: everything is bundled.
+- Do not reformat `components/ui/`, so that `npx shadcn@latest add <name> --diff` stays readable. The only change there is in `alert.tsx`: the variants `verified`, `unknown` and `blocked`.
+- A colour is always a verdict. Take it from the theme in `style.css`, never from Tailwind's own colours.
+- The security policy in `src/web/server.ts` blocks inline styles, inline scripts and everything from other sites.
 
 ## Reference repositories
 

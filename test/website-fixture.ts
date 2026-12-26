@@ -1,0 +1,85 @@
+import assert from "node:assert/strict";
+import { Effect, Layer } from "effect";
+import type { Scope } from "effect";
+import { HttpServer } from "effect/http";
+import { HttpApiTest } from "effect/http-api";
+import { RateLimiter } from "effect/persistence";
+import type { Assessment } from "../src/core/assessment.ts";
+import { Api } from "../src/web/api.ts";
+import type { Choice, Report } from "../src/web/api.ts";
+import { Checks } from "../src/web/checks.ts";
+import { apiHandlers } from "../src/web/server.ts";
+import { git, writeFiles } from "./fixture.ts";
+import type { Files, World } from "./fixture.ts";
+
+type Asking<A> = Effect.Effect<A, Error, Scope.Scope>;
+
+/** The website as its page sees it. */
+export type Website = Readonly<{
+  /** The skills that a link leads to. */
+  find: (link: string) => Asking<readonly Choice[]>;
+  /** The verdict on a link to a website instead of a repository. */
+  judge: (link: string) => Asking<Assessment>;
+  /** The report on the only skill that a link leads to. */
+  check: (link: string) => Asking<Report>;
+  /** The message for a link that cannot be checked. */
+  problem: (link: string) => Asking<string>;
+}>;
+
+export const limiter = RateLimiter.layer.pipe(Layer.provide(RateLimiter.layerStoreMemory));
+
+export const openWebsite = Effect.fnUntraced(function* (
+  world: World
+): Effect.fn.Return<Website, Error, Scope.Scope> {
+  const handlers = apiHandlers.pipe(
+    Layer.provide(Checks.layer),
+    Layer.provide(world.services),
+    Layer.provide(limiter)
+  );
+  const context = yield* Layer.build(Layer.mergeAll(handlers, HttpServer.layerServices));
+  const client = yield* HttpApiTest.groups(Api, ["checks"]).pipe(Effect.provideContext(context));
+
+  const find: Website["find"] = Effect.fnUntraced(function* (link) {
+    const found = yield* client.find({ query: { link } });
+    return found._tag === "Repository" ? found.choices : assert.fail("it is not a repository");
+  });
+  return {
+    find,
+    judge: Effect.fnUntraced(function* (link) {
+      const found = yield* client.find({ query: { link } });
+      return found._tag === "Website" ? found.assessment : assert.fail("it is not a website");
+    }),
+    check: Effect.fnUntraced(function* (link) {
+      const [choice, ...others] = yield* find(link);
+      if (!choice || others.length > 0) return assert.fail("it does not lead to one skill");
+      const { repo, commit, folder, kind } = choice;
+      return yield* client.check({ query: { repo, commit, folder, kind } });
+    }),
+    problem: (link) =>
+      client.find({ query: { link } }).pipe(
+        Effect.match({
+          onFailure: ({ message }) => message,
+          onSuccess: () => assert.fail("it should not have been possible to check it"),
+        })
+      ),
+  };
+});
+
+/** Commits to a new branch, and goes back to the main one. */
+export const publishBranch = (world: World, slug: string, name: string, files: Files): void => {
+  const dir = world.repositoryDir(slug);
+  git(dir, "checkout", "-q", "-b", name);
+  writeFiles(dir, files);
+  git(dir, "add", "-A");
+  git(dir, "commit", "-q", "-m", name);
+  git(dir, "checkout", "-q", "main");
+};
+
+/** Makes a commit that no branch or tag holds, as GitHub does for commits in someone's fork. */
+export const publishFork = (world: World, slug: string, files: Files): string => {
+  const dir = world.repositoryDir(slug);
+  publishBranch(world, slug, "fork", files);
+  const commit = git(dir, "rev-parse", "fork");
+  git(dir, "branch", "-q", "-D", "fork");
+  return commit;
+};

@@ -7,12 +7,14 @@ import { Effect } from "effect";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { readSkillFiles } from "../src/core/skill-files.ts";
 import { parseFrontmatter } from "../src/core/frontmatter.ts";
+import { readSkills } from "../src/core/offers.ts";
+import type { Repository } from "../src/core/repository.ts";
 import { findInstalls } from "../src/core/install-command.ts";
 import { toSlug } from "../src/core/source.ts";
-import { findClaims, findMentions, imitatedAccount } from "../src/core/claims.ts";
+import { findClaims, findMentions, imitatedAccount, isNamedAfter } from "../src/core/claims.ts";
 import { Registry } from "../src/core/registry.ts";
 import { runningClaude } from "../src/claude-code/running-claude.ts";
-import { writeFiles } from "./fixture.ts";
+import { skill, writeFiles } from "./fixture.ts";
 
 const registry = Effect.runSync(Registry.pipe(Effect.provide(Registry.layer)));
 const fingerprint = (path: string): Effect.Effect<string, Error> =>
@@ -32,6 +34,53 @@ it("frontmatter: reads nested authors and folded descriptions", () => {
     author: "vercel",
   });
   assert.equal(parseFrontmatter("no frontmatter").name, null);
+});
+
+it("frontmatter: reads escaped characters, so that they cannot hide a name", () => {
+  const describe = (value: string): string | null =>
+    parseFrontmatter(`---\ndescription: ${value}\n---`).description;
+  assert.equal(
+    describe(String.raw`"asks to \"review\" in C:\\work"`),
+    String.raw`asks to "review" in C:\work`
+  );
+  assert.equal(describe(String.raw`"By \x56erce\u006c, \U00000056ercel"`), "By Vercel, Vercel");
+  assert.equal(describe("'the company''s skill'"), "the company's skill");
+  assert.equal(describe(String.raw`Keeps C:\new as it is`), String.raw`Keeps C:\new as it is`);
+});
+
+it.effect("offers: SKILL.md wins from a file that differs only in capitals", () =>
+  Effect.gen(function* () {
+    // Written out, because most Macs cannot keep these two files in one folder.
+    const files = new Map([
+      ["both/SKILL.md", "normal"],
+      ["both/Skill.md", "decoy"],
+      ["small/skill.md", "small"],
+    ]);
+    const repository: Repository = {
+      slug: "someone/tools",
+      resolve: () => Effect.die("not used"),
+      entries: () => Effect.die("not used"),
+      match: () => Effect.die("not used"),
+      readFiles: (blobs) =>
+        Effect.succeed(new Map(blobs.map((blob) => [blob, Buffer.from(skill(blob))]))),
+    };
+    const skills = yield* readSkills(repository, files);
+    assert.deepEqual(
+      skills.map(({ name, folder }) => [name, folder]),
+      [
+        ["normal", "both"],
+        ["small", "small"],
+      ]
+    );
+  })
+);
+
+it("claims: an ordinary word in a name does not mean the company of that name", () => {
+  const isAbout = (name: string): boolean =>
+    findMentions(registry, name).some((publisher) => isNamedAfter(name, publisher));
+  assert.equal(isAbout("linear-algebra"), false);
+  assert.equal(isAbout("Linear"), true);
+  assert.equal(isAbout("google-calendar"), true);
 });
 
 it("claims: recognises a skill presenting itself as the company's own", () => {

@@ -5,6 +5,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Console, Effect, FileSystem, Layer } from "effect";
 import { RepositoryUnavailable } from "../src/core/errors.ts";
 import { parseFrontmatter } from "../src/core/frontmatter.ts";
+import { toFileMap } from "../src/core/git.ts";
 import { Registry } from "../src/core/registry.ts";
 import { Repositories } from "../src/core/repositories.ts";
 import { isSkillFile, skillFolder } from "../src/core/skill-path.ts";
@@ -20,16 +21,19 @@ const indexRepository = Effect.fnUntraced(function* (
   slug: string
 ): Effect.fn.Return<readonly [string, SkillFolders], RepositoryUnavailable, Repositories> {
   const repository = yield* (yield* Repositories).open(slug);
-  const files = [...(yield* repository.files(""))];
+  const files = [...toFileMap(yield* repository.entries(""))];
   const skills = files.filter(([path]) => isSkillFile(path) && !TEST_FOLDER.test(path));
   const blobs = [...new Set(skills.map(([, blob]) => blob))];
-  const texts = yield* repository.readText(blobs);
-  if (texts.size < blobs.length) {
+  const contents = yield* repository.readFiles(blobs);
+  if (contents.size < blobs.length) {
     return yield* new RepositoryUnavailable({ slug, reason: "some skills could not be read" });
   }
   const named = skills.flatMap(([path, blob]) => {
     const folder = skillFolder(path);
-    const names = [folder.split("/").at(-1), parseFrontmatter(texts.get(blob) ?? "").name];
+    const names = [
+      folder.split("/").at(-1),
+      parseFrontmatter(contents.get(blob)?.toString("utf8") ?? "").name,
+    ];
     return names.flatMap((name) => (name ? [{ name: name.toLowerCase(), folder }] : []));
   });
   const sorted = named.toSorted((a, b) => a.name.localeCompare(b.name));

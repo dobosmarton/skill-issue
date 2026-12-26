@@ -1,8 +1,11 @@
 import { Array as Arr, Effect } from "effect";
-import { RepositoryUnavailable } from "./errors.ts";
-import { fileVersion, parseBatch, parseHistory, parseTree } from "./git.ts";
-import type { RunGit } from "./git.ts";
+import { isPublished, read } from "./clone.ts";
+import type { Clone, FromRepository, ReadingRepository } from "./clone.ts";
+import { fileVersion, parseBatch, parseHistory, parseSizes, parseTree, toFileMap } from "./git.ts";
+import type { RunGit, TreeEntry } from "./git.ts";
 import type { FileMap } from "./skill-files.ts";
+import { resolveVersion } from "./versions.ts";
+import type { Version } from "./versions.ts";
 
 export type Match = Readonly<{
   commit: string;
@@ -11,14 +14,14 @@ export type Match = Readonly<{
   identical: number;
 }>;
 
-type FromRepository<A> = Effect.Effect<A, RepositoryUnavailable>;
-type ReadingRepository<A> = Effect.fn.Return<A, RepositoryUnavailable>;
-
 export type Repository = Readonly<{
   slug: string;
-  files: (folder: string) => FromRepository<FileMap>;
-  /** Files that could not be downloaded are left out of the result. */
-  readText: (blobs: readonly string[]) => FromRepository<ReadonlyMap<string, string>>;
+  /** The version that `address`, the part of a GitHub link after "/tree/", leads to. */
+  resolve: (address: string) => FromRepository<Version>;
+  /** Everything in a folder. Without a commit, that of the default branch. */
+  entries: (folder: string, commit?: string) => FromRepository<readonly TreeEntry[]>;
+  /** Files that are missing or too large are left out of the result. */
+  readFiles: (blobs: readonly string[]) => FromRepository<ReadonlyMap<string, Buffer>>;
   /**
    * Finds the published version closest to these files. Null when the folder never existed.
    * `hint` is the commit that the installer recorded.
@@ -26,12 +29,13 @@ export type Repository = Readonly<{
   match: (files: FileMap, folder: string, hint: string | null) => FromRepository<Match | null>;
 }>;
 
-/** A local clone, and git bound to it. */
-type Clone = Readonly<{ slug: string; git: RunGit }>;
 type Compare = (commit: string) => FromRepository<Match>;
 
 const MAX_VERSIONS = 200;
 const FETCH_BATCH = 100;
+/** Instructions and scripts are far smaller. The limits keep a hostile repository out of memory. */
+const MAX_FILE_BYTES = 5_000_000;
+const MAX_READ_BYTES = 64_000_000;
 const LICENSE = /(^|\/)(licen[sc]e|notice)[^/]*$/i;
 const EMPTY_BLOB = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391";
 
@@ -50,32 +54,43 @@ const describeMatch = (commit: string, files: FileMap, different: readonly strin
   return { commit, different, identical: [...files].filter(isTelling).length };
 };
 
-/** Git failing on a clone we already have means the answer would be wrong, not empty. */
-const read = Effect.fnUntraced(function* (
-  { slug, git }: Clone,
-  args: readonly string[]
-): ReadingRepository<string> {
-  const { ok, raw } = yield* git(args);
-  if (!ok) return yield* new RepositoryUnavailable({ slug, reason: `git ${args[0]} failed` });
-  return raw.toString("utf8");
-});
-
-const readTree = (clone: Clone, commit: string, folder: string): FromRepository<FileMap> => {
+const readTree = (
+  clone: Clone,
+  commit: string,
+  folder: string
+): FromRepository<readonly TreeEntry[]> => {
   const scope = folder === "" ? [] : ["--", `${folder}/`];
   return read(clone, ["ls-tree", "-r", "-z", commit, ...scope]).pipe(
     Effect.map((output) => parseTree(output, folder))
   );
 };
 
-const readText = Effect.fnUntraced(function* (
-  { git }: Clone,
-  blobs: readonly string[]
-): ReadingRepository<ReadonlyMap<string, string>> {
-  const batches = Arr.chunksOf(blobs, FETCH_BATCH);
-  yield* Effect.forEach(batches, (batch) => git(FETCH_BLOBS.split(" "), batch.join("\n")), {
-    discard: true,
+/** Takes files in the given order for as long as they fit. */
+const withinLimits = (
+  blobs: readonly string[],
+  sizes: ReadonlyMap<string, number>
+): readonly string[] => {
+  const [, chosen] = Arr.mapAccum(blobs, 0, (used, blob) => {
+    const size = sizes.get(blob) ?? Infinity;
+    const fits = size <= MAX_FILE_BYTES && used + size <= MAX_READ_BYTES;
+    return fits ? [used + size, [blob]] : [used, []];
   });
-  const { raw } = yield* git(["cat-file", "--batch"], blobs.join("\n"));
+  return chosen.flat();
+};
+
+const readFiles = Effect.fnUntraced(function* (
+  { git }: Clone,
+  wanted: readonly string[]
+): ReadingRepository<ReadonlyMap<string, Buffer>> {
+  const blobs = [...new Set(wanted)];
+  yield* Effect.forEach(
+    Arr.chunksOf(blobs, FETCH_BATCH),
+    (batch) => git(FETCH_BLOBS.split(" "), batch.join("\n")),
+    { discard: true }
+  );
+  const listed = yield* git(["cat-file", "--batch-check"], blobs.join("\n"));
+  const chosen = withinLimits(blobs, parseSizes(listed.raw.toString("latin1")));
+  const { raw } = yield* git(["cat-file", "--batch"], chosen.join("\n"));
   return parseBatch(raw);
 });
 
@@ -83,14 +98,12 @@ const compareVersion =
   (clone: Clone, files: FileMap, folder: string): Compare =>
   (commit) =>
     readTree(clone, commit, folder).pipe(
+      Effect.map(toFileMap),
       Effect.map((published) => {
         const isDifferent = (path: string): boolean => published.get(path) !== files.get(path);
         return describeMatch(commit, files, [...files.keys()].filter(isDifferent));
       })
     );
-
-const commitExists = ({ git }: Clone, commit: string): FromRepository<boolean> =>
-  git(["cat-file", "-e", `${commit}^{commit}`]).pipe(Effect.map(({ ok }) => ok));
 
 /** Stops reading versions as soon as one matches exactly. */
 const findClosest = (
@@ -117,17 +130,19 @@ const findMatch = Effect.fnUntraced(function* (
 ): ReadingRepository<Match | null> {
   const scope = folder === "" ? [] : ["--", folder];
   const compare = compareVersion(clone, files, folder);
-  const log = yield* read(clone, ["log", "--format=%H", `--max-count=${MAX_VERSIONS}`, ...scope]);
+  const recorded = hint !== null && (yield* isPublished(clone, hint)) ? hint : null;
+  // The recorded version can be on another branch than the default one.
+  const range = recorded === null ? scope : [recorded, "HEAD", ...scope];
+  const log = yield* read(clone, ["log", "--format=%H", `--max-count=${MAX_VERSIONS}`, ...range]);
   const versions = log.split("\n").filter(Boolean);
   const newest = versions[0];
   if (newest === undefined) return null;
 
-  const recorded = hint !== null && (yield* commitExists(clone, hint)) ? hint : null;
   const likely = yield* compare(recorded ?? newest);
   if (isExact(likely)) return likely;
 
   // One pass over the history shows which files were never published, without opening each version.
-  const history = parseHistory(yield* read(clone, [...LIST_CHANGES.split(" "), ...scope]), folder);
+  const history = parseHistory(yield* read(clone, [...LIST_CHANGES.split(" "), ...range]), folder);
   const neverPublished = likely.different.filter(
     (path) => !history.has(fileVersion(path, files.get(path) ?? ""))
   );
@@ -140,8 +155,9 @@ export const openRepository = (slug: string, git: RunGit): Repository => {
   const clone: Clone = { slug, git };
   return {
     slug,
-    files: (folder) => readTree(clone, "HEAD", folder),
-    readText: (blobs) => readText(clone, blobs),
+    resolve: (address) => resolveVersion(clone, address),
+    entries: (folder, commit = "HEAD") => readTree(clone, commit, folder),
+    readFiles: (blobs) => readFiles(clone, blobs),
     match: (files, folder, hint) => findMatch(clone, files, folder, hint),
   };
 };

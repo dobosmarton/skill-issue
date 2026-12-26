@@ -1,9 +1,21 @@
-import { Array as Arr, Effect, FileSystem } from "effect";
-import type { PlatformError } from "effect/PlatformError";
+import { Array as Arr, Effect } from "effect";
+import type { FileSystem } from "effect";
+import type { ReadError } from "./errors.ts";
 import { isSkillFile } from "./skill-path.ts";
 
 export type TextFile = Readonly<{ path: string; text: string }>;
 export type UnreadFile = Readonly<{ path: string; reason: string }>;
+
+/** A skill's files, wherever they are: on this computer or in a repository. */
+export type FileSource = Readonly<{
+  paths: readonly string[];
+  /** Asks for the most important files first. Those that are too large are left out. */
+  read: (
+    paths: readonly string[]
+  ) => Effect.Effect<ReadonlyMap<string, Buffer>, ReadError, FileSystem.FileSystem>;
+  /** Parts of the skill that cannot be read at all. */
+  unread: readonly UnreadFile[];
+}>;
 
 export type Contents = Readonly<{
   /** Every readable file, whether or not there is room to review it. */
@@ -17,12 +29,12 @@ export type Contents = Readonly<{
 }>;
 
 type LoadedFile =
-  (Readonly<{ kind: "text" }> & TextFile) | Readonly<{ kind: "program" | "binary"; path: string }>;
+  | (Readonly<{ kind: "text" }> & TextFile)
+  | Readonly<{ kind: "program" | "binary" | "missing"; path: string }>;
 
 /** About 40,000 tokens: enough for most skills, small enough to review carefully in seconds. */
 const MAX_PART = 160_000;
 const MAX_TOTAL = 4 * MAX_PART;
-const READ_CONCURRENCY = 16;
 
 const SCRIPT =
   /\.(?:sh|bash|zsh|fish|ps1|psm1|bat|cmd|py|rb|pl|php|lua|[cm]?[jt]sx?|swift|go|rs|applescript|scpt)$/i;
@@ -80,35 +92,30 @@ const splitIntoParts = (texts: readonly TextFile[]): Contents["parts"] => {
   return [...parts.values()].map((files) => files.map(({ file }) => file));
 };
 
-const loadFile = Effect.fnUntraced(function* (
-  path: string,
-  location: string
-): Effect.fn.Return<LoadedFile, PlatformError, FileSystem.FileSystem> {
-  const fs = yield* FileSystem.FileSystem;
-  const content = Buffer.from(yield* fs.readFile(location));
+const recognise = (path: string, content: Buffer | undefined): LoadedFile => {
+  if (content === undefined) return { kind: "missing", path };
   const start = content.toString("hex", 0, PROGRAM_START_BYTES);
   if (PROGRAM_STARTS.some((known) => start.startsWith(known))) return { kind: "program", path };
   if (content.subarray(0, BINARY_SAMPLE_BYTES).includes(0)) return { kind: "binary", path };
   return { kind: "text", path, text: content.toString("utf8") };
-});
+};
 
 const reasonNotRead = (file: LoadedFile, selected: ReadonlySet<string>): string | null => {
   if (file.kind === "program") return "a compiled program";
   if (file.kind === "binary") return "not text";
+  if (file.kind === "missing") return "too large to read";
   return selected.has(file.path) ? null : "too much text for a review";
 };
 
-/** `locations` maps each path inside the skill to where the file is on this computer. */
 export const readContents = Effect.fnUntraced(function* (
-  locations: ReadonlyMap<string, string>
-): Effect.fn.Return<Contents, PlatformError, FileSystem.FileSystem> {
-  const packages = [...locations.keys()].filter((path) => PACKAGE.test(path));
-  const own = [...locations]
-    .filter(([path]) => !PACKAGE.test(path) && !MEDIA.test(path))
-    .toSorted(([a], [b]) => importance(a) - importance(b) || byPath(a, b));
-  const loaded = yield* Effect.forEach(own, ([path, location]) => loadFile(path, location), {
-    concurrency: READ_CONCURRENCY,
-  });
+  source: FileSource
+): Effect.fn.Return<Contents, ReadError, FileSystem.FileSystem> {
+  const packages = source.paths.filter((path) => PACKAGE.test(path));
+  const own = source.paths
+    .filter((path) => !PACKAGE.test(path) && !MEDIA.test(path))
+    .toSorted((a, b) => importance(a) - importance(b) || byPath(a, b));
+  const contents = yield* source.read(own);
+  const loaded = own.map((path) => recognise(path, contents.get(path)));
 
   const texts = loaded.filter((file) => file.kind === "text");
   const selected = selectForReview(texts);
@@ -125,6 +132,7 @@ export const readContents = Effect.fnUntraced(function* (
       ...(packages.length > 0
         ? [{ path: `${packages.length} files in node_modules`, reason: "downloaded packages" }]
         : []),
+      ...source.unread,
       ...unread,
     ],
   };
