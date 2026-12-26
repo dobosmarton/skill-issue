@@ -17,6 +17,8 @@ const OPTIONS = {
   "--json-schema": JSON.stringify(REVIEW_JSON_SCHEMA),
 };
 const ARGUMENTS = [...FLAGS, ...Object.entries(OPTIONS).flat()];
+/** The user's own setting would make reviews slower. This also wins over the `--effort` option. */
+const ENVIRONMENT = { CLAUDE_CODE_EFFORT_LEVEL: "medium" };
 const TIMEOUT = "75 seconds";
 
 const ClaudeOutput = Schema.fromJsonString(
@@ -27,6 +29,8 @@ const askClaude = Effect.fnUntraced(
   function* (command: string, request: ReviewRequest) {
     const claude = yield* ChildProcess.make(command, ARGUMENTS, {
       cwd: tmpdir(),
+      env: ENVIRONMENT,
+      extendEnv: true,
       stdin: Stream.make(new TextEncoder().encode(reviewPrompt(request))),
       stderr: "ignore",
     });

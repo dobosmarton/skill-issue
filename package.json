@@ -2,6 +2,7 @@
   "name": "skill-issue",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "Checks who really published an agent skill and whether it does what it says, before it runs",
   "type": "module",
   "engines": {

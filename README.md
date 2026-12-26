@@ -8,7 +8,7 @@ A Claude Code plugin that checks a skill **before it is installed and before it 
 ## Install
 
 ```
-/plugin marketplace add <owner>/skill-issue
+/plugin marketplace add dobosmarton/skill-issue
 /plugin install skill-issue@skill-issue
 ```
 
@@ -124,3 +124,7 @@ Coding agents look up how Effect is really used in a copy of its source, `repos/
 `src/web/` connects it to the website: `api.ts` describes the API, `link.ts` reads what was pasted, `checks.ts` answers, and `server.ts` serves the API and the page.
 
 `src/web/page/` is the page itself, built with [React](https://react.dev), [shadcn/ui](https://ui.shadcn.com) and Vite. `find-answer.ts` asks the API, `words.ts` turns a verdict into words, and `components/` shows them. `components/ui/` holds shadcn's own components, and `style.css` its theme with the colours of the three verdicts.
+
+## License
+
+[MIT](LICENSE). The plugin contains [Effect](https://effect.website), which has [its own MIT license](plugin/dist/EFFECT-LICENSE).
