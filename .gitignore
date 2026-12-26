@@ -3,6 +3,9 @@
 # Installed packages
 node_modules/
 
+# Source code of libraries, to look things up in. AGENTS.md says how to download it.
+/repos/
+
 # Secrets
 .env
 .env.*

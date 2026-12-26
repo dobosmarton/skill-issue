@@ -72,7 +72,7 @@ claude --plugin-dir ./plugin  # try it
 
 Built with [Effect](https://effect.website) and bundled with esbuild, so users install no packages. Only the `plugin/` folder is installed. `npm test` fails if `plugin/dist` is out of date.
 
-`repos/effect` is a read-only copy of Effect's source, so that coding agents can look up how it is really used. Nothing imports it. `AGENTS.md` says how to use and update it.
+Coding agents look up how Effect is really used in a copy of its source, `repos/effect`. It is not in Git and nothing imports it. `AGENTS.md` says how to download and use it.
 
 `src/core/` is the engine. It does not depend on Claude Code's hooks or settings, so it can serve other tools:
 
