@@ -1,0 +1,131 @@
+import { Array as Arr, Effect, FileSystem } from "effect";
+import type { PlatformError } from "effect/PlatformError";
+import { isSkillFile } from "./skill-path.ts";
+
+export type TextFile = Readonly<{ path: string; text: string }>;
+export type UnreadFile = Readonly<{ path: string; reason: string }>;
+
+export type Contents = Readonly<{
+  /** Every readable file, whether or not there is room to review it. */
+  texts: readonly TextFile[];
+  /** The files to review, in parts that each fit in one review. */
+  parts: readonly (readonly TextFile[])[];
+  /** Compiled programs, recognised by their first bytes. */
+  programs: readonly string[];
+  /** Files left out of the review, with the reason. These are always reported. */
+  unread: readonly UnreadFile[];
+}>;
+
+type LoadedFile =
+  (Readonly<{ kind: "text" }> & TextFile) | Readonly<{ kind: "program" | "binary"; path: string }>;
+
+/** About 40,000 tokens: enough for most skills, small enough to review carefully in seconds. */
+const MAX_PART = 160_000;
+const MAX_TOTAL = 4 * MAX_PART;
+const READ_CONCURRENCY = 16;
+
+const SCRIPT =
+  /\.(?:sh|bash|zsh|fish|ps1|psm1|bat|cmd|py|rb|pl|php|lua|[cm]?[jt]sx?|swift|go|rs|applescript|scpt)$/i;
+const MEDIA = /\.(?:png|jpe?g|gif|webp|ico|svg|woff2?|ttf|otf|mp[34]|pdf)$/i;
+const CONFIG = /(^|\/)(?:hooks?\.json|plugin\.json|\.mcp\.json|package\.json)$/;
+const PACKAGE = /(^|\/)node_modules\//;
+
+/** First bytes of compiled programs, in hexadecimal. */
+const PROGRAM_STARTS = [
+  "7f454c46", // Linux
+  "4d5a", // Windows
+  "cffaedfe", // macOS
+  "cefaedfe",
+  "feedface",
+  "feedfacf",
+  "cafebabe", // macOS for several processors, and Java
+];
+const PROGRAM_START_BYTES = 4;
+/** Text has no zero bytes; binary files nearly always have one early on. */
+const BINARY_SAMPLE_BYTES = 8_000;
+
+export const isScript = ({ path, text }: TextFile): boolean =>
+  SCRIPT.test(path) || text.startsWith("#!");
+
+/** Instructions and code come first, so those are what fits when a skill is too large. */
+const importance = (path: string): number => {
+  if (isSkillFile(path)) return 0;
+  if (CONFIG.test(path)) return 1;
+  if (SCRIPT.test(path)) return 2;
+  return path.endsWith(".md") ? 3 : 4;
+};
+
+const byPath = (a: string, b: string): number => (a < b ? -1 : 1);
+
+/** Adds files in the given order for as long as they fit. */
+const selectForReview = (texts: readonly TextFile[]): readonly TextFile[] => {
+  const [, selected] = Arr.mapAccum(texts, 0, (used, file) => {
+    const size = file.text.length;
+    const fits = size <= MAX_PART && used + size <= MAX_TOTAL;
+    return fits ? [used + size, [file]] : [used, []];
+  });
+  return selected.flat();
+};
+
+/** Sorted by path, so a skill and its own scripts are reviewed together where possible. */
+const splitIntoParts = (texts: readonly TextFile[]): Contents["parts"] => {
+  const sorted = texts.toSorted((a, b) => byPath(a.path, b.path));
+  const [, placed] = Arr.mapAccum(sorted, { part: 0, used: 0 }, ({ part, used }, file) => {
+    const size = file.text.length;
+    const next =
+      used + size <= MAX_PART ? { part, used: used + size } : { part: part + 1, used: size };
+    return [next, { part: next.part, file }];
+  });
+  const parts = Map.groupBy(placed, ({ part }) => part);
+  return [...parts.values()].map((files) => files.map(({ file }) => file));
+};
+
+const loadFile = Effect.fnUntraced(function* (
+  path: string,
+  location: string
+): Effect.fn.Return<LoadedFile, PlatformError, FileSystem.FileSystem> {
+  const fs = yield* FileSystem.FileSystem;
+  const content = Buffer.from(yield* fs.readFile(location));
+  const start = content.toString("hex", 0, PROGRAM_START_BYTES);
+  if (PROGRAM_STARTS.some((known) => start.startsWith(known))) return { kind: "program", path };
+  if (content.subarray(0, BINARY_SAMPLE_BYTES).includes(0)) return { kind: "binary", path };
+  return { kind: "text", path, text: content.toString("utf8") };
+});
+
+const reasonNotRead = (file: LoadedFile, selected: ReadonlySet<string>): string | null => {
+  if (file.kind === "program") return "a compiled program";
+  if (file.kind === "binary") return "not text";
+  return selected.has(file.path) ? null : "too much text for a review";
+};
+
+/** `locations` maps each path inside the skill to where the file is on this computer. */
+export const readContents = Effect.fnUntraced(function* (
+  locations: ReadonlyMap<string, string>
+): Effect.fn.Return<Contents, PlatformError, FileSystem.FileSystem> {
+  const packages = [...locations.keys()].filter((path) => PACKAGE.test(path));
+  const own = [...locations]
+    .filter(([path]) => !PACKAGE.test(path) && !MEDIA.test(path))
+    .toSorted(([a], [b]) => importance(a) - importance(b) || byPath(a, b));
+  const loaded = yield* Effect.forEach(own, ([path, location]) => loadFile(path, location), {
+    concurrency: READ_CONCURRENCY,
+  });
+
+  const texts = loaded.filter((file) => file.kind === "text");
+  const selected = selectForReview(texts);
+  const selectedPaths = new Set(selected.map((file) => file.path));
+  const unread = loaded.flatMap((file): readonly UnreadFile[] => {
+    const reason = reasonNotRead(file, selectedPaths);
+    return reason === null ? [] : [{ path: file.path, reason }];
+  });
+  return {
+    texts,
+    parts: splitIntoParts(selected),
+    programs: loaded.filter((file) => file.kind === "program").map((file) => file.path),
+    unread: [
+      ...(packages.length > 0
+        ? [{ path: `${packages.length} files in node_modules`, reason: "downloaded packages" }]
+        : []),
+      ...unread,
+    ],
+  };
+});

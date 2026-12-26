@@ -1,0 +1,12 @@
+{
+  "name": "skill-issue",
+  "owner": { "name": "skill-issue" },
+  "description": "Checks who really published an agent skill and whether it does what it says, before it runs.",
+  "plugins": [
+    {
+      "name": "skill-issue",
+      "source": "./plugin",
+      "description": "Checks who really published a skill and whether it does what it says, before it runs."
+    }
+  ]
+}

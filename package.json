@@ -1,0 +1,33 @@
+{
+  "name": "skill-issue",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Checks who really published an agent skill and whether it does what it says, before it runs",
+  "type": "module",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "scripts": {
+    "check": "npm run check-types && npm run lint && npm run format:check && npm test",
+    "check-types": "tsc --noEmit",
+    "lint": "oxlint --disable-nested-config",
+    "lint:fix": "oxlint --disable-nested-config --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "build": "node scripts/build.ts",
+    "test": "vitest run",
+    "verify-publishers": "node scripts/verify-publishers.ts",
+    "build-index": "node scripts/build-index.ts"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "^4.2.2",
+    "@effect/vitest": "^4.2.2",
+    "@types/node": "^26.6.12",
+    "effect": "^4.2.2",
+    "esbuild": "^0.28.2",
+    "oxlint": "^1.99.0",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

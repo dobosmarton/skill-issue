@@ -1,0 +1,198 @@
+[
+  {
+    "name": "Anthropic",
+    "aliases": ["anthropic", "anthropics"],
+    "owners": ["anthropics"],
+    "sites": ["www.anthropic.com"],
+    "domains": ["anthropic.com", "claude.com", "claude.ai"],
+    "skillRepos": ["anthropics/skills", "anthropics/claude-plugins-official"]
+  },
+  {
+    "name": "Vercel",
+    "aliases": ["vercel", "vercel labs"],
+    "owners": ["vercel", "vercel-labs"],
+    "sites": ["vercel.com"],
+    "domains": ["vercel.com"],
+    "skillRepos": ["vercel-labs/agent-skills", "vercel-labs/skills", "vercel/vercel-plugin"]
+  },
+  {
+    "name": "Cloudflare",
+    "aliases": ["cloudflare"],
+    "owners": ["cloudflare"],
+    "sites": ["www.cloudflare.com"],
+    "domains": ["cloudflare.com"],
+    "skillRepos": ["cloudflare/skills"]
+  },
+  {
+    "name": "Supabase",
+    "aliases": ["supabase"],
+    "owners": ["supabase", "supabase-community"],
+    "sites": ["supabase.com"],
+    "domains": ["supabase.com"],
+    "skillRepos": ["supabase/agent-skills", "supabase-community/supabase-plugin"]
+  },
+  {
+    "name": "Stripe",
+    "aliases": ["stripe"],
+    "owners": ["stripe"],
+    "sites": ["stripe.com"],
+    "domains": ["stripe.com", "stripe.dev"],
+    "skillRepos": ["stripe/ai"]
+  },
+  {
+    "name": "OpenAI",
+    "aliases": ["openai"],
+    "owners": ["openai"],
+    "sites": ["openai.com"],
+    "domains": ["openai.com"],
+    "skillRepos": ["openai/skills"]
+  },
+  {
+    "name": "Google",
+    "aliases": ["google", "google gemini", "google cloud"],
+    "owners": ["google", "google-gemini", "googleworkspace", "GoogleCloudPlatform"],
+    "sites": [
+      "ai.google.dev/gemini-api/docs",
+      "developers.google.com/workspace",
+      "cloud.google.com"
+    ],
+    "domains": ["google.com", "ai.google.dev", "opensource.google"],
+    "skillRepos": ["google-gemini/gemini-skills"]
+  },
+  {
+    "name": "Firebase",
+    "aliases": ["firebase"],
+    "owners": ["firebase"],
+    "sites": ["firebase.google.com"],
+    "domains": ["firebase.google.com"],
+    "skillRepos": ["firebase/agent-skills"]
+  },
+  {
+    "name": "NVIDIA",
+    "aliases": ["nvidia"],
+    "owners": ["NVIDIA"],
+    "sites": ["www.nvidia.com"],
+    "domains": ["nvidia.com"],
+    "skillRepos": ["NVIDIA/skills"]
+  },
+  {
+    "name": "Microsoft",
+    "aliases": ["microsoft"],
+    "owners": ["microsoft", "Azure", "dotnet"],
+    "sites": ["opensource.microsoft.com", "dotnet.microsoft.com"],
+    "domains": ["microsoft.com", "dot.net"],
+    "skillRepos": ["microsoft/skills"]
+  },
+  {
+    "name": "GitHub",
+    "aliases": ["github"],
+    "owners": ["github"],
+    "sites": ["github.com/about"],
+    "domains": ["github.com"],
+    "skillRepos": []
+  },
+  {
+    "name": "Hugging Face",
+    "aliases": ["hugging face", "huggingface"],
+    "owners": ["huggingface"],
+    "sites": ["huggingface.co"],
+    "domains": ["huggingface.co"],
+    "skillRepos": ["huggingface/skills"]
+  },
+  {
+    "name": "Expo",
+    "aliases": ["expo"],
+    "owners": ["expo"],
+    "sites": ["expo.dev"],
+    "domains": ["expo.dev"],
+    "skillRepos": ["expo/skills"]
+  },
+  {
+    "name": "Sentry",
+    "aliases": ["sentry", "getsentry"],
+    "owners": ["getsentry"],
+    "sites": ["sentry.io"],
+    "domains": ["sentry.io"],
+    "skillRepos": ["getsentry/skills"]
+  },
+  {
+    "name": "HashiCorp",
+    "aliases": ["hashicorp"],
+    "owners": ["hashicorp"],
+    "sites": ["www.hashicorp.com"],
+    "domains": ["hashicorp.com"],
+    "skillRepos": ["hashicorp/agent-skills"]
+  },
+  {
+    "name": "Figma",
+    "aliases": ["figma"],
+    "owners": ["figma"],
+    "sites": ["www.figma.com"],
+    "domains": ["figma.com"],
+    "skillRepos": ["figma/mcp-server-guide"]
+  },
+  {
+    "name": "Neon",
+    "aliases": ["neon", "neondatabase"],
+    "owners": ["neondatabase"],
+    "sites": ["neon.com"],
+    "domains": ["neon.com", "neon.tech"],
+    "skillRepos": ["neondatabase/agent-skills"]
+  },
+  {
+    "name": "Clerk",
+    "aliases": ["clerk"],
+    "owners": ["clerk"],
+    "sites": ["clerk.com"],
+    "domains": ["clerk.com"],
+    "skillRepos": ["clerk/skills"]
+  },
+  {
+    "name": "Resend",
+    "aliases": ["resend"],
+    "owners": ["resend"],
+    "sites": ["resend.com"],
+    "domains": ["resend.com"],
+    "skillRepos": ["resend/resend-skills"]
+  },
+  {
+    "name": "Slack",
+    "aliases": ["slack"],
+    "owners": ["slackapi"],
+    "sites": ["docs.slack.dev"],
+    "domains": ["slack.com", "slack.dev"],
+    "skillRepos": []
+  },
+  {
+    "name": "Notion",
+    "aliases": ["notion", "makenotion"],
+    "owners": ["makenotion"],
+    "sites": ["developers.notion.com"],
+    "domains": ["notion.com", "notion.so"],
+    "skillRepos": []
+  },
+  {
+    "name": "Linear",
+    "aliases": ["linear"],
+    "owners": ["linear"],
+    "sites": ["linear.app"],
+    "domains": ["linear.app"],
+    "skillRepos": []
+  },
+  {
+    "name": "Upstash",
+    "aliases": ["upstash"],
+    "owners": ["upstash"],
+    "sites": ["upstash.com"],
+    "domains": ["upstash.com"],
+    "skillRepos": []
+  },
+  {
+    "name": "Browserbase",
+    "aliases": ["browserbase"],
+    "owners": ["browserbase"],
+    "sites": ["www.browserbase.com"],
+    "domains": ["browserbase.com"],
+    "skillRepos": []
+  }
+]

@@ -1,0 +1,27 @@
+# plugin/dist is build output, but it is committed on purpose: it is what users run.
+
+# Installed packages
+node_modules/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Personal settings
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/worktrees/
+/.vscode/*
+!/.vscode/settings.json
+.idea/
+
+# Logs, caches and reports
+*.log
+*.tsbuildinfo
+/coverage/
+/*.tgz
+
+# Operating system files
+.DS_Store
+Thumbs.db

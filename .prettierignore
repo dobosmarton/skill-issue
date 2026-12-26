@@ -1,0 +1,4 @@
+plugin/dist
+package-lock.json
+data/official-skills.json
+repos/

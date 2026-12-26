@@ -1,0 +1,143 @@
+import { join } from "node:path";
+import {
+  Cache,
+  Clock,
+  Context,
+  DateTime,
+  Effect,
+  FileSystem,
+  Layer,
+  Option,
+  Schedule,
+} from "effect";
+import type { PlatformError } from "effect/PlatformError";
+import type { ChildProcessSpawner } from "effect/process/ChildProcessSpawner";
+import { RepositoryUnavailable } from "./errors.ts";
+import { gitFor } from "./git.ts";
+import type { RunGit } from "./git.ts";
+import { openRepository } from "./repository.ts";
+import type { Repository } from "./repository.ts";
+
+export type RepositoryOptions = Readonly<{
+  cacheDir: string;
+  /** Replaced in tests, so that they need no network. */
+  urlFor?: (slug: string) => string;
+}>;
+
+type Services = FileSystem.FileSystem | ChildProcessSpawner;
+
+/** One repository on GitHub, and the local clone that belongs to it. */
+type Remote = Readonly<{
+  slug: string;
+  url: string;
+  cacheDir: string;
+  dir: string;
+  git: RunGit<ChildProcessSpawner>;
+}>;
+
+const SLUG = /^[A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9._-]+$/;
+const FRESH_MS = 60_000;
+const MAX_OPEN = 64;
+const NETWORK_RETRY = { times: 1, schedule: Schedule.spaced("300 millis") };
+
+const githubUrl = (slug: string): string => `https://github.com/${slug}.git`;
+
+const inClone =
+  ({ dir, git }: Remote): RunGit<ChildProcessSpawner> =>
+  (args, input) =>
+    git([`--git-dir=${dir}`, ...args], input);
+
+const refresh = Effect.fnUntraced(function* (
+  remote: Remote
+): Effect.fn.Return<void, RepositoryUnavailable, Services> {
+  const { slug, dir } = remote;
+  const fs = yield* FileSystem.FileSystem;
+  const git = inClone(remote);
+  const newest = "HEAD:refs/heads/tip";
+  const { ok } = yield* git(["fetch", "-q", "--no-tags", "--force", "origin", newest]);
+  if (!ok) return yield* new RepositoryUnavailable({ slug, reason: "it could not be updated" });
+  yield* git(["symbolic-ref", "HEAD", "refs/heads/tip"]);
+  const now = yield* DateTime.nowAsDate;
+  yield* fs.utimes(dir, now, now).pipe(Effect.ignore);
+}, Effect.retry(NETWORK_RETRY));
+
+/** Clones next to the final folder and renames, so a parallel check never sees half a clone. */
+const clone = Effect.fnUntraced(
+  function* ({ slug, url, cacheDir, dir, git }: Remote) {
+    const fs = yield* FileSystem.FileSystem;
+    const partial = yield* fs.makeTempDirectoryScoped({ directory: cacheDir, prefix: "clone-" });
+    const target = join(partial, "repo.git");
+    const options = ["-q", "--bare", "--filter=blob:none", "--single-branch"];
+    const { ok } = yield* git(["clone", ...options, "--", url, target]);
+    if (!ok) {
+      return yield* new RepositoryUnavailable({ slug, reason: "it could not be downloaded" });
+    }
+    // Losing this race is fine: another check has just put the same clone there.
+    yield* fs.rename(target, dir).pipe(Effect.ignore);
+  },
+  Effect.scoped,
+  (cloned, { slug }) =>
+    cloned.pipe(
+      Effect.catchTag("PlatformError", ({ message }) =>
+        Effect.fail(new RepositoryUnavailable({ slug, reason: message }))
+      )
+    ),
+  Effect.retry(NETWORK_RETRY)
+);
+
+/** When the clone was last updated, or null if there is none. */
+const lastUpdated = Effect.fnUntraced(function* (
+  dir: string
+): Effect.fn.Return<number | null, never, FileSystem.FileSystem> {
+  const fs = yield* FileSystem.FileSystem;
+  const info = yield* fs.stat(dir).pipe(Effect.option);
+  if (Option.isNone(info)) return null;
+  return Option.match(info.value.mtime, { onNone: () => 0, onSome: (time) => time.getTime() });
+});
+
+const openRemote = Effect.fnUntraced(function* (
+  remote: Remote
+): Effect.fn.Return<Repository, RepositoryUnavailable, Services> {
+  const services = yield* Effect.context<ChildProcessSpawner>();
+  const updatedAt = yield* lastUpdated(remote.dir);
+  if (updatedAt === null) yield* clone(remote);
+  else if ((yield* Clock.currentTimeMillis) - updatedAt >= FRESH_MS) yield* refresh(remote);
+
+  const git = inClone(remote);
+  return openRepository(remote.slug, (args, input) =>
+    git(args, input).pipe(Effect.provideContext(services))
+  );
+});
+
+const make = Effect.fnUntraced(function* ({
+  cacheDir,
+  urlFor = githubUrl,
+}: RepositoryOptions): Effect.fn.Return<Repositories["Service"], PlatformError, Services> {
+  const fs = yield* FileSystem.FileSystem;
+  const services = yield* Effect.context<Services>();
+  yield* fs.makeDirectory(cacheDir, { recursive: true });
+
+  const lookup = (slug: string): Effect.Effect<Repository, RepositoryUnavailable> => {
+    if (!SLUG.test(slug)) {
+      const reason = "it is not a valid repository name";
+      return Effect.fail(new RepositoryUnavailable({ slug, reason }));
+    }
+    const url = urlFor(slug);
+    const dir = join(cacheDir, `${slug.replace("/", "__")}.git`);
+    const remote: Remote = { slug, url, cacheDir, dir, git: gitFor(slug, url) };
+    return openRemote(remote).pipe(Effect.provideContext(services));
+  };
+  const cache = yield* Cache.make({ capacity: MAX_OPEN, lookup });
+  return { open: (slug) => Cache.get(cache, slug.toLowerCase()) };
+});
+
+/** Public GitHub repositories, kept as small local clones that hold history but no file contents. */
+export class Repositories extends Context.Service<
+  Repositories,
+  { readonly open: (slug: string) => Effect.Effect<Repository, RepositoryUnavailable> }
+>()("skill-issue/core/Repositories") {
+  static readonly layer = (
+    options: RepositoryOptions
+  ): Layer.Layer<Repositories, PlatformError, Services> =>
+    Layer.effect(Repositories, make(options));
+}
