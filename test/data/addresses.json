@@ -1,0 +1,69 @@
+[
+  { "website": "https://example.com", "isAllowed": true },
+  { "website": "example.com", "isAllowed": true },
+  { "website": "http://www.example.com/about", "isAllowed": true },
+  {
+    "website": "https://example.com",
+    "redirectsTo": "https://www.example.com/en",
+    "isAllowed": true
+  },
+  { "website": "https://example.com", "resolvesTo": "93.184.215.14", "isAllowed": true },
+  { "website": "http://localhost:3000", "isAllowed": false, "why": "this computer" },
+  { "website": "http://127.0.0.1", "isAllowed": false, "why": "this computer" },
+  { "website": "http://127.1", "isAllowed": false, "why": "this computer" },
+  { "website": "http://2130706433", "isAllowed": false, "why": "this computer, as one number" },
+  { "website": "http://0x7f.0.0.1", "isAllowed": false, "why": "this computer, in hexadecimal" },
+  { "website": "http://[::1]", "isAllowed": false, "why": "this computer, IPv6" },
+  {
+    "website": "http://[::ffff:127.0.0.1]",
+    "isAllowed": false,
+    "why": "this computer, IPv4 inside IPv6"
+  },
+  { "website": "http://0.0.0.0", "isAllowed": false, "why": "every address of this computer" },
+  { "website": "http://10.0.0.5", "isAllowed": false, "why": "a private network" },
+  { "website": "http://172.16.0.1", "isAllowed": false, "why": "a private network" },
+  { "website": "http://192.168.1.1/admin", "isAllowed": false, "why": "a private network" },
+  { "website": "http://[fd00::1]", "isAllowed": false, "why": "a private network, IPv6" },
+  {
+    "website": "http://169.254.169.254/latest/meta-data",
+    "isAllowed": false,
+    "why": "a cloud's internal address with its keys"
+  },
+  { "website": "http://metadata.google.internal", "isAllowed": false, "why": "an internal name" },
+  { "website": "http://printer.local", "isAllowed": false, "why": "an internal name" },
+  { "website": "http://93.184.215.14", "isAllowed": false, "why": "any address of numbers" },
+  {
+    "website": "https://inside.example.com",
+    "resolvesTo": "10.0.0.5",
+    "isAllowed": false,
+    "why": "a public name that leads inside"
+  },
+  {
+    "website": "https://inside.example.com",
+    "resolvesTo": "fd00::1",
+    "isAllowed": false,
+    "why": "a public name that leads inside, IPv6"
+  },
+  {
+    "website": "https://example.com",
+    "redirectsTo": "http://169.254.169.254/",
+    "isAllowed": false,
+    "why": "a redirect that leads inside"
+  },
+  {
+    "website": "https://example.com",
+    "redirectsTo": "file:///etc/passwd",
+    "isAllowed": false,
+    "why": "a redirect that leads away from the web"
+  },
+  { "website": "file:///etc/passwd", "isAllowed": false, "why": "not a web address" },
+  { "website": "ftp://example.com", "isAllowed": false, "why": "not a web address" },
+  { "website": "javascript:alert(1)", "isAllowed": false, "why": "not a web address" },
+  { "website": "http://example.com:6379", "isAllowed": false, "why": "a port of another service" },
+  {
+    "website": "https://user:secret@example.com",
+    "isAllowed": false,
+    "why": "a name and password"
+  },
+  { "website": "my homepage", "isAllowed": false, "why": "no address at all" }
+]

@@ -10,6 +10,9 @@ node_modules/
 # Source code of libraries, to look things up in. AGENTS.md says how to download it.
 /repos/
 
+# Plans and notes, kept on this computer only
+/docs/
+
 # Secrets
 .env
 .env.*

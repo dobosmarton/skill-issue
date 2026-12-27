@@ -1,0 +1,3229 @@
+{
+  "recordedOn": "2026-12-27",
+  "accounts": {
+    "1password": {
+      "kind": "organisation",
+      "name": "1Password",
+      "website": "www.1password.dev",
+      "isWebsiteProven": false
+    },
+    "aave": {
+      "kind": "organisation",
+      "name": "Aave Labs",
+      "website": "http://aave.com",
+      "isWebsiteProven": true
+    },
+    "ably": {
+      "kind": "organisation",
+      "name": "Ably Realtime - our client library SDKs and libraries",
+      "website": "https://ably.com/documentation",
+      "isWebsiteProven": true
+    },
+    "addyosmani": { "kind": "person" },
+    "adyen": {
+      "kind": "organisation",
+      "name": "Adyen",
+      "website": "adyen.com",
+      "isWebsiteProven": true
+    },
+    "airtable": {
+      "kind": "organisation",
+      "name": "Airtable",
+      "website": "https://airtable.com",
+      "isWebsiteProven": true
+    },
+    "algolia": {
+      "kind": "organisation",
+      "name": "Algolia",
+      "website": "https://www.algolia.com",
+      "isWebsiteProven": true
+    },
+    "amplitude": {
+      "kind": "organisation",
+      "name": "Amplitude",
+      "website": "https://amplitude.com",
+      "isWebsiteProven": true
+    },
+    "ankitpokhrel": { "kind": "person" },
+    "antfu": { "kind": "person" },
+    "anthropics": {
+      "kind": "organisation",
+      "name": "Anthropic",
+      "website": "https://anthropic.com",
+      "isWebsiteProven": true
+    },
+    "antithesishq": {
+      "kind": "organisation",
+      "name": "Antithesis",
+      "website": "https://www.antithesis.com/",
+      "isWebsiteProven": true
+    },
+    "apify": {
+      "kind": "organisation",
+      "name": "Apify",
+      "website": "https://apify.com/",
+      "isWebsiteProven": true
+    },
+    "apollographql": {
+      "kind": "organisation",
+      "name": "Apollo GraphQL",
+      "website": "https://apollographql.com",
+      "isWebsiteProven": false
+    },
+    "appwrite": {
+      "kind": "organisation",
+      "name": "Appwrite",
+      "website": "https://appwrite.io",
+      "isWebsiteProven": true
+    },
+    "aquasecurity": {
+      "kind": "organisation",
+      "name": "Aqua Security",
+      "website": "https://aquasec.com",
+      "isWebsiteProven": true
+    },
+    "asana": {
+      "kind": "organisation",
+      "name": "Asana",
+      "website": "https://asana.com",
+      "isWebsiteProven": true
+    },
+    "astronomer": {
+      "kind": "organisation",
+      "name": "Astronomer",
+      "website": "https://astronomer.io",
+      "isWebsiteProven": true
+    },
+    "atlassian": {
+      "kind": "organisation",
+      "name": "Atlassian",
+      "website": "https://atlassian.com/",
+      "isWebsiteProven": true
+    },
+    "auth0": {
+      "kind": "organisation",
+      "name": "Auth0",
+      "website": "https://auth0.com",
+      "isWebsiteProven": true
+    },
+    "automattic": {
+      "kind": "organisation",
+      "name": "Automattic",
+      "website": "https://automattic.com",
+      "isWebsiteProven": true
+    },
+    "aws": {
+      "kind": "organisation",
+      "name": "Amazon Web Services",
+      "website": "https://amazon.com/aws",
+      "isWebsiteProven": true
+    },
+    "axiomhq": {
+      "kind": "organisation",
+      "name": "Axiom, Inc.",
+      "website": "https://axiom.co",
+      "isWebsiteProven": true
+    },
+    "azure": {
+      "kind": "organisation",
+      "name": "Microsoft Azure",
+      "website": "https://docs.microsoft.com/en-us/azure/",
+      "isWebsiteProven": true
+    },
+    "base": {
+      "kind": "organisation",
+      "name": "Base",
+      "website": "base.org",
+      "isWebsiteProven": false
+    },
+    "better-auth": {
+      "kind": "organisation",
+      "name": "Better Auth",
+      "website": "https://better-auth.com",
+      "isWebsiteProven": false
+    },
+    "bitwarden": {
+      "kind": "organisation",
+      "name": "Bitwarden",
+      "website": "https://bitwarden.com",
+      "isWebsiteProven": true
+    },
+    "blader": { "kind": "person" },
+    "box": {
+      "kind": "organisation",
+      "name": "Box",
+      "website": "https://box.com",
+      "isWebsiteProven": true
+    },
+    "braintree": {
+      "kind": "organisation",
+      "name": "Braintree",
+      "website": "https://braintree.github.io/",
+      "isWebsiteProven": false
+    },
+    "brave": {
+      "kind": "organisation",
+      "name": "Brave Software",
+      "website": "https://brave.com",
+      "isWebsiteProven": true
+    },
+    "brentvatne": { "kind": "person" },
+    "browser-use": {
+      "kind": "organisation",
+      "name": "Browser Use",
+      "website": "https://browser-use.com",
+      "isWebsiteProven": true
+    },
+    "browserbase": {
+      "kind": "organisation",
+      "name": null,
+      "website": "https://www.browserbase.com",
+      "isWebsiteProven": false
+    },
+    "calcom": {
+      "kind": "organisation",
+      "name": "Cal.com, Inc.",
+      "website": "https://cal.com",
+      "isWebsiteProven": true
+    },
+    "callstackincubator": {
+      "kind": "organisation",
+      "name": "Callstack Incubator",
+      "website": "https://callstack.com",
+      "isWebsiteProven": false
+    },
+    "chatwoot": {
+      "kind": "organisation",
+      "name": "Chatwoot",
+      "website": "www.chatwoot.com",
+      "isWebsiteProven": false
+    },
+    "clerk": {
+      "kind": "organisation",
+      "name": "Clerk",
+      "website": "https://clerk.com",
+      "isWebsiteProven": true
+    },
+    "cli": {
+      "kind": "organisation",
+      "name": "GitHub CLI",
+      "website": "https://cli.github.com/",
+      "isWebsiteProven": false
+    },
+    "clickhouse": {
+      "kind": "organisation",
+      "name": "ClickHouse",
+      "website": "https://clickhouse.com",
+      "isWebsiteProven": true
+    },
+    "cloudflare": {
+      "kind": "organisation",
+      "name": "Cloudflare",
+      "website": "https://www.cloudflare.com",
+      "isWebsiteProven": false
+    },
+    "cockroachdb": {
+      "kind": "organisation",
+      "name": "CockroachDB",
+      "website": "https://www.cockroachlabs.com/",
+      "isWebsiteProven": true
+    },
+    "coderabbitai": {
+      "kind": "organisation",
+      "name": "CodeRabbit",
+      "website": "https://www.coderabbit.ai/?utm_source=cr_org&utm_medium=github",
+      "isWebsiteProven": false
+    },
+    "cohere-ai": {
+      "kind": "organisation",
+      "name": "Cohere",
+      "website": "https://cohere.com",
+      "isWebsiteProven": true
+    },
+    "coherence-community": {
+      "kind": "organisation",
+      "name": "Oracle Coherence Community",
+      "website": null,
+      "isWebsiteProven": false
+    },
+    "coinbase": {
+      "kind": "organisation",
+      "name": "Coinbase",
+      "website": "https://www.coinbase.com",
+      "isWebsiteProven": false
+    },
+    "composiohq": {
+      "kind": "organisation",
+      "name": "Composio",
+      "website": "https://composio.dev",
+      "isWebsiteProven": true
+    },
+    "confluentinc": {
+      "kind": "organisation",
+      "name": "Confluent Inc.",
+      "website": "https://confluent.io",
+      "isWebsiteProven": true
+    },
+    "contentful": {
+      "kind": "organisation",
+      "name": "Contentful",
+      "website": "https://www.contentful.com",
+      "isWebsiteProven": true
+    },
+    "contentstack": {
+      "kind": "organisation",
+      "name": "Contentstack",
+      "website": "https://www.contentstack.com/",
+      "isWebsiteProven": false
+    },
+    "crewaiinc": {
+      "kind": "organisation",
+      "name": "crewAI",
+      "website": "https://crewai.com",
+      "isWebsiteProven": true
+    },
+    "dagster-io": {
+      "kind": "organisation",
+      "name": "Dagster",
+      "website": "https://dagster.io/",
+      "isWebsiteProven": true
+    },
+    "dash0hq": {
+      "kind": "organisation",
+      "name": "Dash0",
+      "website": "https://dash0.com/",
+      "isWebsiteProven": true
+    },
+    "datadog-labs": {
+      "kind": "organisation",
+      "name": "Datadog Labs",
+      "website": "https://datadoghq.com",
+      "isWebsiteProven": true
+    },
+    "datastax": {
+      "kind": "organisation",
+      "name": "DataStax",
+      "website": "www.datastax.com",
+      "isWebsiteProven": false
+    },
+    "dbt-labs": {
+      "kind": "organisation",
+      "name": "dbt Labs",
+      "website": "getdbt.com",
+      "isWebsiteProven": true
+    },
+    "deepgram": {
+      "kind": "organisation",
+      "name": "Deepgram",
+      "website": "https://www.deepgram.com",
+      "isWebsiteProven": false
+    },
+    "deepset-ai": {
+      "kind": "organisation",
+      "name": "deepset",
+      "website": "https://deepset.ai",
+      "isWebsiteProven": true
+    },
+    "denoland": {
+      "kind": "organisation",
+      "name": "Deno",
+      "website": "https://deno.land",
+      "isWebsiteProven": true
+    },
+    "digitalocean": {
+      "kind": "organisation",
+      "name": "DigitalOcean",
+      "website": "https://digitalocean.com",
+      "isWebsiteProven": true
+    },
+    "directus": {
+      "kind": "organisation",
+      "name": "Directus",
+      "website": "https://directus.com",
+      "isWebsiteProven": false
+    },
+    "discord": {
+      "kind": "organisation",
+      "name": "Discord",
+      "website": "https://discord.com",
+      "isWebsiteProven": true
+    },
+    "discordjs": {
+      "kind": "organisation",
+      "name": "discord.js",
+      "website": "https://discord.js.org",
+      "isWebsiteProven": false
+    },
+    "dmmulroy": { "kind": "person" },
+    "docker": {
+      "kind": "organisation",
+      "name": "Docker",
+      "website": "https://www.docker.com",
+      "isWebsiteProven": true
+    },
+    "dokku": {
+      "kind": "organisation",
+      "name": "Dokku",
+      "website": "https://dokku.com",
+      "isWebsiteProven": true
+    },
+    "dotnet": {
+      "kind": "organisation",
+      "name": ".NET Platform",
+      "website": "https://dot.net",
+      "isWebsiteProven": true
+    },
+    "dubinc": {
+      "kind": "organisation",
+      "name": "Dub.co",
+      "website": "https://dub.co",
+      "isWebsiteProven": true
+    },
+    "dynatrace": {
+      "kind": "organisation",
+      "name": "Dynatrace",
+      "website": "http://www.dynatrace.com",
+      "isWebsiteProven": true
+    },
+    "e2b-dev": {
+      "kind": "organisation",
+      "name": "E2B | Cloud for AI Agents",
+      "website": "https://e2b.dev/",
+      "isWebsiteProven": true
+    },
+    "elastic": {
+      "kind": "organisation",
+      "name": "elastic",
+      "website": "https://www.elastic.co/",
+      "isWebsiteProven": false
+    },
+    "elevenlabs": {
+      "kind": "organisation",
+      "name": "ElevenLabs",
+      "website": "https://elevenlabs.io",
+      "isWebsiteProven": true
+    },
+    "elliottwaves-20": { "kind": "person" },
+    "elysiajs": {
+      "kind": "organisation",
+      "name": "elysia",
+      "website": "https://elysiajs.com",
+      "isWebsiteProven": false
+    },
+    "encoredev": {
+      "kind": "organisation",
+      "name": "Encore",
+      "website": "https://encore.dev",
+      "isWebsiteProven": true
+    },
+    "exa-labs": {
+      "kind": "organisation",
+      "name": "Exa Labs",
+      "website": "https://exa.ai",
+      "isWebsiteProven": true
+    },
+    "exploreomni": {
+      "kind": "organisation",
+      "name": "Omni Analytics",
+      "website": null,
+      "isWebsiteProven": false
+    },
+    "expo": {
+      "kind": "organisation",
+      "name": "Expo",
+      "website": "https://expo.dev",
+      "isWebsiteProven": true
+    },
+    "facebookincubator": {
+      "kind": "organisation",
+      "name": "Meta Incubator",
+      "website": "https://opensource.fb.com",
+      "isWebsiteProven": true
+    },
+    "facebookresearch": {
+      "kind": "organisation",
+      "name": "Meta Research",
+      "website": "https://opensource.fb.com",
+      "isWebsiteProven": true
+    },
+    "factory-ai": {
+      "kind": "organisation",
+      "name": "Factory",
+      "website": "factory.ai",
+      "isWebsiteProven": true
+    },
+    "figma": {
+      "kind": "organisation",
+      "name": "Figma",
+      "website": "https://www.figma.com",
+      "isWebsiteProven": true
+    },
+    "firebase": {
+      "kind": "organisation",
+      "name": "Firebase",
+      "website": "firebase.google.com",
+      "isWebsiteProven": false
+    },
+    "firecrawl": {
+      "kind": "organisation",
+      "name": "Firecrawl",
+      "website": "firecrawl.dev",
+      "isWebsiteProven": true
+    },
+    "flutter": {
+      "kind": "organisation",
+      "name": "Flutter",
+      "website": "https://flutter.dev",
+      "isWebsiteProven": true
+    },
+    "flutter-community": { "kind": "person" },
+    "getsentry": {
+      "kind": "organisation",
+      "name": "Sentry",
+      "website": "https://sentry.io",
+      "isWebsiteProven": true
+    },
+    "ghostty-org": {
+      "kind": "organisation",
+      "name": "Ghostty",
+      "website": "https://ghostty.org",
+      "isWebsiteProven": false
+    },
+    "github": {
+      "kind": "organisation",
+      "name": "GitHub",
+      "website": "https://github.com/about",
+      "isWebsiteProven": true
+    },
+    "gitlabhq": {
+      "kind": "organisation",
+      "name": "GitLab",
+      "website": "https://gitlab.com/",
+      "isWebsiteProven": true
+    },
+    "go-gitea": {
+      "kind": "organisation",
+      "name": "Gitea",
+      "website": "https://gitea.com",
+      "isWebsiteProven": true
+    },
+    "google": {
+      "kind": "organisation",
+      "name": "Google",
+      "website": "https://opensource.google/",
+      "isWebsiteProven": true
+    },
+    "google-gemini": {
+      "kind": "organisation",
+      "name": "google-gemini",
+      "website": "https://ai.google.dev/gemini-api/docs",
+      "isWebsiteProven": false
+    },
+    "google-labs-code": {
+      "kind": "organisation",
+      "name": "Google Labs Code",
+      "website": null,
+      "isWebsiteProven": false
+    },
+    "googlecloudplatform": {
+      "kind": "organisation",
+      "name": "Google Cloud Platform",
+      "website": "https://cloud.google.com",
+      "isWebsiteProven": false
+    },
+    "googleworkspace": {
+      "kind": "organisation",
+      "name": "Google Workspace",
+      "website": "https://developers.google.com/workspace",
+      "isWebsiteProven": false
+    },
+    "grafana": {
+      "kind": "organisation",
+      "name": "Grafana Labs",
+      "website": "https://grafana.com",
+      "isWebsiteProven": true
+    },
+    "gravitational": {
+      "kind": "organisation",
+      "name": "Teleport",
+      "website": "https://goteleport.com/",
+      "isWebsiteProven": true
+    },
+    "hashicorp": {
+      "kind": "organisation",
+      "name": "HashiCorp",
+      "website": "https://hashicorp.com",
+      "isWebsiteProven": true
+    },
+    "hasura": {
+      "kind": "organisation",
+      "name": "Hasura",
+      "website": "https://hasura.io",
+      "isWebsiteProven": true
+    },
+    "helm": {
+      "kind": "organisation",
+      "name": "The Helm Project",
+      "website": "https://helm.sh",
+      "isWebsiteProven": true
+    },
+    "heroku": {
+      "kind": "organisation",
+      "name": "Heroku",
+      "website": "https://heroku.com/",
+      "isWebsiteProven": true
+    },
+    "hubspot": {
+      "kind": "organisation",
+      "name": "HubSpot",
+      "website": "http://product.hubspot.com/",
+      "isWebsiteProven": false
+    },
+    "huggingface": {
+      "kind": "organisation",
+      "name": "Hugging Face",
+      "website": "https://huggingface.co/",
+      "isWebsiteProven": true
+    },
+    "infisical": {
+      "kind": "organisation",
+      "name": "Infisical",
+      "website": "https://www.infisical.com",
+      "isWebsiteProven": false
+    },
+    "inngest": {
+      "kind": "organisation",
+      "name": "Inngest",
+      "website": "https://www.inngest.com/",
+      "isWebsiteProven": true
+    },
+    "intercom": {
+      "kind": "organisation",
+      "name": "Intercom",
+      "website": "https://www.intercom.com",
+      "isWebsiteProven": true
+    },
+    "invertase": {
+      "kind": "organisation",
+      "name": "Invertase",
+      "website": "https://invertase.io",
+      "isWebsiteProven": true
+    },
+    "ionic-team": {
+      "kind": "organisation",
+      "name": "Ionic",
+      "website": "https://ionic.io",
+      "isWebsiteProven": true
+    },
+    "jetbrains": {
+      "kind": "organisation",
+      "name": "JetBrains",
+      "website": "https://jetbrains.com/opensource",
+      "isWebsiteProven": true
+    },
+    "juanfont": { "kind": "person" },
+    "julien-c": { "kind": "person" },
+    "kepano": { "kind": "person" },
+    "keycloak": {
+      "kind": "organisation",
+      "name": "Keycloak",
+      "website": "http://www.keycloak.org",
+      "isWebsiteProven": false
+    },
+    "kiwicopple": { "kind": "person" },
+    "klaviyo": {
+      "kind": "organisation",
+      "name": "Klaviyo",
+      "website": "https://www.klaviyo.com",
+      "isWebsiteProven": true
+    },
+    "knocklabs": {
+      "kind": "organisation",
+      "name": "Knock",
+      "website": "https://knock.app",
+      "isWebsiteProven": true
+    },
+    "kotlin": {
+      "kind": "organisation",
+      "name": "Kotlin",
+      "website": "https://kotlinlang.org",
+      "isWebsiteProven": true
+    },
+    "langchain-ai": {
+      "kind": "organisation",
+      "name": "LangChain",
+      "website": "https://www.langchain.com",
+      "isWebsiteProven": false
+    },
+    "langfuse": {
+      "kind": "organisation",
+      "name": "Langfuse",
+      "website": "https://langfuse.com",
+      "isWebsiteProven": true
+    },
+    "laravel": {
+      "kind": "organisation",
+      "name": "Laravel",
+      "website": "https://laravel.com",
+      "isWebsiteProven": true
+    },
+    "launchdarkly": {
+      "kind": "organisation",
+      "name": "LaunchDarkly",
+      "website": "https://launchdarkly.com",
+      "isWebsiteProven": true
+    },
+    "leerob": { "kind": "person" },
+    "librespot-org": {
+      "kind": "organisation",
+      "name": "Librespot Org",
+      "website": null,
+      "isWebsiteProven": false
+    },
+    "linear": {
+      "kind": "organisation",
+      "name": "Linear",
+      "website": "https://linear.app",
+      "isWebsiteProven": true
+    },
+    "linuxserver": {
+      "kind": "organisation",
+      "name": "LinuxServer.io",
+      "website": "https://www.linuxserver.io",
+      "isWebsiteProven": true
+    },
+    "liveblocks": {
+      "kind": "organisation",
+      "name": "Liveblocks",
+      "website": "https://liveblocks.io",
+      "isWebsiteProven": false
+    },
+    "livekit": {
+      "kind": "organisation",
+      "name": "LiveKit",
+      "website": "https://livekit.io",
+      "isWebsiteProven": true
+    },
+    "localstack": {
+      "kind": "organisation",
+      "name": "LocalStack",
+      "website": "https://localstack.cloud",
+      "isWebsiteProven": true
+    },
+    "makenotion": {
+      "kind": "organisation",
+      "name": "Notion",
+      "website": "https://www.notion.so",
+      "isWebsiteProven": false
+    },
+    "mapbox": {
+      "kind": "organisation",
+      "name": "Mapbox",
+      "website": "https://www.mapbox.com",
+      "isWebsiteProven": true
+    },
+    "maplibre": {
+      "kind": "organisation",
+      "name": "MapLibre",
+      "website": "https://maplibre.org",
+      "isWebsiteProven": true
+    },
+    "mastra-ai": {
+      "kind": "organisation",
+      "name": "Mastra",
+      "website": "https://mastra.ai",
+      "isWebsiteProven": false
+    },
+    "mattermost": {
+      "kind": "organisation",
+      "name": "Mattermost",
+      "website": "https://mattermost.com",
+      "isWebsiteProven": true
+    },
+    "mattpocock": { "kind": "person" },
+    "mcp-use": {
+      "kind": "organisation",
+      "name": "Manufact",
+      "website": "https://manufact.com",
+      "isWebsiteProven": false
+    },
+    "medusajs": {
+      "kind": "organisation",
+      "name": "Medusa",
+      "website": "https://medusajs.com",
+      "isWebsiteProven": true
+    },
+    "meilisearch": {
+      "kind": "organisation",
+      "name": "Meilisearch",
+      "website": "www.meilisearch.com",
+      "isWebsiteProven": false
+    },
+    "meta": {
+      "kind": "organisation",
+      "name": "Meta",
+      "website": "https://opensource.fb.com",
+      "isWebsiteProven": true
+    },
+    "microsoft": {
+      "kind": "organisation",
+      "name": "Microsoft",
+      "website": "https://opensource.microsoft.com",
+      "isWebsiteProven": true
+    },
+    "mistralai": {
+      "kind": "organisation",
+      "name": "Mistral AI",
+      "website": "mistral.ai",
+      "isWebsiteProven": true
+    },
+    "mixpanel": {
+      "kind": "organisation",
+      "name": "Mixpanel, Inc",
+      "website": "https://mixpanel.com/",
+      "isWebsiteProven": true
+    },
+    "modal-labs": {
+      "kind": "organisation",
+      "name": "Modal Labs",
+      "website": "https://modal.com",
+      "isWebsiteProven": true
+    },
+    "mongodb": {
+      "kind": "organisation",
+      "name": "mongodb",
+      "website": "http://www.mongodb.com/",
+      "isWebsiteProven": false
+    },
+    "n8n-io": {
+      "kind": "organisation",
+      "name": "n8n - Workflow Automation",
+      "website": "https://n8n.io",
+      "isWebsiteProven": true
+    },
+    "neondatabase": {
+      "kind": "organisation",
+      "name": "neondatabase",
+      "website": "https://neon.tech",
+      "isWebsiteProven": true
+    },
+    "netlify": {
+      "kind": "organisation",
+      "name": "Netlify",
+      "website": "https://www.netlify.com",
+      "isWebsiteProven": true
+    },
+    "newrelic": {
+      "kind": "organisation",
+      "name": "New Relic",
+      "website": "https://newrelic.com",
+      "isWebsiteProven": false
+    },
+    "nextauthjs": {
+      "kind": "organisation",
+      "name": "Auth.js",
+      "website": "https://authjs.dev",
+      "isWebsiteProven": false
+    },
+    "ngrok": {
+      "kind": "organisation",
+      "name": "ngrok",
+      "website": "https://ngrok.com",
+      "isWebsiteProven": true
+    },
+    "nocodb": {
+      "kind": "organisation",
+      "name": "nocodb",
+      "website": "https://twitter.com/nocodb",
+      "isWebsiteProven": false
+    },
+    "novuhq": {
+      "kind": "organisation",
+      "name": "Novu",
+      "website": "https://go.novu.co/github",
+      "isWebsiteProven": false
+    },
+    "nrwl": {
+      "kind": "organisation",
+      "name": "Nx",
+      "website": "https://nx.dev",
+      "isWebsiteProven": true
+    },
+    "nuxt": {
+      "kind": "organisation",
+      "name": "Nuxt",
+      "website": "https://nuxt.com",
+      "isWebsiteProven": true
+    },
+    "nvidia": {
+      "kind": "organisation",
+      "name": "NVIDIA Corporation",
+      "website": "https://nvidia.com",
+      "isWebsiteProven": true
+    },
+    "obra": { "kind": "person" },
+    "okta": {
+      "kind": "organisation",
+      "name": "Okta, Inc",
+      "website": "okta.com",
+      "isWebsiteProven": true
+    },
+    "oldirty": { "kind": "person" },
+    "openai": {
+      "kind": "organisation",
+      "name": "OpenAI",
+      "website": "https://openai.com/",
+      "isWebsiteProven": true
+    },
+    "openai-php": {
+      "kind": "organisation",
+      "name": "OpenAI PHP",
+      "website": "https://github.com/openai-php/client?sponsor=1",
+      "isWebsiteProven": false
+    },
+    "openclaw": {
+      "kind": "organisation",
+      "name": "openclaw",
+      "website": "https://openclaw.ai",
+      "isWebsiteProven": false
+    },
+    "opensearch-project": {
+      "kind": "organisation",
+      "name": "OpenSearch Project",
+      "website": "https://opensearch.org/",
+      "isWebsiteProven": true
+    },
+    "openshift": {
+      "kind": "organisation",
+      "name": "OpenShift",
+      "website": "https://openshift.com",
+      "isWebsiteProven": true
+    },
+    "openstack": {
+      "kind": "organisation",
+      "name": "Mirrors of opendev.org/openstack",
+      "website": "https://opendev.org/openstack",
+      "isWebsiteProven": false
+    },
+    "oven-sh": {
+      "kind": "organisation",
+      "name": "Bun",
+      "website": "https://bun.com/",
+      "isWebsiteProven": false
+    },
+    "pagerduty": {
+      "kind": "organisation",
+      "name": "PagerDuty",
+      "website": "https://www.pagerduty.com/",
+      "isWebsiteProven": false
+    },
+    "papercups-io": {
+      "kind": "organisation",
+      "name": "Papercups",
+      "website": "http://papercups.io/",
+      "isWebsiteProven": true
+    },
+    "parallel-web": {
+      "kind": "organisation",
+      "name": "Parallel Web Systems",
+      "website": "https://parallel.ai",
+      "isWebsiteProven": false
+    },
+    "payloadbox": {
+      "kind": "organisation",
+      "name": "Payload Box",
+      "website": null,
+      "isWebsiteProven": false
+    },
+    "payloadcms": {
+      "kind": "organisation",
+      "name": "Payload",
+      "website": "https://payloadcms.com",
+      "isWebsiteProven": true
+    },
+    "paypal": {
+      "kind": "organisation",
+      "name": "PayPal",
+      "website": "https://www.paypal.com/",
+      "isWebsiteProven": false
+    },
+    "pinecone-io": {
+      "kind": "organisation",
+      "name": "Pinecone",
+      "website": "https://www.pinecone.io",
+      "isWebsiteProven": true
+    },
+    "plaid": {
+      "kind": "organisation",
+      "name": "Plaid",
+      "website": "https://plaid.com/docs",
+      "isWebsiteProven": true
+    },
+    "plaidml": {
+      "kind": "organisation",
+      "name": "PlaidML",
+      "website": "https://www.intel.ai/plaidml/",
+      "isWebsiteProven": false
+    },
+    "planetscale": {
+      "kind": "organisation",
+      "name": "PlanetScale",
+      "website": "https://planetscale.com",
+      "isWebsiteProven": true
+    },
+    "plausible": {
+      "kind": "organisation",
+      "name": "Plausible Analytics",
+      "website": "https://plausible.io",
+      "isWebsiteProven": true
+    },
+    "polarsource": {
+      "kind": "organisation",
+      "name": "Polar",
+      "website": "https://polar.sh",
+      "isWebsiteProven": true
+    },
+    "posthog": {
+      "kind": "organisation",
+      "name": "PostHog",
+      "website": "https://posthog.com",
+      "isWebsiteProven": true
+    },
+    "postmanlabs": {
+      "kind": "organisation",
+      "name": "Postman Inc.",
+      "website": "https://www.postman.com/",
+      "isWebsiteProven": false
+    },
+    "prefecthq": {
+      "kind": "organisation",
+      "name": "Prefect",
+      "website": "https://prefect.io",
+      "isWebsiteProven": true
+    },
+    "prisma": {
+      "kind": "organisation",
+      "name": "Prisma",
+      "website": "https://www.prisma.io",
+      "isWebsiteProven": true
+    },
+    "projectopensea": {
+      "kind": "organisation",
+      "name": "OpenSea",
+      "website": "https://opensea.io",
+      "isWebsiteProven": false
+    },
+    "prometheus": {
+      "kind": "organisation",
+      "name": "Prometheus",
+      "website": "https://prometheus.io",
+      "isWebsiteProven": true
+    },
+    "pulumi": {
+      "kind": "organisation",
+      "name": "Pulumi",
+      "website": "https://pulumi.com/",
+      "isWebsiteProven": true
+    },
+    "python-telegram-bot": {
+      "kind": "organisation",
+      "name": null,
+      "website": "https://python-telegram-bot.org/",
+      "isWebsiteProven": true
+    },
+    "pytorch": {
+      "kind": "organisation",
+      "name": null,
+      "website": "https://pytorch.org",
+      "isWebsiteProven": true
+    },
+    "qdrant": {
+      "kind": "organisation",
+      "name": "Qdrant",
+      "website": "https://qdrant.tech/",
+      "isWebsiteProven": true
+    },
+    "railwayapp": {
+      "kind": "organisation",
+      "name": "Railway",
+      "website": "https://railway.com",
+      "isWebsiteProven": true
+    },
+    "ramnes": { "kind": "person" },
+    "react-native-community": {
+      "kind": "organisation",
+      "name": "React Native Community",
+      "website": null,
+      "isWebsiteProven": false
+    },
+    "react-navigation": {
+      "kind": "organisation",
+      "name": "React Navigation",
+      "website": "https://reactnavigation.org",
+      "isWebsiteProven": false
+    },
+    "redis": {
+      "kind": "organisation",
+      "name": "Redis",
+      "website": "https://redis.io",
+      "isWebsiteProven": true
+    },
+    "remotion-dev": {
+      "kind": "organisation",
+      "name": "Remotion",
+      "website": "https://remotion.dev",
+      "isWebsiteProven": true
+    },
+    "render-oss": {
+      "kind": "organisation",
+      "name": "Render OSS",
+      "website": "https://render.com",
+      "isWebsiteProven": true
+    },
+    "replicate": {
+      "kind": "organisation",
+      "name": "Replicate",
+      "website": "https://replicate.com",
+      "isWebsiteProven": true
+    },
+    "resend": {
+      "kind": "organisation",
+      "name": "Resend",
+      "website": "https://resend.com",
+      "isWebsiteProven": false
+    },
+    "rivet-dev": {
+      "kind": "organisation",
+      "name": "Rivet",
+      "website": "https://rivet.dev",
+      "isWebsiteProven": false
+    },
+    "roboflow": {
+      "kind": "organisation",
+      "name": "Roboflow",
+      "website": "https://roboflow.com",
+      "isWebsiteProven": true
+    },
+    "rudderlabs": {
+      "kind": "organisation",
+      "name": "RudderStack",
+      "website": "https://www.rudderstack.com",
+      "isWebsiteProven": false
+    },
+    "run-llama": {
+      "kind": "organisation",
+      "name": "LlamaIndex",
+      "website": "https://llamaindex.ai",
+      "isWebsiteProven": false
+    },
+    "runwayml": {
+      "kind": "organisation",
+      "name": "Runway",
+      "website": "https://runwayml.com",
+      "isWebsiteProven": true
+    },
+    "salesforce": {
+      "kind": "organisation",
+      "name": "Salesforce",
+      "website": "https://opensource.salesforce.com",
+      "isWebsiteProven": true
+    },
+    "salesforcecommercecloud": {
+      "kind": "organisation",
+      "name": "Salesforce CommerceCloud",
+      "website": "https://developer.salesforce.com/developer-centers/commerce-cloud",
+      "isWebsiteProven": false
+    },
+    "sanity-io": {
+      "kind": "organisation",
+      "name": "Sanity",
+      "website": "https://www.sanity.io/",
+      "isWebsiteProven": true
+    },
+    "segmentio": {
+      "kind": "organisation",
+      "name": "Segment",
+      "website": "https://segment.com",
+      "isWebsiteProven": true
+    },
+    "semgrep": {
+      "kind": "organisation",
+      "name": "Semgrep",
+      "website": "https://semgrep.dev",
+      "isWebsiteProven": true
+    },
+    "shadcn": { "kind": "person" },
+    "shopify": {
+      "kind": "organisation",
+      "name": "Shopify",
+      "website": "https://shopify.engineering/",
+      "isWebsiteProven": true
+    },
+    "sigmahq": {
+      "kind": "organisation",
+      "name": "Sigma",
+      "website": "https://sigmahq.io/",
+      "isWebsiteProven": false
+    },
+    "signalwire": {
+      "kind": "organisation",
+      "name": "SignalWire",
+      "website": "https://signalwire.com",
+      "isWebsiteProven": true
+    },
+    "signoz": {
+      "kind": "organisation",
+      "name": "SigNoz",
+      "website": "https://signoz.io/",
+      "isWebsiteProven": true
+    },
+    "simonw": { "kind": "person" },
+    "singlestore-labs": {
+      "kind": "organisation",
+      "name": "SingleStore Labs",
+      "website": "https://www.singlestore.com/",
+      "isWebsiteProven": true
+    },
+    "slack-ruby": {
+      "kind": "organisation",
+      "name": "Slack ♥ Ruby",
+      "website": "http://code.dblock.org/tags/slack",
+      "isWebsiteProven": false
+    },
+    "slackapi": {
+      "kind": "organisation",
+      "name": "SlackAPI",
+      "website": "https://slack.com",
+      "isWebsiteProven": true
+    },
+    "slackhq-community": {
+      "kind": "organisation",
+      "name": null,
+      "website": null,
+      "isWebsiteProven": false
+    },
+    "snyk": {
+      "kind": "organisation",
+      "name": "Snyk",
+      "website": "https://snyk.io/",
+      "isWebsiteProven": true
+    },
+    "snyk-labs": {
+      "kind": "organisation",
+      "name": "Snyk Labs",
+      "website": "https://labs.snyk.io",
+      "isWebsiteProven": false
+    },
+    "splunk": {
+      "kind": "organisation",
+      "name": "Splunk GitHub",
+      "website": "http://dev.splunk.com",
+      "isWebsiteProven": false
+    },
+    "spotify": {
+      "kind": "organisation",
+      "name": "Spotify",
+      "website": "https://spotify.github.io/",
+      "isWebsiteProven": false
+    },
+    "spotipy-dev": {
+      "kind": "organisation",
+      "name": "Spotipy",
+      "website": "https://spotipy.readthedocs.org",
+      "isWebsiteProven": false
+    },
+    "square": {
+      "kind": "organisation",
+      "name": "Square",
+      "website": "https://square.github.io",
+      "isWebsiteProven": false
+    },
+    "steipete": { "kind": "person" },
+    "strapi": {
+      "kind": "organisation",
+      "name": "strapi",
+      "website": "https://strapi.io",
+      "isWebsiteProven": true
+    },
+    "streamlit": {
+      "kind": "organisation",
+      "name": "Streamlit",
+      "website": "https://streamlit.io",
+      "isWebsiteProven": false
+    },
+    "stripe": {
+      "kind": "organisation",
+      "name": "Stripe",
+      "website": "https://stripe.dev",
+      "isWebsiteProven": false
+    },
+    "stripe-ruby-mock": {
+      "kind": "organisation",
+      "name": null,
+      "website": null,
+      "isWebsiteProven": false
+    },
+    "sundial-org": {
+      "kind": "organisation",
+      "name": "Sundial",
+      "website": "https://www.sundialhub.com",
+      "isWebsiteProven": false
+    },
+    "supabase": {
+      "kind": "organisation",
+      "name": "Supabase",
+      "website": "https://supabase.com",
+      "isWebsiteProven": true
+    },
+    "supabase-community": {
+      "kind": "organisation",
+      "name": "Supabase Community",
+      "website": "supabase.com",
+      "isWebsiteProven": false
+    },
+    "superfly": {
+      "kind": "organisation",
+      "name": "fly.io",
+      "website": "https://fly.io",
+      "isWebsiteProven": true
+    },
+    "sveltejs": {
+      "kind": "organisation",
+      "name": "Svelte",
+      "website": "https://svelte.dev",
+      "isWebsiteProven": true
+    },
+    "tailscale": {
+      "kind": "organisation",
+      "name": "Tailscale",
+      "website": "https://tailscale.com",
+      "isWebsiteProven": true
+    },
+    "tauri-apps": {
+      "kind": "organisation",
+      "name": "Tauri",
+      "website": "https://tauri.app",
+      "isWebsiteProven": true
+    },
+    "tavily-ai": {
+      "kind": "organisation",
+      "name": "Tavily AI",
+      "website": "tavily.com",
+      "isWebsiteProven": false
+    },
+    "temporalio": {
+      "kind": "organisation",
+      "name": "temporal.io",
+      "website": "https://temporal.io",
+      "isWebsiteProven": true
+    },
+    "testcontainers": {
+      "kind": "organisation",
+      "name": "Testcontainers",
+      "website": "https://testcontainers.com",
+      "isWebsiteProven": false
+    },
+    "tinybirdco": {
+      "kind": "organisation",
+      "name": "Tinybird",
+      "website": "https://tinybird.co",
+      "isWebsiteProven": false
+    },
+    "tldraw": {
+      "kind": "organisation",
+      "name": "tldraw",
+      "website": "https://tldraw.com",
+      "isWebsiteProven": false
+    },
+    "toeverything": {
+      "kind": "organisation",
+      "name": "Toeverything",
+      "website": null,
+      "isWebsiteProven": false
+    },
+    "triggerdotdev": {
+      "kind": "organisation",
+      "name": "Trigger.dev",
+      "website": "https://trigger.dev",
+      "isWebsiteProven": false
+    },
+    "tryghost": {
+      "kind": "organisation",
+      "name": "Ghost",
+      "website": "https://ghost.org",
+      "isWebsiteProven": true
+    },
+    "tursodatabase": {
+      "kind": "organisation",
+      "name": "Turso Database",
+      "website": "https://turso.tech",
+      "isWebsiteProven": false
+    },
+    "tweepy": {
+      "kind": "organisation",
+      "name": "Tweepy",
+      "website": "https://www.tweepy.org/",
+      "isWebsiteProven": false
+    },
+    "twentyhq": {
+      "kind": "organisation",
+      "name": "Twenty",
+      "website": "https://twenty.com",
+      "isWebsiteProven": true
+    },
+    "twilio": {
+      "kind": "organisation",
+      "name": "Twilio",
+      "website": "http://www.twilio.com",
+      "isWebsiteProven": true
+    },
+    "twitchdev": {
+      "kind": "organisation",
+      "name": "Twitch Developers",
+      "website": "https://dev.twitch.tv",
+      "isWebsiteProven": false
+    },
+    "uniformdev": {
+      "kind": "organisation",
+      "name": "uniform",
+      "website": "https://www.uniform.dev/",
+      "isWebsiteProven": false
+    },
+    "unslothai": {
+      "kind": "organisation",
+      "name": "Unsloth AI",
+      "website": "https://unsloth.ai/",
+      "isWebsiteProven": true
+    },
+    "upstash": {
+      "kind": "organisation",
+      "name": "Upstash",
+      "website": "https://upstash.com",
+      "isWebsiteProven": false
+    },
+    "usebruno": {
+      "kind": "organisation",
+      "name": "Bruno Software Inc",
+      "website": "https://www.usebruno.com/",
+      "isWebsiteProven": false
+    },
+    "val-town": {
+      "kind": "organisation",
+      "name": "Val Town",
+      "website": "https://val.town/",
+      "isWebsiteProven": false
+    },
+    "valkey-io": {
+      "kind": "organisation",
+      "name": "Valkey",
+      "website": "valkey.io",
+      "isWebsiteProven": false
+    },
+    "vapiai": {
+      "kind": "organisation",
+      "name": "Vapi",
+      "website": "https://vapi.ai",
+      "isWebsiteProven": true
+    },
+    "vercel": {
+      "kind": "organisation",
+      "name": "Vercel",
+      "website": "https://vercel.com",
+      "isWebsiteProven": true
+    },
+    "vercel-labs": {
+      "kind": "organisation",
+      "name": "Vercel Labs",
+      "website": "https://vercel.com",
+      "isWebsiteProven": true
+    },
+    "weaviate": {
+      "kind": "organisation",
+      "name": "Weaviate",
+      "website": "https://weaviate.io",
+      "isWebsiteProven": false
+    },
+    "webflow": {
+      "kind": "organisation",
+      "name": "Webflow",
+      "website": "https://webflow.com",
+      "isWebsiteProven": true
+    },
+    "whopio": {
+      "kind": "organisation",
+      "name": "Whop",
+      "website": "https://whop.com",
+      "isWebsiteProven": false
+    },
+    "windmill-labs": {
+      "kind": "organisation",
+      "name": "Windmill Labs, Inc",
+      "website": "https://windmill.dev",
+      "isWebsiteProven": false
+    },
+    "withastro": {
+      "kind": "organisation",
+      "name": "Astro",
+      "website": "https://astro.build",
+      "isWebsiteProven": true
+    },
+    "wix": {
+      "kind": "organisation",
+      "name": "Wix.com",
+      "website": "http://wix.engineering",
+      "isWebsiteProven": true
+    },
+    "wordpress": {
+      "kind": "organisation",
+      "name": "WordPress",
+      "website": "https://wordpress.org/",
+      "isWebsiteProven": false
+    },
+    "wshobson": { "kind": "person" },
+    "zapier": {
+      "kind": "organisation",
+      "name": "Zapier",
+      "website": "https://zapier.com",
+      "isWebsiteProven": true
+    },
+    "zendesk": {
+      "kind": "organisation",
+      "name": "Zendesk",
+      "website": "https://www.zendesk.com/",
+      "isWebsiteProven": true
+    }
+  },
+  "registry": [
+    { "name": "ai.exa/exa", "account": "exa-labs" },
+    { "name": "ai.parallel/search-mcp", "account": "parallel-web" },
+    { "name": "ai.parallel/task-mcp", "account": "parallel-web" },
+    { "name": "ai.smithery/brave", "account": "brave" },
+    { "name": "ai.smithery/browserbasehq-mcp-browserbase", "account": "browserbase" },
+    { "name": "ai.smithery/exa-labs-exa-code-mcp", "account": "exa-labs" },
+    { "name": "co.axiom/mcp", "account": "axiomhq" },
+    { "name": "com.antithesis/snouty", "account": "antithesishq" },
+    { "name": "com.apify/apify-mcp-server", "account": "apify" },
+    { "name": "com.atlassian/atlassian-mcp-server", "account": "atlassian" },
+    { "name": "com.auth0/mcp", "account": "auth0" },
+    { "name": "com.cloudflare.mcp/mcp", "account": "cloudflare" },
+    { "name": "com.figma.mcp/mcp", "account": "figma" },
+    { "name": "com.langfuse/docs", "account": "langfuse" },
+    { "name": "com.microsoft/azure", "account": "microsoft" },
+    { "name": "com.microsoft/copilot-studio", "account": "microsoft" },
+    { "name": "com.microsoft/dataverse", "account": "microsoft" },
+    { "name": "com.neon/mcp", "account": "neondatabase" },
+    { "name": "com.notion/mcp", "account": "makenotion" },
+    { "name": "com.posthog/mcp", "account": "posthog" },
+    { "name": "com.postman/postman-mcp-server", "account": "postmanlabs" },
+    { "name": "com.resend/mcp", "account": "resend" },
+    { "name": "com.roboflow/roboflow-mcp", "account": "roboflow" },
+    { "name": "com.stripe/mcp", "account": "stripe" },
+    { "name": "com.supabase/mcp", "account": "supabase" },
+    { "name": "com.supabase/mcp", "account": "supabase-community" },
+    { "name": "com.webflow/mcp", "account": "webflow" },
+    { "name": "com.whop/mcp", "account": "whopio" },
+    { "name": "com.wix/mcp", "account": "wix" },
+    { "name": "com.wix/wixel", "account": "wix" },
+    { "name": "com.zapier/mcp", "account": "zapier" },
+    { "name": "dev.svelte/mcp", "account": "sveltejs" },
+    { "name": "io.elevenlabs/mcp", "account": "elevenlabs" },
+    { "name": "io.prisma/mcp", "account": "prisma" },
+    { "name": "io.qdrant/qdrant-cloud", "account": "qdrant" },
+    { "name": "io.sanity.www/mcp", "account": "sanity-io" },
+    { "name": "io.snyk/mcp", "account": "snyk" }
+  ],
+  "pages": {
+    "https://1password.ca/": { "endsAt": "1password.com", "links": { "1password": 3 } },
+    "https://1password.com/": { "endsAt": "1password.com", "links": { "1password": 2 } },
+    "https://1password.community/": {
+      "endsAt": "1password.community",
+      "links": { "newrelic": 1, "1password": 1 }
+    },
+    "https://1password.dev/": {
+      "endsAt": "1password.dev",
+      "links": {
+        "1password": 17,
+        "other-1": 2,
+        "other-2": 2,
+        "other-3": 2,
+        "other-4": 2,
+        "other-5": 2,
+        "other-6": 2,
+        "other-7": 2,
+        "other-8": 1
+      }
+    },
+    "https://1password.eu/": { "endsAt": "1password.com", "links": { "1password": 3 } },
+    "https://a-bly.com/": { "endsAt": "m.a-bly.com", "links": {} },
+    "https://aave.com/": { "endsAt": "aave.com", "links": { "aave": 3 } },
+    "https://ably.com/": { "endsAt": "ably.com", "links": { "ably": 4 } },
+    "https://ably.io/": { "endsAt": "ably.com", "links": { "ably": 4 } },
+    "https://ably.net/": { "endsAt": "ably.com", "links": { "ably": 4 } },
+    "https://adyen.help/": { "endsAt": "authn-live.adyen.com", "links": {} },
+    "https://algolia.com/": { "endsAt": "algolia.com", "links": { "algolia": 1 } },
+    "https://amplitude.com/": { "endsAt": "amplitude.com", "links": { "amplitude": 3 } },
+    "https://anthropic.com/": { "endsAt": "anthropic.com", "links": { "anthropics": 2 } },
+    "https://antithesis.com/": { "endsAt": "antithesis.com", "links": { "antithesishq": 4 } },
+    "https://apify.com/": { "endsAt": "apify.com", "links": { "apify": 5 } },
+    "https://apollographql.com/": {
+      "endsAt": "apollographql.com",
+      "links": { "apollographql": 4 }
+    },
+    "https://apple.co/": { "endsAt": "apple.com", "links": {} },
+    "https://appwrite.io/": { "endsAt": "appwrite.io", "links": { "appwrite": 5 } },
+    "https://astro.build/": { "endsAt": "astro.build", "links": { "withastro": 6 } },
+    "https://astro.build/llms.txt": { "endsAt": "docs.astro.build", "links": {} },
+    "https://astronomer.io/": { "endsAt": "astronomer.io", "links": { "astronomer": 8 } },
+    "https://atlassian.net/": { "endsAt": "atlassian.com", "links": {} },
+    "https://auth0.com/": { "endsAt": "auth0.com", "links": { "auth0": 4 } },
+    "https://auth0.com/llms.txt": { "endsAt": "auth0.com", "links": { "auth0": 2 } },
+    "https://automattic.design/": { "endsAt": "automattic.design", "links": { "other-1": 1 } },
+    "https://aws.com/": { "endsAt": "aws.amazon.com", "links": {} },
+    "https://aws.com/.well-known/agent-skills/index.json": {
+      "endsAt": "aws.amazon.com",
+      "links": {}
+    },
+    "https://aws.com/llms.txt": { "endsAt": "aws.amazon.com", "links": {} },
+    "https://awscloud.com/": { "endsAt": "aws.amazon.com", "links": {} },
+    "https://axiom.co/": { "endsAt": "axiom.co", "links": { "axiomhq": 6 } },
+    "https://base.org/": { "endsAt": "base.org", "links": { "other-1": 3 } },
+    "https://better-auth.com/": {
+      "endsAt": "better-auth.com",
+      "links": {
+        "better-auth": 3,
+        "other-1": 3,
+        "other-2": 3,
+        "other-3": 3,
+        "other-4": 3,
+        "other-5": 3,
+        "other-6": 3,
+        "other-7": 3,
+        "other-8": 3,
+        "other-9": 3,
+        "other-10": 3,
+        "other-11": 3
+      }
+    },
+    "https://bitwarden.com/": { "endsAt": "bitwarden.com", "links": { "bitwarden": 2 } },
+    "https://bitwarden.eu/": { "endsAt": "bitwarden.com", "links": { "bitwarden": 2 } },
+    "https://box.com/": { "endsAt": "box.com", "links": { "newrelic": 1 } },
+    "https://box.net/": { "endsAt": "box.com", "links": { "newrelic": 1 } },
+    "https://brave.com/": { "endsAt": "brave.com", "links": { "brave": 4 } },
+    "https://browser-use.com/": { "endsAt": "browser-use.com", "links": { "browser-use": 8 } },
+    "https://browserbase.com/": { "endsAt": "browserbase.com", "links": { "browserbase": 5 } },
+    "https://bun.com/": { "endsAt": "bun.com", "links": { "oven-sh": 10 } },
+    "https://bun.sh/": { "endsAt": "bun.sh", "links": { "oven-sh": 10 } },
+    "https://cal.com/": { "endsAt": "cal.com", "links": { "calcom": 3 } },
+    "https://cal.eu/": { "endsAt": "cal.com", "links": { "calcom": 3 } },
+    "https://cal.to/": { "endsAt": "calovo.de", "links": {} },
+    "https://callstack.com/": { "endsAt": "callstack.com", "links": { "other-1": 2 } },
+    "https://callstack.com/llms.txt": {
+      "endsAt": "callstack.com",
+      "links": {
+        "other-1": 13,
+        "callstackincubator": 13,
+        "react-navigation": 1,
+        "react-native-community": 1
+      }
+    },
+    "https://clerk.com/": { "endsAt": "clerk.com", "links": { "clerk": 3 } },
+    "https://clerk.io/": { "endsAt": "clerk.io", "links": { "other-1": 2 } },
+    "https://clerk.services/": { "endsAt": "clerk.com", "links": { "clerk": 3 } },
+    "https://clickhouse.cloud/": { "endsAt": "console.clickhouse.cloud", "links": {} },
+    "https://clickhouse.com/": {
+      "endsAt": "clickhouse.com",
+      "links": { "clickhouse": 11, "other-1": 4, "langfuse": 4 }
+    },
+    "https://clickhouse.tech/": {
+      "endsAt": "clickhouse.com",
+      "links": { "clickhouse": 11, "other-1": 4, "langfuse": 4 }
+    },
+    "https://cloud.google.com/": {
+      "endsAt": "cloud.google.com",
+      "links": { "googlecloudplatform": 4 }
+    },
+    "https://cloud.google.com/.well-known/agent-skills/index.json": {
+      "endsAt": "cloud.google.com",
+      "links": { "googlecloudplatform": 2 }
+    },
+    "https://cloud.google.com/llms.txt": {
+      "endsAt": "cloud.google.com",
+      "links": { "googlecloudplatform": 2 }
+    },
+    "https://cloudflare.com/": { "endsAt": "cloudflare.com", "links": { "cloudflare": 1 } },
+    "https://cloudflare.com/llms.txt": { "endsAt": "cloudflare.com", "links": { "cloudflare": 1 } },
+    "https://cloudflare.dev/": {
+      "endsAt": "developers.cloudflare.com",
+      "links": { "cloudflare": 3 }
+    },
+    "https://cockroachlabs.com/": { "endsAt": "cockroachlabs.com", "links": { "cockroachdb": 1 } },
+    "https://coderabbit.ai/": {
+      "endsAt": "coderabbit.ai",
+      "links": { "coderabbitai": 2, "other-1": 2 }
+    },
+    "https://coderabbit.link/": {
+      "endsAt": "coderabbit.ai",
+      "links": { "coderabbitai": 2, "other-1": 2 }
+    },
+    "https://cohere.ai/": { "endsAt": "cohere.com", "links": {} },
+    "https://cohere.so/": { "endsAt": "cohere.io", "links": {} },
+    "https://confluent.io/": { "endsAt": "confluent.io", "links": { "confluentinc": 6 } },
+    "https://contentstack.com/": { "endsAt": "contentstack.com", "links": { "contentstack": 6 } },
+    "https://contentstack.io/": { "endsAt": "contentstack.com", "links": { "contentstack": 6 } },
+    "https://crewai.com/": { "endsAt": "crewai.com", "links": { "crewaiinc": 6 } },
+    "https://dagster.io/": { "endsAt": "dagster.io", "links": { "dagster-io": 5 } },
+    "https://dash0.com/": { "endsAt": "dash0.com", "links": { "dash0hq": 5 } },
+    "https://datadog.com/": { "endsAt": "datadoghq.com", "links": { "other-1": 1 } },
+    "https://datadoghq.com/": { "endsAt": "datadoghq.com", "links": { "other-1": 1 } },
+    "https://datadoghq.eu/": { "endsAt": "app.datadoghq.eu", "links": {} },
+    "https://datastax.com/": { "endsAt": "ibm.com", "links": {} },
+    "https://datastax.com/.well-known/agent-skills/index.json": {
+      "endsAt": "ibm.com",
+      "links": {}
+    },
+    "https://datastax.com/llms.txt": { "endsAt": "datastax.com", "links": { "datastax": 1 } },
+    "https://dbt.com/": { "endsAt": "getdbt.com", "links": { "dbt-labs": 3 } },
+    "https://deepgram.com/": { "endsAt": "deepgram.com", "links": { "deepgram": 6 } },
+    "https://deepset.ai/": { "endsAt": "deepset.ai", "links": { "deepset-ai": 1, "other-1": 1 } },
+    "https://deno.com/": {
+      "endsAt": "deno.com",
+      "links": {
+        "denoland": 5,
+        "other-1": 4,
+        "other-2": 1,
+        "other-3": 1,
+        "other-4": 1,
+        "other-5": 1
+      }
+    },
+    "https://deno.land/": {
+      "endsAt": "deno.com",
+      "links": {
+        "denoland": 5,
+        "other-1": 4,
+        "other-2": 1,
+        "other-3": 1,
+        "other-4": 1,
+        "other-5": 1
+      }
+    },
+    "https://dev.dub.sh/": { "endsAt": "dev.dub.sh", "links": { "dubinc": 1 } },
+    "https://dev.hubspot.com/": { "endsAt": "careers.hubspot.com", "links": {} },
+    "https://dev.microsoft.com/": {
+      "endsAt": "developer.microsoft.com",
+      "links": { "other-1": 1, "other-2": 1, "other-3": 1, "microsoft": 1 }
+    },
+    "https://dev.mongodb.com/": { "endsAt": "mongodb.com", "links": { "mongodb": 3 } },
+    "https://dev.notion.com/": { "endsAt": "notion.okta.com", "links": {} },
+    "https://dev.notion.so/": { "endsAt": "notion.okta.com", "links": {} },
+    "https://dev.omni.ru/": { "endsAt": "keenetic.com", "links": {} },
+    "https://dev.shopify.com/": { "endsAt": "shopify.dev", "links": { "shopify": 2 } },
+    "https://dev.slack.com/": { "endsAt": "auth.tinyspeck.com", "links": {} },
+    "https://dev.snyk.io/": { "endsAt": "snyk.io", "links": { "snyk": 6 } },
+    "https://dev.spotify.com/": { "endsAt": "developer.spotify.com", "links": {} },
+    "https://dev.telegram.me/": { "endsAt": "core.telegram.org", "links": {} },
+    "https://dev.telegram.org/": { "endsAt": "core.telegram.org", "links": {} },
+    "https://dev.twitch.tv/": { "endsAt": "dev.twitch.tv", "links": { "twitchdev": 1 } },
+    "https://developer.1password.com/": {
+      "endsAt": "1password.dev",
+      "links": {
+        "1password": 17,
+        "other-1": 2,
+        "other-2": 2,
+        "other-3": 2,
+        "other-4": 2,
+        "other-5": 2,
+        "other-6": 2,
+        "other-7": 2,
+        "other-8": 1
+      }
+    },
+    "https://developer.auth0.com/": {
+      "endsAt": "developer.auth0.com",
+      "links": { "auth0": 2, "other-1": 1, "other-2": 1, "other-3": 1, "other-4": 1 }
+    },
+    "https://developer.cloudflare.com/": {
+      "endsAt": "developers.cloudflare.com",
+      "links": { "cloudflare": 3 }
+    },
+    "https://developer.dub.sh/": { "endsAt": "developer.dub.sh", "links": { "dubinc": 1 } },
+    "https://developer.google.com/": { "endsAt": "developers.google.com", "links": {} },
+    "https://developer.hubspot.com/": {
+      "endsAt": "developers.hubspot.com",
+      "links": { "other-1": 2, "hubspot": 1 }
+    },
+    "https://developer.meta.com/": { "endsAt": "developers.meta.com", "links": {} },
+    "https://developer.microsoft.com/": {
+      "endsAt": "developer.microsoft.com",
+      "links": { "other-1": 1, "other-2": 1, "other-3": 1, "microsoft": 1 }
+    },
+    "https://developer.mixpanel.com/": {
+      "endsAt": "docs.mixpanel.com",
+      "links": { "mixpanel": 7, "other-1": 1 }
+    },
+    "https://developer.mongodb.com/": { "endsAt": "mongodb.com", "links": {} },
+    "https://developer.netlify.com/": {
+      "endsAt": "developers.netlify.com",
+      "links": { "netlify": 1 }
+    },
+    "https://developer.okta.com/": {
+      "endsAt": "developer.okta.com",
+      "links": { "other-1": 2, "okta": 2 }
+    },
+    "https://developer.omni.ru/": { "endsAt": "keenetic.com", "links": {} },
+    "https://developer.pagerduty.com/": { "endsAt": "docs.pagerduty.com", "links": {} },
+    "https://developer.paypal.com/": { "endsAt": "developer.paypal.com", "links": { "paypal": 2 } },
+    "https://developer.polar.com/": { "endsAt": "polar.com", "links": {} },
+    "https://developer.postman.com/": { "endsAt": "postman.com", "links": {} },
+    "https://developer.redislabs.com/": { "endsAt": "redis.io", "links": { "redis": 2 } },
+    "https://developer.segment.com/": { "endsAt": "twilio.com", "links": { "segmentio": 1 } },
+    "https://developer.shopify.com/": { "endsAt": "shopify.dev", "links": { "shopify": 2 } },
+    "https://developer.telegram.me/": { "endsAt": "core.telegram.org", "links": {} },
+    "https://developer.telegram.org/": { "endsAt": "core.telegram.org", "links": {} },
+    "https://developer.twilio.com/": { "endsAt": "twilio.com", "links": {} },
+    "https://developers.1password.com/": {
+      "endsAt": "1password.dev",
+      "links": {
+        "1password": 17,
+        "other-1": 2,
+        "other-2": 2,
+        "other-3": 2,
+        "other-4": 2,
+        "other-5": 2,
+        "other-6": 2,
+        "other-7": 2,
+        "other-8": 1
+      }
+    },
+    "https://developers.apple.com/": { "endsAt": "developer.apple.com", "links": {} },
+    "https://developers.auth0.com/": {
+      "endsAt": "developer.auth0.com",
+      "links": { "auth0": 2, "other-1": 1, "other-2": 1, "other-3": 1, "other-4": 1 }
+    },
+    "https://developers.cloudflare.com/": {
+      "endsAt": "developers.cloudflare.com",
+      "links": { "cloudflare": 3 }
+    },
+    "https://developers.contentful.com/": { "endsAt": "contentful.com", "links": {} },
+    "https://developers.dub.sh/": { "endsAt": "developers.dub.sh", "links": { "dubinc": 1 } },
+    "https://developers.google.com/workspace": {
+      "endsAt": "developers.google.com",
+      "links": { "googleworkspace": 4 }
+    },
+    "https://developers.hubspot.com/": {
+      "endsAt": "developers.hubspot.com",
+      "links": { "other-1": 2, "hubspot": 1 }
+    },
+    "https://developers.intercom.io/": { "endsAt": "developers.intercom.com", "links": {} },
+    "https://developers.llamaindex.ai/": {
+      "endsAt": "developers.llamaindex.ai",
+      "links": { "run-llama": 1 }
+    },
+    "https://developers.microsoft.com/": {
+      "endsAt": "developer.microsoft.com",
+      "links": { "other-1": 1, "other-2": 1, "other-3": 1, "microsoft": 1 }
+    },
+    "https://developers.mongodb.com/": { "endsAt": "mongodb.com", "links": {} },
+    "https://developers.netlify.com/": {
+      "endsAt": "developers.netlify.com",
+      "links": { "netlify": 1 }
+    },
+    "https://developers.notion.com/": {
+      "endsAt": "developers.notion.com",
+      "links": { "other-1": 1, "makenotion": 1 }
+    },
+    "https://developers.notion.so/": {
+      "endsAt": "developers.notion.com",
+      "links": { "other-1": 1, "makenotion": 1 }
+    },
+    "https://developers.omni.ru/": { "endsAt": "keenetic.com", "links": {} },
+    "https://developers.openai.com/": {
+      "endsAt": "developers.openai.com",
+      "links": { "openai": 1 }
+    },
+    "https://developers.opensea.io/": {
+      "endsAt": "docs.opensea.io",
+      "links": { "projectopensea": 6 }
+    },
+    "https://developers.pagerduty.com/": { "endsAt": "docs.pagerduty.com", "links": {} },
+    "https://developers.postman.com/": { "endsAt": "postman.com", "links": {} },
+    "https://developers.redislabs.com/": { "endsAt": "redis.io", "links": { "redis": 2 } },
+    "https://developers.salesforce.com/": { "endsAt": "developer.salesforce.com", "links": {} },
+    "https://developers.shopify.com/": { "endsAt": "shopify.dev", "links": { "shopify": 2 } },
+    "https://developers.spotify.com/": { "endsAt": "developer.spotify.com", "links": {} },
+    "https://developers.telegram.me/": { "endsAt": "core.telegram.org", "links": {} },
+    "https://developers.telegram.org/": { "endsAt": "core.telegram.org", "links": {} },
+    "https://developers.thebase.in/": {
+      "endsAt": "developers.thebase.com",
+      "links": { "other-1": 1 }
+    },
+    "https://developers.wordpress.org/": { "endsAt": "developer.wordpress.org", "links": {} },
+    "https://developers.zendesk.com/": { "endsAt": "zendesk.com", "links": {} },
+    "https://digitalocean.com/": {
+      "endsAt": "digitalocean.com",
+      "links": { "digitalocean": 3, "other-1": 2 }
+    },
+    "https://directus.com/": { "endsAt": "directus.com", "links": { "directus": 13 } },
+    "https://directus.io/": { "endsAt": "directus.com", "links": { "directus": 13 } },
+    "https://discord.gg/": { "endsAt": "discord.com", "links": {} },
+    "https://discord.js.org/": { "endsAt": "discord.js.org", "links": { "discordjs": 2 } },
+    "https://discordapp.com/": { "endsAt": "discord.com", "links": {} },
+    "https://docker.com/": { "endsAt": "docker.com", "links": { "docker": 2, "newrelic": 1 } },
+    "https://docker.io/": { "endsAt": "docker.com", "links": { "docker": 2, "newrelic": 1 } },
+    "https://docker.io/.well-known/agent-skills/index.json": {
+      "endsAt": "docker.com",
+      "links": {}
+    },
+    "https://docker.io/llms.txt": { "endsAt": "docker.com", "links": {} },
+    "https://docs.anthropic.com/": {
+      "endsAt": "platform.claude.com",
+      "links": { "anthropics": 11 }
+    },
+    "https://docs.auth0.com/": { "endsAt": "auth0.com", "links": { "auth0": 4 } },
+    "https://docs.aws.com/": { "endsAt": "docs.aws.amazon.com", "links": {} },
+    "https://docs.base.org/": { "endsAt": "docs.base.org", "links": { "base": 5, "other-1": 1 } },
+    "https://docs.cloudflare.com/": {
+      "endsAt": "developers.cloudflare.com",
+      "links": { "cloudflare": 3 }
+    },
+    "https://docs.contentful.com/": { "endsAt": "contentful.com", "links": {} },
+    "https://docs.datastax.com/": {
+      "endsAt": "docs.datastax.com",
+      "links": { "datastax": 3, "other-1": 1 }
+    },
+    "https://docs.discord.com/": {
+      "endsAt": "docs.discord.com",
+      "links": { "discord": 3, "other-1": 1 }
+    },
+    "https://docs.docker.io/": { "endsAt": "docs.docker.com", "links": {} },
+    "https://docs.dub.sh/": { "endsAt": "docs.dub.sh", "links": { "dubinc": 1 } },
+    "https://docs.elastic.co/": { "endsAt": "elastic.co", "links": {} },
+    "https://docs.expo.dev/": { "endsAt": "docs.expo.dev", "links": { "expo": 8 } },
+    "https://docs.ghost.org/": {
+      "endsAt": "docs.ghost.org",
+      "links": { "tryghost": 3, "other-1": 1 }
+    },
+    "https://docs.google.com/": { "endsAt": "accounts.google.com", "links": { "google": 1 } },
+    "https://docs.grafana.com/": { "endsAt": "grafana.com", "links": { "grafana": 4 } },
+    "https://docs.intercom.com/": { "endsAt": "intercom.com", "links": {} },
+    "https://docs.intercom.io/": { "endsAt": "intercom.com", "links": {} },
+    "https://docs.kubernetes.io/": { "endsAt": "kubernetes.io", "links": { "other-1": 2 } },
+    "https://docs.langchain.com/": {
+      "endsAt": "docs.langchain.com",
+      "links": { "langchain-ai": 7, "other-1": 1 }
+    },
+    "https://docs.llamaindex.ai/": {
+      "endsAt": "developers.llamaindex.ai",
+      "links": { "run-llama": 1 }
+    },
+    "https://docs.mapbox.com/": { "endsAt": "docs.mapbox.com", "links": { "mapbox": 16 } },
+    "https://docs.microsoft.com/": { "endsAt": "learn.microsoft.com", "links": {} },
+    "https://docs.mistral.ai/": { "endsAt": "docs.mistral.ai", "links": { "mistralai": 2 } },
+    "https://docs.mixpanel.com/": {
+      "endsAt": "docs.mixpanel.com",
+      "links": { "mixpanel": 8, "other-1": 1 }
+    },
+    "https://docs.mongodb.com/": { "endsAt": "mongodb.com", "links": { "mongodb": 1 } },
+    "https://docs.netlify.com/": { "endsAt": "docs.netlify.com", "links": { "netlify": 3 } },
+    "https://docs.omni.ru/": { "endsAt": "keenetic.com", "links": {} },
+    "https://docs.opensea.io/": { "endsAt": "docs.opensea.io", "links": { "projectopensea": 6 } },
+    "https://docs.plaid.com/": { "endsAt": "plaid.com", "links": { "plaid": 2 } },
+    "https://docs.redis.io/": { "endsAt": "redis.io", "links": { "redis": 2 } },
+    "https://docs.segment.com/": { "endsAt": "twilio.com", "links": {} },
+    "https://docs.shopify.com/": { "endsAt": "help.shopify.com", "links": {} },
+    "https://docs.snyk.io/": { "endsAt": "docs.snyk.io", "links": { "other-1": 1 } },
+    "https://docs.splunk.com/": { "endsAt": "help.splunk.com", "links": {} },
+    "https://docs.supabase.com/": { "endsAt": "supabase.com", "links": { "supabase": 4 } },
+    "https://docs.telegram.me/": { "endsAt": "core.telegram.org", "links": {} },
+    "https://docs.telegram.org/": { "endsAt": "core.telegram.org", "links": {} },
+    "https://docs.tldraw.com/": { "endsAt": "tldraw.dev", "links": { "tldraw": 10 } },
+    "https://docs.twilio.com/": { "endsAt": "twilio.com", "links": {} },
+    "https://docs.vercel.com/": { "endsAt": "vercel.com", "links": { "vercel": 2 } },
+    "https://docs.wordpress.org/": { "endsAt": "codex.wordpress.org", "links": {} },
+    "https://docs.zapier.com/": { "endsAt": "docs.zapier.com", "links": { "other-1": 1 } },
+    "https://dot.net/": { "endsAt": "dotnet.microsoft.com", "links": { "dotnet": 1 } },
+    "https://dub.co/": { "endsAt": "dub.co", "links": { "dubinc": 3 } },
+    "https://dynatrace.com/": { "endsAt": "dynatrace.com", "links": { "dynatrace": 2 } },
+    "https://e2b.dev/": { "endsAt": "e2b.dev", "links": { "e2b-dev": 26 } },
+    "https://elastic.co/": { "endsAt": "elastic.co", "links": { "elastic": 4 } },
+    "https://elevenlabs.io/": { "endsAt": "elevenlabs.io", "links": { "elevenlabs": 4 } },
+    "https://encore.dev/": { "endsAt": "encore.dev", "links": { "encoredev": 17 } },
+    "https://exa.ac/": { "endsAt": "exa.ac", "links": { "other-1": 1, "other-2": 1 } },
+    "https://exa.ai/": { "endsAt": "exa.ai", "links": { "exa-labs": 5 } },
+    "https://expo.dev/": { "endsAt": "expo.dev", "links": { "expo": 10 } },
+    "https://expo.io/": { "endsAt": "expo.dev", "links": { "expo": 10 } },
+    "https://factory.ai/": { "endsAt": "factory.com", "links": { "factory-ai": 3 } },
+    "https://factory.com/": { "endsAt": "factory.com", "links": { "factory-ai": 3 } },
+    "https://figma.jp/": { "endsAt": "figma.jp", "links": { "newrelic": 1 } },
+    "https://figma.net/": { "endsAt": "figma.com", "links": {} },
+    "https://firebase.com/": { "endsAt": "firebase.google.com", "links": { "firebase": 2 } },
+    "https://firebase.com/.well-known/agent-skills/index.json": {
+      "endsAt": "firebase.google.com",
+      "links": { "firebase": 2 }
+    },
+    "https://firebase.com/llms.txt": {
+      "endsAt": "firebase.google.com",
+      "links": { "firebase": 2 }
+    },
+    "https://firebase.studio/": { "endsAt": "firebase.studio", "links": { "firebase": 1 } },
+    "https://firecrawl.dev/": { "endsAt": "firecrawl.dev", "links": { "firecrawl": 19 } },
+    "https://firecrawl.link/": {
+      "endsAt": "alexandria.firecrawl.dev",
+      "links": { "firecrawl": 11 }
+    },
+    "https://flutter.dev/": { "endsAt": "flutter.dev", "links": { "flutter": 2 } },
+    "https://flutter.io/": { "endsAt": "flutter.dev", "links": { "flutter": 2 } },
+    "https://fly.io/": { "endsAt": "fly.io", "links": { "superfly": 1 } },
+    "https://fly.to/": { "endsAt": "flyeralarm.digital", "links": {} },
+    "https://getdbt.com/": { "endsAt": "getdbt.com", "links": { "dbt-labs": 3 } },
+    "https://getelastic.com/": { "endsAt": "elasticpath.com", "links": {} },
+    "https://ghost.io/": { "endsAt": "ghost.org", "links": { "tryghost": 2 } },
+    "https://ghost.org/": { "endsAt": "ghost.org", "links": { "tryghost": 2 } },
+    "https://github.blog/": {
+      "endsAt": "blog.github.com",
+      "links": { "other-1": 3, "other-2": 2, "other-3": 2, "other-4": 1, "other-5": 1, "github": 1 }
+    },
+    "https://github.com/": {
+      "endsAt": "github.com",
+      "links": {
+        "github": 2,
+        "other-1": 2,
+        "other-2": 2,
+        "other-3": 2,
+        "other-4": 2,
+        "other-5": 1,
+        "other-6": 1,
+        "other-7": 1,
+        "other-8": 1,
+        "other-9": 1,
+        "other-10": 1,
+        "other-11": 1
+      }
+    },
+    "https://github.community/": {
+      "endsAt": "github.com",
+      "links": {
+        "other-1": 195,
+        "other-2": 2,
+        "other-3": 2,
+        "other-4": 1,
+        "github": 1,
+        "other-5": 1,
+        "other-6": 1,
+        "other-7": 1,
+        "other-8": 1,
+        "other-9": 1,
+        "other-10": 1,
+        "other-11": 1
+      }
+    },
+    "https://gitlab.com/": { "endsAt": "about.gitlab.com", "links": {} },
+    "https://gitlab.org/": { "endsAt": "about.gitlab.com", "links": {} },
+    "https://google.co.uk/": { "endsAt": "google.com", "links": {} },
+    "https://google.de/": { "endsAt": "google.com", "links": {} },
+    "https://goteleport.com/": {
+      "endsAt": "goteleport.com",
+      "links": { "gravitational": 4, "other-1": 1, "other-2": 1 }
+    },
+    "https://grafana.com/": { "endsAt": "grafana.com", "links": { "grafana": 9, "other-1": 1 } },
+    "https://grafana.net/": { "endsAt": "grafana.com", "links": { "grafana": 9, "other-1": 1 } },
+    "https://grafana.net/.well-known/agent-skills/index.json": {
+      "endsAt": "grafana.com",
+      "links": {}
+    },
+    "https://grafana.net/llms.txt": { "endsAt": "grafana.com", "links": {} },
+    "https://grafana.org/": { "endsAt": "grafana.com", "links": { "grafana": 9, "other-1": 1 } },
+    "https://heroku.com/": { "endsAt": "heroku.com", "links": { "heroku": 2, "other-1": 1 } },
+    "https://hubspot.net/": { "endsAt": "hubspot.com", "links": {} },
+    "https://hugging-face.cn/": { "endsAt": "hugging-face.cn", "links": { "huggingface": 2 } },
+    "https://huggingface.co/": { "endsAt": "huggingface.co", "links": { "huggingface": 2 } },
+    "https://huggingface.com/": { "endsAt": "huggingface.co", "links": { "huggingface": 2 } },
+    "https://infisical.com/": { "endsAt": "infisical.com", "links": { "infisical": 7 } },
+    "https://inngest.com/": { "endsAt": "inngest.com", "links": { "inngest": 13 } },
+    "https://intercom.help/": { "endsAt": "intercom.com", "links": {} },
+    "https://intercom.io/": { "endsAt": "intercom.com", "links": {} },
+    "https://intercom.io/.well-known/agent-skills/index.json": {
+      "endsAt": "intercom.com",
+      "links": {}
+    },
+    "https://intercom.io/llms.txt": { "endsAt": "intercom.com", "links": {} },
+    "https://jetbrains.ai/": { "endsAt": "jetbrains.com", "links": {} },
+    "https://jetbrains.cloud/": { "endsAt": "console.jetbrains.cloud", "links": {} },
+    "https://jetbrains.net/": { "endsAt": "jetbrains.com", "links": {} },
+    "https://knock.app/": { "endsAt": "knock.app", "links": { "knocklabs": 3 } },
+    "https://kotl.in/": { "endsAt": "kotlinlang.org", "links": { "jetbrains": 3 } },
+    "https://kotlinlang.org/": { "endsAt": "kotlinlang.org", "links": { "jetbrains": 3 } },
+    "https://kubernetes.dev/": { "endsAt": "kubernetes.dev", "links": { "other-1": 1 } },
+    "https://kubernetes.io/": { "endsAt": "kubernetes.io", "links": { "other-1": 1 } },
+    "https://langchain.dev/": { "endsAt": "langchain.com", "links": {} },
+    "https://langfuse.com/": { "endsAt": "langfuse.com", "links": { "langfuse": 36 } },
+    "https://linear.app/": { "endsAt": "linear.app", "links": { "linear": 2 } },
+    "https://linear.com/": { "endsAt": "analog.com", "links": {} },
+    "https://liveblocks.io/": { "endsAt": "liveblocks.io", "links": { "liveblocks": 6 } },
+    "https://livekit.com/": { "endsAt": "livekit.com", "links": { "livekit": 10 } },
+    "https://livekit.io/": { "endsAt": "livekit.com", "links": { "livekit": 10 } },
+    "https://llamaindex.ai/": { "endsAt": "llamaindex.ai", "links": { "run-llama": 3 } },
+    "https://mapbox.com/": { "endsAt": "mapbox.com", "links": { "mapbox": 3 } },
+    "https://mapbox.com/llms.txt": { "endsAt": "mapbox.com", "links": { "mapbox": 1 } },
+    "https://mastra.ai/": {
+      "endsAt": "mastra.ai",
+      "links": { "mastra-ai": 12, "other-1": 2, "other-2": 2 }
+    },
+    "https://mcp-use.com/": { "endsAt": "manufact.com", "links": { "mcp-use": 9 } },
+    "https://medusajs.com/": { "endsAt": "medusajs.com", "links": { "medusajs": 7 } },
+    "https://meilisearch.com/": { "endsAt": "meilisearch.com", "links": { "meilisearch": 39 } },
+    "https://mistral.ai/": { "endsAt": "mistral.ai", "links": { "mistralai": 1 } },
+    "https://mistralai.com/": { "endsAt": "mistral.ai", "links": { "mistralai": 1 } },
+    "https://mixpanel.com/": { "endsAt": "mixpanel.com", "links": { "mixpanel": 1 } },
+    "https://mixpanel.org/": { "endsAt": "mixpanel.com", "links": { "mixpanel": 1 } },
+    "https://modal.com/": { "endsAt": "modal.com", "links": { "modal-labs": 2 } },
+    "https://modal.cx/": { "endsAt": "modal.cx", "links": { "other-1": 1 } },
+    "https://mongodb.com/": { "endsAt": "mongodb.com", "links": { "mongodb": 3 } },
+    "https://mongodb.com/llms.txt": { "endsAt": "mongodb.com", "links": { "mongodb": 2 } },
+    "https://n8n.cloud/": { "endsAt": "n8n.io", "links": { "n8n-io": 3 } },
+    "https://n8n.io/": { "endsAt": "n8n.io", "links": { "n8n-io": 3 } },
+    "https://neon.com/": { "endsAt": "neon.com", "links": { "neondatabase": 8 } },
+    "https://neon.tech/": { "endsAt": "neon.com", "links": { "neondatabase": 8 } },
+    "https://netlify.com/": { "endsAt": "netlify.com", "links": { "netlify": 2 } },
+    "https://newrelic.com/": { "endsAt": "newrelic.com", "links": { "newrelic": 2 } },
+    "https://ngrok.com/": { "endsAt": "ngrok.com", "links": { "ngrok": 4 } },
+    "https://notion.so/": { "endsAt": "notion.com", "links": {} },
+    "https://novu.co/": { "endsAt": "novu.co", "links": { "novuhq": 13 } },
+    "https://nuxt.com/": { "endsAt": "nuxt.com", "links": { "nuxt": 14, "other-1": 1 } },
+    "https://nuxt.dev/": { "endsAt": "hub.nuxt.com", "links": { "other-1": 5 } },
+    "https://nuxtjs.org/": { "endsAt": "nuxt.com", "links": { "nuxt": 14, "other-1": 1 } },
+    "https://nvidia.cn/": { "endsAt": "nvidia.cn", "links": { "other-1": 1 } },
+    "https://nvidia.net/": { "endsAt": "nvidia.com", "links": {} },
+    "https://nx.dev/": { "endsAt": "nx.dev", "links": { "nrwl": 7 } },
+    "https://obsidian.dk/": { "endsAt": "obsidianagency.com", "links": {} },
+    "https://obsidian.md/": { "endsAt": "obsidian.md", "links": { "other-1": 1 } },
+    "https://omni.network/": { "endsAt": "nomina.io", "links": {} },
+    "https://omni.ru/": { "endsAt": "keenetic.com", "links": {} },
+    "https://omni.ru/.well-known/agent-skills/index.json": {
+      "endsAt": "keenetic.com",
+      "links": {}
+    },
+    "https://omni.ru/llms.txt": { "endsAt": "keenetic.com", "links": {} },
+    "https://openai.com/": { "endsAt": "openai.com", "links": { "openai": 2 } },
+    "https://openshift.com/": { "endsAt": "redhat.com", "links": {} },
+    "https://openshift.org/": { "endsAt": "okd.io", "links": { "other-1": 1 } },
+    "https://pagerduty.cloud/": { "endsAt": "pagerduty.com", "links": {} },
+    "https://parallel.ai/": { "endsAt": "parallel.ai", "links": { "parallel-web": 7 } },
+    "https://paypal.com/.well-known/agent-skills/index.json": {
+      "endsAt": "paypalobjects.com",
+      "links": {}
+    },
+    "https://paypal.de/": { "endsAt": "paypal.com", "links": {} },
+    "https://paypal.me/": { "endsAt": "paypal.com", "links": {} },
+    "https://pinecone.io/": { "endsAt": "pinecone.io", "links": { "pinecone-io": 3 } },
+    "https://plaid.co.uk/": { "endsAt": "plaid.com", "links": { "plaid": 3 } },
+    "https://plaid.com/": { "endsAt": "plaid.com", "links": { "plaid": 3 } },
+    "https://planetscale.com/": { "endsAt": "planetscale.com", "links": { "planetscale": 2 } },
+    "https://plausible.io/": { "endsAt": "plausible.io", "links": { "plausible": 2 } },
+    "https://polar.sh/": { "endsAt": "polar.sh", "links": { "polarsource": 4 } },
+    "https://polarcloud.com/": { "endsAt": "namesilo.com", "links": {} },
+    "https://posthog.com/": { "endsAt": "posthog.com", "links": { "posthog": 1 } },
+    "https://postman.co/": { "endsAt": "identity.getpostman.com", "links": {} },
+    "https://postman.com/": { "endsAt": "postman.com", "links": { "postmanlabs": 7 } },
+    "https://postman.com/llms.txt": { "endsAt": "postman.com", "links": { "postmanlabs": 1 } },
+    "https://prefect.cloud/": { "endsAt": "app.prefect.cloud", "links": {} },
+    "https://prefect.io/": { "endsAt": "prefect.io", "links": { "prefecthq": 6, "dagster-io": 1 } },
+    "https://prisma.io/": { "endsAt": "prisma.io", "links": { "prisma": 4 } },
+    "https://prisma.sh/": { "endsAt": "prisma.io", "links": { "prisma": 4 } },
+    "https://product.hubspot.com/": { "endsAt": "careers.hubspot.com", "links": {} },
+    "https://pulumi.com/": { "endsAt": "pulumi.com", "links": { "pulumi": 7 } },
+    "https://pytorch.kr/": { "endsAt": "pytorch.kr", "links": { "other-1": 1 } },
+    "https://pytorch.org/": { "endsAt": "pytorch.org", "links": { "pytorch": 2, "newrelic": 1 } },
+    "https://qdrant.io/": { "endsAt": "qdrant.tech", "links": { "qdrant": 6 } },
+    "https://qdrant.tech/": { "endsAt": "qdrant.tech", "links": { "qdrant": 6 } },
+    "https://railway.app/": { "endsAt": "railway.com", "links": { "railwayapp": 2 } },
+    "https://railway.com/": { "endsAt": "railway.com", "links": { "railwayapp": 2 } },
+    "https://redis.com/": { "endsAt": "redis.io", "links": { "redis": 2 } },
+    "https://redis.io/": { "endsAt": "redis.io", "links": { "redis": 2 } },
+    "https://redis.io/llms.txt": { "endsAt": "redis.io", "links": { "redis": 2, "other-1": 1 } },
+    "https://remotion.dev/": { "endsAt": "remotion.dev", "links": { "remotion-dev": 8 } },
+    "https://render.com/": { "endsAt": "render.com", "links": { "other-1": 5, "other-2": 1 } },
+    "https://renderio.dev/": { "endsAt": "renderio.dev", "links": { "other-1": 1 } },
+    "https://replicate.com/": {
+      "endsAt": "replicate.com",
+      "links": {
+        "openai": 5,
+        "other-1": 5,
+        "other-2": 5,
+        "replicate": 3,
+        "other-3": 3,
+        "other-4": 3,
+        "other-5": 3,
+        "other-6": 2,
+        "facebookresearch": 2,
+        "other-7": 2,
+        "other-8": 2,
+        "other-9": 2
+      }
+    },
+    "https://replicate.dev/": {
+      "endsAt": "replicate.com",
+      "links": {
+        "openai": 5,
+        "other-1": 5,
+        "other-2": 5,
+        "replicate": 3,
+        "other-3": 3,
+        "other-4": 3,
+        "other-5": 3,
+        "other-6": 2,
+        "facebookresearch": 2,
+        "other-7": 2,
+        "other-8": 2,
+        "other-9": 2
+      }
+    },
+    "https://resend.com/": { "endsAt": "resend.com", "links": { "resend": 41 } },
+    "https://rivet.dev/": {
+      "endsAt": "rivet.dev",
+      "links": { "rivet-dev": 10, "other-1": 1, "other-2": 1 }
+    },
+    "https://roboflow.com/": { "endsAt": "roboflow.com", "links": { "roboflow": 14 } },
+    "https://runway.com/": { "endsAt": "runway.com", "links": { "runwayml": 7 } },
+    "https://runway.studio/": { "endsAt": "runway.com", "links": { "runwayml": 7 } },
+    "https://runwayml.com/": { "endsAt": "runway.com", "links": { "runwayml": 7 } },
+    "https://salesforce.org/": { "endsAt": "salesforce.com", "links": {} },
+    "https://sanity.io/": { "endsAt": "sanity.io", "links": { "sanity-io": 8 } },
+    "https://segment.build/": { "endsAt": "twilio.com", "links": { "segmentio": 1 } },
+    "https://segment.com/": { "endsAt": "twilio.com", "links": { "segmentio": 1 } },
+    "https://segment.com/.well-known/agent-skills/index.json": {
+      "endsAt": "twilio.com",
+      "links": { "segmentio": 1 }
+    },
+    "https://segment.com/llms.txt": { "endsAt": "twilio.com", "links": {} },
+    "https://segment.io/": { "endsAt": "twilio.com", "links": { "segmentio": 1 } },
+    "https://segment.io/.well-known/agent-skills/index.json": {
+      "endsAt": "twilio.com",
+      "links": { "segmentio": 1 }
+    },
+    "https://segment.io/llms.txt": { "endsAt": "twilio.com", "links": {} },
+    "https://semgrep.dev/": { "endsAt": "semgrep.dev", "links": { "semgrep": 1 } },
+    "https://sentry.dev/": { "endsAt": "sentry.io", "links": { "getsentry": 7 } },
+    "https://sentry.io/": { "endsAt": "sentry.io", "links": { "getsentry": 7 } },
+    "https://shopify.dev/": { "endsAt": "shopify.dev", "links": { "shopify": 2 } },
+    "https://signoz.cloud/": { "endsAt": "signoz.io", "links": { "signoz": 6 } },
+    "https://signoz.io/": { "endsAt": "signoz.io", "links": { "signoz": 6 } },
+    "https://singlestore.com/": {
+      "endsAt": "singlestore.com",
+      "links": { "other-1": 1, "singlestore-labs": 1 }
+    },
+    "https://slack-dev.com/": { "endsAt": "auth.tinyspeck.com", "links": {} },
+    "https://slack.dev/": { "endsAt": "slack.dev", "links": { "other-1": 1 } },
+    "https://slack.engineering/": { "endsAt": "slack.engineering", "links": { "newrelic": 1 } },
+    "https://snyk.io/": { "endsAt": "snyk.io", "links": { "snyk": 6 } },
+    "https://spotify.com/": { "endsAt": "open.spotify.com", "links": {} },
+    "https://spotify.design/": { "endsAt": "open.spotify.com", "links": {} },
+    "https://spotify.dev/": { "endsAt": "developer.spotify.com", "links": {} },
+    "https://spotify.github.io/": {
+      "endsAt": "spotify.github.io",
+      "links": { "spotify": 81, "other-1": 1 }
+    },
+    "https://spotify.link/": { "endsAt": "open.spotify.com", "links": {} },
+    "https://spotify.net/": { "endsAt": "spotify.okta.com", "links": {} },
+    "https://square.com/": { "endsAt": "squareup.com", "links": {} },
+    "https://square.github.io/": {
+      "endsAt": "square.github.io",
+      "links": {
+        "square": 74,
+        "other-1": 1,
+        "other-2": 1,
+        "other-3": 1,
+        "other-4": 1,
+        "other-5": 1
+      }
+    },
+    "https://square.link/": { "endsAt": "squareup.com", "links": {} },
+    "https://square.link/.well-known/agent-skills/index.json": {
+      "endsAt": "squareup.com",
+      "links": {}
+    },
+    "https://square.link/llms.txt": { "endsAt": "squareup.com", "links": {} },
+    "https://square.online/": { "endsAt": "app.squareup.com", "links": {} },
+    "https://strapi.io/": { "endsAt": "strapi.io", "links": { "strapi": 10 } },
+    "https://streamlit.io/": {
+      "endsAt": "streamlit.io",
+      "links": {
+        "streamlit": 39,
+        "other-1": 10,
+        "langchain-ai": 8,
+        "other-2": 7,
+        "other-3": 5,
+        "other-4": 4,
+        "other-5": 4,
+        "other-6": 4,
+        "other-7": 4,
+        "other-8": 4,
+        "other-9": 4,
+        "other-10": 3
+      }
+    },
+    "https://stripe.com/": { "endsAt": "stripe.com", "links": { "stripe": 2 } },
+    "https://stripe.dev/": { "endsAt": "stripe.dev", "links": { "stripe": 1 } },
+    "https://stripe.network/": { "endsAt": "stripe.com", "links": { "stripe": 2 } },
+    "https://supabase.com/": {
+      "endsAt": "supabase.com",
+      "links": { "supabase": 7, "supabase-community": 3, "vercel": 1, "langchain-ai": 1 }
+    },
+    "https://supabase.com/.well-known/agent-skills/index.json": {
+      "endsAt": "supabase.com",
+      "links": { "supabase": 2 }
+    },
+    "https://supabase.io/": {
+      "endsAt": "supabase.com",
+      "links": { "supabase": 7, "supabase-community": 3, "vercel": 1, "langchain-ai": 1 }
+    },
+    "https://svelte.dev/": {
+      "endsAt": "svelte.dev",
+      "links": {
+        "sveltejs": 2,
+        "other-1": 1,
+        "other-2": 1,
+        "other-3": 1,
+        "other-4": 1,
+        "other-5": 1,
+        "other-6": 1,
+        "other-7": 1,
+        "other-8": 1,
+        "other-9": 1,
+        "other-10": 1,
+        "other-11": 1
+      }
+    },
+    "https://svelte.technology/": {
+      "endsAt": "svelte.dev",
+      "links": {
+        "sveltejs": 2,
+        "other-1": 1,
+        "other-2": 1,
+        "other-3": 1,
+        "other-4": 1,
+        "other-5": 1,
+        "other-6": 1,
+        "other-7": 1,
+        "other-8": 1,
+        "other-9": 1,
+        "other-10": 1,
+        "other-11": 1
+      }
+    },
+    "https://tailscale.com/": { "endsAt": "tailscale.com", "links": { "tailscale": 1 } },
+    "https://tavily.com/": { "endsAt": "tavily.com", "links": { "tavily-ai": 4, "other-1": 2 } },
+    "https://telegram.me/": { "endsAt": "telegram.org", "links": {} },
+    "https://telegram.me/.well-known/agent-skills/index.json": {
+      "endsAt": "telegram.org",
+      "links": {}
+    },
+    "https://telegram.me/llms.txt": { "endsAt": "telegram.org", "links": {} },
+    "https://temporal.io/": { "endsAt": "temporal.io", "links": { "temporalio": 7 } },
+    "https://thebase.in/": { "endsAt": "thebase.com", "links": {} },
+    "https://thebase.in/.well-known/agent-skills/index.json": {
+      "endsAt": "thebase.com",
+      "links": {}
+    },
+    "https://thebase.in/llms.txt": { "endsAt": "thebase.com", "links": {} },
+    "https://tinybird.co/": { "endsAt": "tinybird.co", "links": { "tinybirdco": 1 } },
+    "https://tldraw.dev/": { "endsAt": "tldraw.dev", "links": { "tldraw": 10 } },
+    "https://trigger.dev/": {
+      "endsAt": "trigger.dev",
+      "links": { "triggerdotdev": 7, "other-1": 1, "other-2": 1 }
+    },
+    "https://turso.tech/": { "endsAt": "turso.tech", "links": { "tursodatabase": 18 } },
+    "https://twil.io/": { "endsAt": "twilio.com", "links": {} },
+    "https://twitch.com/": { "endsAt": "twitch.tv", "links": {} },
+    "https://twitter.co/": { "endsAt": "estamosdetapas.com", "links": {} },
+    "https://twitter.com/": { "endsAt": "x.com", "links": {} },
+    "https://twitter.place/": { "endsAt": "x.com", "links": {} },
+    "https://uniform.dev/": { "endsAt": "uniform.dev", "links": { "uniformdev": 5 } },
+    "https://uniform.global/": { "endsAt": "uniform.global", "links": { "other-1": 1 } },
+    "https://upstash.com/": { "endsAt": "upstash.com", "links": { "upstash": 6 } },
+    "https://val.town/": { "endsAt": "val.town", "links": { "val-town": 2 } },
+    "https://vapi.ai/": { "endsAt": "vapi.ai", "links": { "vapiai": 5 } },
+    "https://vercel.ai/": { "endsAt": "vercel.com", "links": { "vercel": 3 } },
+    "https://vercel.com/": { "endsAt": "vercel.com", "links": { "vercel": 5 } },
+    "https://vercel.com/.well-known/agent-skills/index.json": {
+      "endsAt": "vercel.com",
+      "links": { "vercel-labs": 9 }
+    },
+    "https://vercel.live/": { "endsAt": "vercel.com", "links": { "vercel": 3 } },
+    "https://vercel.sh/": { "endsAt": "vercel.com", "links": { "vercel": 3 } },
+    "https://weaviate.io/": { "endsAt": "weaviate.io", "links": { "weaviate": 5 } },
+    "https://whop.com/": { "endsAt": "whop.com", "links": { "whopio": 1 } },
+    "https://whop.site/": { "endsAt": "whop.com", "links": { "whopio": 1 } },
+    "https://windmill.dev/": { "endsAt": "windmill.dev", "links": { "windmill-labs": 5 } },
+    "https://wix.app/": { "endsAt": "invite.mobileappinvite.com", "links": {} },
+    "https://wix.com/": { "endsAt": "wix.com", "links": { "wix": 1 } },
+    "https://wix.engineering/": {
+      "endsAt": "wix.engineering",
+      "links": { "wix": 8, "other-1": 1 }
+    },
+    "https://wix.to/": { "endsAt": "wix.com", "links": { "wix": 1 } },
+    "https://wordpress.net/": { "endsAt": "wordpress.org", "links": {} },
+    "https://zapier.app/": { "endsAt": "zapier.com", "links": { "zapier": 68 } },
+    "https://zapier.com/": { "endsAt": "zapier.com", "links": { "zapier": 68 } },
+    "https://zapier.com/llms.txt": { "endsAt": "zapier.com", "links": { "zapier": 7 } }
+  },
+  "withoutAddress": [
+    "adyen.link",
+    "appwrite.systems",
+    "astro.it",
+    "atlassian-dev.net",
+    "auth0app.com",
+    "aws.dev",
+    "bitwarden.net",
+    "cloudflare.bz",
+    "contentstack.eu",
+    "dash0-dev.com",
+    "datadog.blue",
+    "discordapp.net",
+    "dynatrace.org",
+    "dynatracelabs.com",
+    "elastic-cloud.com",
+    "elastic.dev",
+    "fly.codes",
+    "fly.com",
+    "flyio.net",
+    "gitlab.net",
+    "hashicorp.services",
+    "herokudev.com",
+    "klaviyo.to",
+    "launchdarkly.us",
+    "medusajs.cloud",
+    "meilisearch.io",
+    "microsoft.us",
+    "microsoftapp.net",
+    "modal.direct",
+    "modal.host",
+    "mongodb-dev.net",
+    "mongodb.net",
+    "neon.build",
+    "omni.cafe",
+    "open.ai",
+    "openai.org",
+    "paypalinc.com",
+    "posthog.dev",
+    "posthog.info",
+    "prefect.cc",
+    "shopify.ai",
+    "splunkdev.net",
+    "supabase.tools",
+    "tailscale.io",
+    "teleport.com",
+    "twitter.biz",
+    "upstash.io",
+    "weaviate.cloud",
+    "whop.cloud",
+    "windmill.build",
+    "withspotify.com"
+  ],
+  "givesAwaySubdomains": ["substack.com", "zendesk.com"],
+  "standing": {
+    "1password.ca": { "tranco": 53432 },
+    "1password.com": { "tranco": 2040, "majestic": 2364 },
+    "1password.community": { "tranco": 330782, "majestic": 164244 },
+    "1password.dev": { "tranco": 258628, "majestic": 65605 },
+    "1password.eu": { "tranco": 5786 },
+    "a-bly.com": { "tranco": 45347, "majestic": 190812 },
+    "aave.com": { "tranco": 34127, "majestic": 14582 },
+    "ably.com": { "tranco": 60167, "majestic": 62925 },
+    "ably.io": { "tranco": 3355, "majestic": 398755 },
+    "ably.net": { "tranco": 4612 },
+    "adyen.com": { "tranco": 3252, "majestic": 5773 },
+    "adyen.help": { "majestic": 970018 },
+    "adyen.link": { "tranco": 71110 },
+    "airtable.app": { "tranco": 570242 },
+    "airtable.com": { "tranco": 2661, "majestic": 1051 },
+    "algolia.com": { "tranco": 16810, "majestic": 6465 },
+    "algolia.io": { "tranco": 18276 },
+    "algolia.net": { "tranco": 1667 },
+    "amazon.com": { "tranco": 30, "majestic": 29 },
+    "amplitude.com": { "tranco": 251, "majestic": 7374 },
+    "anthropic.com": { "tranco": 233, "majestic": 306 },
+    "antithesis.com": { "tranco": 294873, "majestic": 92150 },
+    "apify.com": { "tranco": 13130, "majestic": 11359 },
+    "apollographql.com": { "tranco": 49973, "majestic": 19438 },
+    "apple.cn": { "tranco": 12238 },
+    "apple.co": { "tranco": 5812, "majestic": 1535 },
+    "apple.co.jp": { "tranco": 188177, "majestic": 46450 },
+    "apple.com": { "tranco": 10, "majestic": 7 },
+    "apple.com.cn": { "tranco": 8297, "majestic": 7672 },
+    "apple.de": { "tranco": 355870, "majestic": 183528 },
+    "apple.news": { "tranco": 2178, "majestic": 11514 },
+    "appwrite.io": { "tranco": 50595, "majestic": 44654 },
+    "appwrite.systems": { "tranco": 151188 },
+    "appwrite.zone": { "tranco": 384022 },
+    "aquasec.com": { "tranco": 66560, "majestic": 24673 },
+    "asana.biz": { "tranco": 29302, "majestic": 711705 },
+    "asana.com": { "tranco": 2158, "majestic": 1112 },
+    "asana.plus": { "tranco": 125231 },
+    "astro.build": { "tranco": 15772, "majestic": 4067 },
+    "astro.com": { "tranco": 6630, "majestic": 10886 },
+    "astro.com.my": { "tranco": 51887, "majestic": 92693 },
+    "astro.cz": { "tranco": 129443, "majestic": 71793 },
+    "astro.it": { "tranco": 135383, "majestic": 41778 },
+    "astro.org": { "tranco": 137502, "majestic": 46552 },
+    "astronomer-dev.run": { "tranco": 716505 },
+    "astronomer.io": { "tranco": 149960, "majestic": 62356 },
+    "astronomer.ru": { "majestic": 757088 },
+    "astronomer.run": { "tranco": 271308 },
+    "atlassian-dev.net": { "tranco": 7280 },
+    "atlassian.cloud": { "tranco": 276614 },
+    "atlassian.com": { "tranco": 547, "majestic": 493 },
+    "atlassian.design": { "tranco": 290672, "majestic": 76989 },
+    "atlassian.io": { "tranco": 143367 },
+    "atlassian.net": { "tranco": 507, "majestic": 939 },
+    "auth0.com": { "tranco": 715, "majestic": 2497 },
+    "auth0.net": { "tranco": 17337 },
+    "auth0app.com": { "tranco": 2689 },
+    "authjs.dev": { "tranco": 268194, "majestic": 116035 },
+    "automattic.ai": { "majestic": 486421 },
+    "automattic.com": { "tranco": 2213, "majestic": 528 },
+    "automattic.design": { "majestic": 830457 },
+    "aws.at": { "tranco": 224039, "majestic": 56207 },
+    "aws.com": { "tranco": 2933, "majestic": 13952 },
+    "aws.com.ng": { "tranco": 866610, "majestic": 274700 },
+    "aws.dev": { "tranco": 82, "majestic": 369895 },
+    "aws.eu": { "tranco": 319527, "majestic": 334121 },
+    "aws.org": { "tranco": 56046, "majestic": 17633 },
+    "aws.training": { "tranco": 153140, "majestic": 96910 },
+    "awscloud.com": { "tranco": 64666, "majestic": 25501 },
+    "axiom.ai": { "tranco": 211628, "majestic": 128353 },
+    "axiom.cloud": { "tranco": 384973 },
+    "axiom.co": { "tranco": 12287, "majestic": 123146 },
+    "axiom.trade": { "tranco": 7753, "majestic": 159941 },
+    "axiom.xyz": { "majestic": 706659 },
+    "b-ox.de": { "tranco": 154263 },
+    "b-rave.tokyo": { "tranco": 537495, "majestic": 453270 },
+    "base.app": { "tranco": 195085, "majestic": 67720 },
+    "base.be": { "tranco": 78834, "majestic": 133322 },
+    "base.com": { "tranco": 115963, "majestic": 44555 },
+    "base.de": { "tranco": 929258, "majestic": 357376 },
+    "base.gov.pt": { "tranco": 227164, "majestic": 264105 },
+    "base.org": { "tranco": 16610, "majestic": 22663 },
+    "base.vn": { "tranco": 146403, "majestic": 370144 },
+    "better-auth.com": { "tranco": 134725, "majestic": 72483 },
+    "bitwarden.com": { "tranco": 3484, "majestic": 3189 },
+    "bitwarden.eu": { "tranco": 29511 },
+    "bitwarden.net": { "tranco": 39594 },
+    "box.co.il": { "tranco": 101593 },
+    "box.co.uk": { "tranco": 196166, "majestic": 149595 },
+    "box.com": { "tranco": 643, "majestic": 563 },
+    "box.live": { "tranco": 314489, "majestic": 433503 },
+    "box.net": { "tranco": 5719, "majestic": 6199 },
+    "box.nl": { "tranco": 53319, "majestic": 548671 },
+    "box.sk": { "tranco": 84216, "majestic": 21635 },
+    "boxcloud.com": { "tranco": 11340, "majestic": 487812 },
+    "boxdata.nl": { "tranco": 685137, "majestic": 266411 },
+    "brave.com": { "tranco": 272, "majestic": 1354 },
+    "brave.org.uk": { "majestic": 566646 },
+    "bravesoftware.com": { "tranco": 10579 },
+    "browser-use.com": { "tranco": 52652, "majestic": 39350 },
+    "browserbase.com": { "tranco": 88969, "majestic": 49949 },
+    "bun.com": { "tranco": 43386, "majestic": 11264 },
+    "bun.edu.eg": { "tranco": 555377 },
+    "bun.sh": { "tranco": 58216, "majestic": 16485 },
+    "bunai.com": { "tranco": 872370 },
+    "cal.com": { "tranco": 5503, "majestic": 1452 },
+    "cal.eu": { "tranco": 123737, "majestic": 35032 },
+    "cal.id": { "tranco": 977258, "majestic": 489078 },
+    "cal.org": { "tranco": 167881, "majestic": 45744 },
+    "cal.pl": { "tranco": 84834, "majestic": 149246 },
+    "cal.to": { "tranco": 81626 },
+    "callstack.com": { "tranco": 387651, "majestic": 162867 },
+    "caltech.edu": { "tranco": 3204, "majestic": 944 },
+    "chatwoot.com": { "tranco": 31780, "majestic": 42004 },
+    "clerk.chat": { "tranco": 268976, "majestic": 263737 },
+    "clerk.com": { "tranco": 740, "majestic": 25394 },
+    "clerk.dev": { "tranco": 208150, "majestic": 519271 },
+    "clerk.io": { "tranco": 25646, "majestic": 173223 },
+    "clerk.org": { "tranco": 314574, "majestic": 301581 },
+    "clerk.services": { "tranco": 50913 },
+    "clickhouse.cloud": { "tranco": 18444, "majestic": 364690 },
+    "clickhouse.com": { "tranco": 25772, "majestic": 8694 },
+    "clickhouse.tech": { "tranco": 584951, "majestic": 177300 },
+    "clickhouse.yandex": { "majestic": 423918 },
+    "cloudflare.bz": { "tranco": 221878, "majestic": 63237 },
+    "cloudflare.co": { "tranco": 204598 },
+    "cloudflare.com": { "tranco": 2, "majestic": 147 },
+    "cloudflare.dev": { "tranco": 78248 },
+    "cloudflare.pay": { "majestic": 823278 },
+    "cloudflare.systems": { "tranco": 447881 },
+    "cloudflare.tv": { "tranco": 583078, "majestic": 474013 },
+    "cloudflare.vc": { "tranco": 51916, "majestic": 16689 },
+    "cockroachdb.com": { "tranco": 185948 },
+    "cockroachlabs.cloud": { "tranco": 168063 },
+    "cockroachlabs.com": { "tranco": 74477, "majestic": 20895 },
+    "coderabbit.ai": { "tranco": 32654, "majestic": 15764 },
+    "coderabbit.link": { "majestic": 528592 },
+    "cohere.ai": { "tranco": 60639, "majestic": 111128 },
+    "cohere.com": { "tranco": 11925, "majestic": 5809 },
+    "cohere.io": { "majestic": 476513 },
+    "cohere.so": { "tranco": 97414 },
+    "coinbase.com": { "tranco": 2296, "majestic": 1372 },
+    "composio.dev": { "tranco": 26408, "majestic": 26956 },
+    "confluent.cloud": { "tranco": 6661, "majestic": 732691 },
+    "confluent.io": { "tranco": 22856, "majestic": 10233 },
+    "contentful.com": { "tranco": 6356, "majestic": 11099 },
+    "contentstack.com": { "tranco": 12510, "majestic": 19631 },
+    "contentstack.eu": { "tranco": 113767 },
+    "contentstack.io": { "tranco": 12964, "majestic": 16453 },
+    "crewai.com": { "tranco": 58193, "majestic": 16013 },
+    "dagster.cloud": { "tranco": 377910 },
+    "dagster.io": { "tranco": 172624, "majestic": 57808 },
+    "dagster.plus": { "tranco": 970796 },
+    "dash0-dev.com": { "tranco": 508351 },
+    "dash0.com": { "tranco": 23411, "majestic": 119982 },
+    "datadog.blue": { "tranco": 966755 },
+    "datadog.com": { "tranco": 477807, "majestic": 265599 },
+    "datadoghq.com": { "tranco": 283, "majestic": 3268 },
+    "datadoghq.eu": { "tranco": 7545, "majestic": 901848 },
+    "datastax.com": { "tranco": 30201, "majestic": 26451 },
+    "dblock.org": { "majestic": 492793 },
+    "dbt.com": { "tranco": 15828 },
+    "dbt.gov.in": { "tranco": 253357 },
+    "dbt.io": { "tranco": 270177 },
+    "dbt.tools": { "majestic": 797140 },
+    "dbtlabs.com": { "tranco": 477597 },
+    "deepgram.com": { "tranco": 20042, "majestic": 14267 },
+    "deepset.ai": { "tranco": 151305, "majestic": 40689 },
+    "deno.ca": { "tranco": 632512 },
+    "deno.com": { "tranco": 49625, "majestic": 13929 },
+    "deno.land": { "tranco": 102565, "majestic": 43637 },
+    "digitalocean.com": { "tranco": 642, "majestic": 666 },
+    "directus.app": { "tranco": 138893, "majestic": 484152 },
+    "directus.com": { "tranco": 176802, "majestic": 51789 },
+    "directus.io": { "tranco": 200005, "majestic": 57621 },
+    "discord.com": { "tranco": 186, "majestic": 93 },
+    "discord.gg": { "tranco": 175, "majestic": 100 },
+    "discord.gift": { "tranco": 167241 },
+    "discord.io": { "tranco": 255258, "majestic": 71289 },
+    "discord.me": { "tranco": 110332, "majestic": 43804 },
+    "discord.media": { "tranco": 696 },
+    "discord.new": { "tranco": 221697 },
+    "discord.org": { "majestic": 696266 },
+    "discord.st": { "tranco": 650082, "majestic": 981284 },
+    "discordapp.com": { "tranco": 824, "majestic": 1475 },
+    "discordapp.net": { "tranco": 2279, "majestic": 17726 },
+    "docker.com": { "tranco": 505, "majestic": 265 },
+    "docker.io": { "tranco": 915, "majestic": 24710 },
+    "docker.jp": { "majestic": 280376 },
+    "docker.ru": { "tranco": 45769, "majestic": 975196 },
+    "docker.surf": { "tranco": 958918 },
+    "dokku.com": { "tranco": 490193, "majestic": 123794 },
+    "dot.net": { "tranco": 95936, "majestic": 69841 },
+    "dub.ai": { "majestic": 521523 },
+    "dub.co": { "tranco": 69969, "majestic": 41610 },
+    "dub.de": { "tranco": 610570, "majestic": 414517 },
+    "dub.link": { "tranco": 511570, "majestic": 161042 },
+    "dub.sh": { "tranco": 61798, "majestic": 20845 },
+    "dubai.ae": { "tranco": 119148, "majestic": 39548 },
+    "dubai.gov.ae": { "tranco": 113910, "majestic": 53129 },
+    "dublab.com": { "tranco": 326900, "majestic": 85194 },
+    "dynatrace.com": { "tranco": 349, "majestic": 6169 },
+    "dynatrace.org": { "tranco": 457887 },
+    "dynatracelabs.com": { "tranco": 25019 },
+    "e2b.dev": { "tranco": 167376, "majestic": 41903 },
+    "elastic-cloud.com": { "tranco": 2190 },
+    "elastic.cloud": { "tranco": 43248 },
+    "elastic.co": { "tranco": 1559, "majestic": 1464 },
+    "elastic.com": { "tranco": 329313 },
+    "elastic.dev": { "tranco": 15709 },
+    "elastic.fr": { "tranco": 542206 },
+    "elastic.io": { "majestic": 444070 },
+    "elastic.tv": { "majestic": 943409 },
+    "elastic.wtf": { "tranco": 719626 },
+    "elastichq.org": { "majestic": 742940 },
+    "eleven-labs.com": { "majestic": 481486 },
+    "elevenlabs.io": { "tranco": 2956, "majestic": 1652 },
+    "elysiajs.com": { "majestic": 263727 },
+    "encore.com": { "tranco": 642274, "majestic": 355452 },
+    "encore.dev": { "tranco": 275151, "majestic": 117143 },
+    "encore.org": { "tranco": 642880, "majestic": 191546 },
+    "encore.wiki": { "tranco": 320370 },
+    "exa.ac": { "majestic": 760694 },
+    "exa.ai": { "tranco": 22889, "majestic": 14671 },
+    "exa.com": { "tranco": 862260, "majestic": 922530 },
+    "exa.net.uk": { "tranco": 456125 },
+    "exa.nl": { "tranco": 887269 },
+    "exa.pe": { "tranco": 784995 },
+    "exa.website": { "majestic": 437124 },
+    "expo.cn": { "majestic": 624996 },
+    "expo.dev": { "tranco": 3983, "majestic": 8634 },
+    "expo.gov.pl": { "majestic": 809647 },
+    "expo.io": { "tranco": 172826, "majestic": 53328 },
+    "expo.paris": { "tranco": 785142 },
+    "expo.se": { "tranco": 406409, "majestic": 122107 },
+    "expoplatform.com": { "tranco": 116018, "majestic": 312823 },
+    "factory.ai": { "tranco": 25033, "majestic": 45643 },
+    "factory.com": { "tranco": 127905, "majestic": 33736 },
+    "factory.it": { "tranco": 893382 },
+    "factory.pl": { "tranco": 890147, "majestic": 831425 },
+    "factory.racing": { "tranco": 744316 },
+    "fb.com": { "tranco": 709, "majestic": 310 },
+    "figma.com": { "tranco": 849, "majestic": 744 },
+    "figma.jp": { "majestic": 808365 },
+    "figma.net": { "tranco": 206689 },
+    "firebase.blog": { "tranco": 441370, "majestic": 116331 },
+    "firebase.com": { "tranco": 95686, "majestic": 64921 },
+    "firebase.dev": { "majestic": 602015 },
+    "firebase.live": { "majestic": 810965 },
+    "firebase.studio": { "tranco": 376935, "majestic": 118854 },
+    "firebase.ws": { "tranco": 129897 },
+    "firebaseio.com": { "tranco": 844, "majestic": 394617 },
+    "firecrawl.dev": { "tranco": 26865, "majestic": 16975 },
+    "firecrawl.link": { "majestic": 671065 },
+    "flutter-io.cn": { "tranco": 68774, "majestic": 318392 },
+    "flutter.cn": { "tranco": 630046, "majestic": 175450 },
+    "flutter.com": { "tranco": 138059, "majestic": 41672 },
+    "flutter.dev": { "tranco": 15930, "majestic": 4038 },
+    "flutter.io": { "tranco": 287046, "majestic": 76877 },
+    "flutterapp.com": { "tranco": 282655, "majestic": 743099 },
+    "fly.codes": { "tranco": 111421 },
+    "fly.com": { "majestic": 423504 },
+    "fly.fr": { "tranco": 989475, "majestic": 625814 },
+    "fly.io": { "tranco": 23861, "majestic": 11445 },
+    "fly.pl": { "tranco": 157438, "majestic": 679693 },
+    "fly.to": { "tranco": 132981, "majestic": 32261 },
+    "flyio.net": { "tranco": 113603, "majestic": 783679 },
+    "flyteam.jp": { "tranco": 49527, "majestic": 123757 },
+    "g-host.com.ua": { "tranco": 497053 },
+    "getbrave.io": { "majestic": 997230 },
+    "getdbt.com": { "tranco": 25175, "majestic": 15686 },
+    "getelastic.com": { "tranco": 484253, "majestic": 129804 },
+    "getnotion.com": { "tranco": 80201, "majestic": 941010 },
+    "getomni.ai": { "majestic": 600908 },
+    "getpostman.com": { "tranco": 7248, "majestic": 7122 },
+    "getsentry.net": { "tranco": 43663 },
+    "getstripe.com": { "tranco": 160455 },
+    "ghost.ai": { "majestic": 686345 },
+    "ghost.cash": { "tranco": 790349 },
+    "ghost.co.uk": { "tranco": 939767, "majestic": 472629 },
+    "ghost.hu": { "tranco": 233200 },
+    "ghost.io": { "tranco": 9982, "majestic": 5734 },
+    "ghost.one": { "tranco": 444374 },
+    "ghost.org": { "tranco": 4320, "majestic": 1143 },
+    "ghostty.org": { "tranco": 73422, "majestic": 29411 },
+    "gitea.com": { "tranco": 3876, "majestic": 1068 },
+    "github.blog": { "tranco": 4968, "majestic": 1514 },
+    "github.co": { "tranco": 493900, "majestic": 132213 },
+    "github.co.jp": { "tranco": 391018, "majestic": 196814 },
+    "github.com": { "tranco": 31, "majestic": 10 },
+    "github.community": { "tranco": 235936, "majestic": 91294 },
+    "github.dev": { "tranco": 67559, "majestic": 118908 },
+    "github.net": { "tranco": 257071 },
+    "github.org": { "tranco": 281860, "majestic": 358137 },
+    "githubapp.com": { "tranco": 24820 },
+    "gitlab.cn": { "tranco": 319189, "majestic": 99948 },
+    "gitlab.com": { "tranco": 417, "majestic": 159 },
+    "gitlab.hk": { "tranco": 580431, "majestic": 227653 },
+    "gitlab.host": { "tranco": 428959 },
+    "gitlab.net": { "tranco": 8154, "majestic": 279053 },
+    "gitlab.org": { "tranco": 326970, "majestic": 176354 },
+    "gitlab.rip": { "tranco": 422238 },
+    "go-teleport.ru": { "tranco": 301441, "majestic": 83970 },
+    "goexposoftware.com": { "tranco": 179378, "majestic": 224195 },
+    "google.cn": { "tranco": 388, "majestic": 838 },
+    "google.co.jp": { "tranco": 1326, "majestic": 606 },
+    "google.co.uk": { "tranco": 807, "majestic": 402 },
+    "google.com": { "tranco": 1, "majestic": 1 },
+    "google.com.br": { "tranco": 861, "majestic": 1523 },
+    "google.com.hk": { "tranco": 595, "majestic": 1686 },
+    "google.de": { "tranco": 520, "majestic": 211 },
+    "google.dev": { "tranco": 6055, "majestic": 1695 },
+    "google.es": { "tranco": 1852, "majestic": 618 },
+    "google.fr": { "tranco": 1336, "majestic": 572 },
+    "goteleport.com": { "tranco": 47208, "majestic": 38310 },
+    "gowindmill.com": { "majestic": 919312 },
+    "grafana.com": { "tranco": 2278, "majestic": 1894 },
+    "grafana.net": { "tranco": 3090, "majestic": 170530 },
+    "grafana.org": { "tranco": 22111, "majestic": 46962 },
+    "hashicorp.cloud": { "tranco": 141292 },
+    "hashicorp.com": { "tranco": 4479, "majestic": 1809 },
+    "hashicorp.services": { "tranco": 449803 },
+    "hasura.io": { "tranco": 127771, "majestic": 48512 },
+    "helm.sh": { "tranco": 26410, "majestic": 8923 },
+    "heroku.com": { "tranco": 7090, "majestic": 3619 },
+    "heroku.org": { "tranco": 519046 },
+    "herokudev.com": { "tranco": 906060 },
+    "hubspot.com": { "tranco": 306, "majestic": 210 },
+    "hubspot.de": { "tranco": 40319, "majestic": 17011 },
+    "hubspot.es": { "tranco": 47630, "majestic": 20869 },
+    "hubspot.fr": { "tranco": 57718, "majestic": 28100 },
+    "hubspot.jp": { "tranco": 113096, "majestic": 78779 },
+    "hubspot.net": { "tranco": 3015, "majestic": 4149 },
+    "hugging-face.cn": { "tranco": 614236 },
+    "huggingface.cloud": { "tranco": 623887 },
+    "huggingface.co": { "tranco": 895, "majestic": 366 },
+    "huggingface.com": { "tranco": 241876, "majestic": 614611 },
+    "huggingface.tech": { "tranco": 645372 },
+    "infisical.com": { "tranco": 67379, "majestic": 42784 },
+    "inngest.com": { "tranco": 99911, "majestic": 77803 },
+    "intel.ai": { "majestic": 602724 },
+    "intercom.co.jp": { "tranco": 283606, "majestic": 269970 },
+    "intercom.com": { "tranco": 1064, "majestic": 2244 },
+    "intercom.com.sv": { "tranco": 179320 },
+    "intercom.help": { "tranco": 14646, "majestic": 4105 },
+    "intercom.io": { "tranco": 634, "majestic": 46287 },
+    "intercom.it": { "tranco": 69261 },
+    "intercom.net": { "majestic": 435566 },
+    "intercom.org.br": { "tranco": 396219, "majestic": 150293 },
+    "intercom.team": { "tranco": 89130 },
+    "ionic.io": { "tranco": 52246, "majestic": 16470 },
+    "jetbrains.ai": { "tranco": 10898 },
+    "jetbrains.cloud": { "tranco": 19810 },
+    "jetbrains.com": { "tranco": 907, "majestic": 749 },
+    "jetbrains.com.cn": { "tranco": 43051, "majestic": 244433 },
+    "jetbrains.net": { "tranco": 322675, "majestic": 169975 },
+    "jetbrains.org": { "tranco": 544039, "majestic": 264330 },
+    "jetbrains.space": { "tranco": 151433 },
+    "jetbrains.team": { "tranco": 163802 },
+    "joinparallel.io": { "tranco": 223622 },
+    "joinrunway.io": { "tranco": 243322 },
+    "keycloak.org": { "tranco": 37366, "majestic": 10321 },
+    "klaviyo-dev.com": { "tranco": 235767 },
+    "klaviyo.com": { "tranco": 508, "majestic": 4256 },
+    "klaviyo.tech": { "majestic": 996020 },
+    "klaviyo.to": { "tranco": 653575 },
+    "knock-ai.com": { "tranco": 180612, "majestic": 833938 },
+    "knock.app": { "tranco": 10248, "majestic": 192188 },
+    "knock.com": { "tranco": 689144, "majestic": 359733 },
+    "knock.tw": { "tranco": 803909 },
+    "knockio.com": { "majestic": 911860 },
+    "kotl.in": { "tranco": 478658, "majestic": 553934 },
+    "kotlinlang.org": { "tranco": 22791, "majestic": 6036 },
+    "kubernetes.dev": { "tranco": 285619, "majestic": 67117 },
+    "kubernetes.io": { "tranco": 4491, "majestic": 1395 },
+    "kubernetes.org.cn": { "majestic": 400762 },
+    "langchain.com": { "tranco": 11210, "majestic": 2726 },
+    "langchain.dev": { "tranco": 213686, "majestic": 89991 },
+    "langfuse.com": { "tranco": 38384, "majestic": 18991 },
+    "laravel.com": { "tranco": 2461, "majestic": 570 },
+    "launchdarkly.com": { "tranco": 344, "majestic": 28046 },
+    "launchdarkly.us": { "tranco": 17928 },
+    "linear.app": { "tranco": 7392, "majestic": 9241 },
+    "linear.com": { "tranco": 97330, "majestic": 25153 },
+    "linear.eu": { "tranco": 955584 },
+    "linear.finance": { "majestic": 589070 },
+    "linear.it": { "tranco": 387567, "majestic": 437876 },
+    "linearteam.dk": { "majestic": 767437 },
+    "linuxserver.io": { "tranco": 19225, "majestic": 7239 },
+    "liveblocks.io": { "tranco": 61725, "majestic": 200135 },
+    "livekit.cloud": { "tranco": 4755 },
+    "livekit.com": { "tranco": 130335, "majestic": 44097 },
+    "livekit.io": { "tranco": 86468, "majestic": 33107 },
+    "llamaindex.ai": { "tranco": 43955, "majestic": 11964 },
+    "localstack.cloud": { "tranco": 49631, "majestic": 85539 },
+    "manufact.com": { "tranco": 581935, "majestic": 290454 },
+    "mapbox.com": { "tranco": 1910, "majestic": 2831 },
+    "maplibre.org": { "tranco": 29870, "majestic": 33235 },
+    "mastra.ai": { "tranco": 160573, "majestic": 46443 },
+    "mastra.cloud": { "tranco": 913912 },
+    "mattermost.com": { "tranco": 8916, "majestic": 7776 },
+    "mcp-use.com": { "tranco": 302191, "majestic": 723071 },
+    "medusa.it": { "majestic": 389322 },
+    "medusa.nl": { "tranco": 580657 },
+    "medusajs.cloud": { "tranco": 449616 },
+    "medusajs.com": { "tranco": 245879, "majestic": 79916 },
+    "meilisearch.com": { "tranco": 99744, "majestic": 34060 },
+    "meilisearch.io": { "tranco": 66030 },
+    "meta.ai": { "tranco": 3536, "majestic": 3295 },
+    "meta.com": { "tranco": 494, "majestic": 573 },
+    "meta.me": { "tranco": 76909, "majestic": 430567 },
+    "meta.mk": { "tranco": 345275, "majestic": 257248 },
+    "meta.ru": { "tranco": 578239, "majestic": 152345 },
+    "meta.ua": { "tranco": 25831, "majestic": 18022 },
+    "meta.vn": { "tranco": 51575, "majestic": 121448 },
+    "metadata.io": { "tranco": 38570, "majestic": 151579 },
+    "microsoft.ai": { "tranco": 44231, "majestic": 13010 },
+    "microsoft.co.il": { "tranco": 506829, "majestic": 141998 },
+    "microsoft.com": { "tranco": 14, "majestic": 9 },
+    "microsoft.de": { "tranco": 179100, "majestic": 90448 },
+    "microsoft.design": { "tranco": 125016, "majestic": 31338 },
+    "microsoft.fr": { "tranco": 621876, "majestic": 184500 },
+    "microsoft.net": { "tranco": 20374, "majestic": 345145 },
+    "microsoft.us": { "tranco": 2906, "majestic": 382226 },
+    "microsoftapp.net": { "tranco": 4123 },
+    "mistral.ai": { "tranco": 5032, "majestic": 1581 },
+    "mistral.co.uk": { "tranco": 57513, "majestic": 106160 },
+    "mistral.com": { "tranco": 392040, "majestic": 540886 },
+    "mistral.com.br": { "tranco": 431977, "majestic": 798132 },
+    "mistral.net": { "tranco": 729335 },
+    "mistral.run": { "tranco": 729681 },
+    "mistralai.com": { "tranco": 368120 },
+    "mixpanel.com": { "tranco": 858, "majestic": 3579 },
+    "mixpanel.org": { "tranco": 186491 },
+    "modal-dev.host": { "tranco": 166809 },
+    "modal.com": { "tranco": 29069, "majestic": 19711 },
+    "modal.cx": { "majestic": 377642 },
+    "modal.direct": { "tranco": 132890 },
+    "modal.domains": { "tranco": 194697 },
+    "modal.host": { "tranco": 14301 },
+    "modal.run": { "tranco": 54541, "majestic": 779058 },
+    "modal.style": { "tranco": 751176 },
+    "modalai.com": { "tranco": 638236, "majestic": 650042 },
+    "mongodb-dev.net": { "tranco": 15868 },
+    "mongodb.com": { "tranco": 2046, "majestic": 1373 },
+    "mongodb.live": { "tranco": 604910 },
+    "mongodb.net": { "tranco": 2519 },
+    "mongodb.org": { "tranco": 16296, "majestic": 7684 },
+    "n8n.cloud": { "tranco": 16806, "majestic": 101719 },
+    "n8n.io": { "tranco": 4803, "majestic": 1964 },
+    "neon.build": { "tranco": 19392 },
+    "neon.click": { "tranco": 67902 },
+    "neon.com": { "tranco": 48420, "majestic": 15187 },
+    "neon.com.br": { "tranco": 50889, "majestic": 154806 },
+    "neon.de": { "tranco": 963357, "majestic": 242645 },
+    "neon.org.gr": { "majestic": 447432 },
+    "neon.tech": { "tranco": 3655, "majestic": 35140 },
+    "neon.today": { "tranco": 349501, "majestic": 189144 },
+    "neonapi.com": { "tranco": 62867 },
+    "netlify.com": { "tranco": 3486, "majestic": 2265 },
+    "newrelic.com": { "tranco": 755, "majestic": 4483 },
+    "ngrok.cc": { "majestic": 843327 },
+    "ngrok.com": { "tranco": 7610, "majestic": 8804 },
+    "notion.ai": { "majestic": 966108 },
+    "notion.cafe": { "tranco": 561422 },
+    "notion.co": { "tranco": 547507 },
+    "notion.com": { "tranco": 1275, "majestic": 1070 },
+    "notion.online": { "tranco": 930910, "majestic": 308814 },
+    "notion.so": { "tranco": 2153, "majestic": 818 },
+    "notion.vc": { "majestic": 428681 },
+    "notion.vip": { "majestic": 629890 },
+    "novu.co": { "tranco": 49183, "majestic": 175105 },
+    "nuxt.cloud": { "tranco": 352662 },
+    "nuxt.com": { "tranco": 34128, "majestic": 9739 },
+    "nuxt.dev": { "tranco": 243202, "majestic": 471903 },
+    "nuxt.io": { "majestic": 377752 },
+    "nuxtjs.org": { "tranco": 109127, "majestic": 26454 },
+    "nvidia.cn": { "tranco": 26476, "majestic": 14473 },
+    "nvidia.co.jp": { "tranco": 262639, "majestic": 70003 },
+    "nvidia.co.uk": { "tranco": 232329, "majestic": 73234 },
+    "nvidia.com": { "tranco": 338, "majestic": 244 },
+    "nvidia.de": { "tranco": 266908, "majestic": 71395 },
+    "nvidia.net": { "tranco": 45382 },
+    "nvidia.partners": { "tranco": 130886 },
+    "nvidia.ru": { "tranco": 225086, "majestic": 62340 },
+    "nx.app": { "tranco": 180209, "majestic": 859023 },
+    "nx.dev": { "tranco": 156928, "majestic": 40647 },
+    "nx.edu.cn": { "majestic": 338738 },
+    "nx.gov.cn": { "tranco": 53841, "majestic": 15344 },
+    "nxio.net": { "tranco": 90098 },
+    "obsidian.dk": { "tranco": 720739 },
+    "obsidian.md": { "tranco": 5188, "majestic": 3113 },
+    "obsidian.net": { "tranco": 59387, "majestic": 25616 },
+    "obsidian.rocks": { "majestic": 853857 },
+    "obsidian.systems": { "majestic": 971731 },
+    "okta.com": { "tranco": 342, "majestic": 2063 },
+    "okta.mil": { "tranco": 24147 },
+    "okta.ninja": { "tranco": 711595 },
+    "omni.ac.uk": { "majestic": 825238 },
+    "omni.cafe": { "tranco": 96403 },
+    "omni.chat": { "tranco": 113056 },
+    "omni.co": { "tranco": 304987, "majestic": 194473 },
+    "omni.fm": { "tranco": 218406 },
+    "omni.network": { "majestic": 424312 },
+    "omni.pet": { "tranco": 946246, "majestic": 619313 },
+    "omni.ru": { "tranco": 16188 },
+    "omni.se": { "tranco": 39351, "majestic": 39178 },
+    "omniapp.co": { "tranco": 28810 },
+    "open.ai": { "tranco": 879404, "majestic": 623853 },
+    "openai.com": { "tranco": 124, "majestic": 97 },
+    "openai.fm": { "tranco": 466434, "majestic": 327041 },
+    "openai.fund": { "tranco": 999487, "majestic": 545560 },
+    "openai.org": { "tranco": 13150 },
+    "openclaw.ai": { "tranco": 11920, "majestic": 2966 },
+    "opendev.org": { "tranco": 35181, "majestic": 94908 },
+    "opensea.io": { "tranco": 4242, "majestic": 2353 },
+    "opensea.mom": { "majestic": 697278 },
+    "opensearch.org": { "tranco": 41828, "majestic": 13967 },
+    "openshift.com": { "tranco": 16911, "majestic": 14238 },
+    "openshift.org": { "tranco": 63310, "majestic": 158552 },
+    "opensource.google": { "tranco": 86225, "majestic": 30323 },
+    "pagerduty.cloud": { "tranco": 227898 },
+    "pagerduty.com": { "tranco": 15174, "majestic": 10901 },
+    "papercups.io": { "majestic": 920953 },
+    "parallel.ai": { "tranco": 54360, "majestic": 56591 },
+    "parallel.fi": { "majestic": 707211 },
+    "parallel.life": { "majestic": 454995 },
+    "parallel.ru": { "tranco": 515237, "majestic": 615347 },
+    "parallelhq.com": { "majestic": 609790 },
+    "payloadcms.com": { "tranco": 99872, "majestic": 50809 },
+    "paypal.cn": { "tranco": 372820 },
+    "paypal.co.uk": { "tranco": 388084, "majestic": 250357 },
+    "paypal.com": { "tranco": 184, "majestic": 85 },
+    "paypal.de": { "tranco": 103571, "majestic": 41740 },
+    "paypal.es": { "tranco": 456284, "majestic": 166115 },
+    "paypal.fr": { "tranco": 506605, "majestic": 198668 },
+    "paypal.jp": { "tranco": 651402, "majestic": 178217 },
+    "paypal.me": { "tranco": 3273, "majestic": 804 },
+    "paypalinc.com": { "tranco": 14168 },
+    "pinecone.io": { "tranco": 35469, "majestic": 11757 },
+    "plaid.co.jp": { "tranco": 299888, "majestic": 108344 },
+    "plaid.co.uk": { "majestic": 777067 },
+    "plaid.com": { "tranco": 7522, "majestic": 9825 },
+    "planetscale.com": { "tranco": 88899, "majestic": 25802 },
+    "plausible.io": { "tranco": 3989, "majestic": 4395 },
+    "polar.com": { "tranco": 16776, "majestic": 11125 },
+    "polar.cz": { "tranco": 283604, "majestic": 128379 },
+    "polar.fi": { "majestic": 302769 },
+    "polar.ru": { "majestic": 762579 },
+    "polar.se": { "majestic": 494579 },
+    "polar.sh": { "tranco": 61930, "majestic": 24311 },
+    "polarcloud.com": { "tranco": 336526, "majestic": 87189 },
+    "polarplatform.ca": { "tranco": 936588, "majestic": 280164 },
+    "polartech.com.au": { "tranco": 572588 },
+    "postgresql.com": { "majestic": 856227 },
+    "postgresql.eu": { "majestic": 477505 },
+    "postgresql.fr": { "tranco": 347801, "majestic": 243066 },
+    "postgresql.jp": { "tranco": 438500, "majestic": 117830 },
+    "postgresql.org": { "tranco": 1077, "majestic": 338 },
+    "postgresqlco.nf": { "majestic": 608422 },
+    "posthog.com": { "tranco": 947, "majestic": 4893 },
+    "posthog.dev": { "tranco": 885813 },
+    "posthog.info": { "tranco": 318471 },
+    "postman.co": { "tranco": 15385, "majestic": 173455 },
+    "postman.com": { "tranco": 3281, "majestic": 2135 },
+    "postman.dev": { "tranco": 346006 },
+    "postman.live": { "majestic": 800493 },
+    "postman.net": { "majestic": 457713 },
+    "postman.ru": { "tranco": 434780, "majestic": 514528 },
+    "postman.tech": { "tranco": 101457 },
+    "prefect.cc": { "tranco": 317095, "majestic": 87218 },
+    "prefect.cloud": { "tranco": 396000 },
+    "prefect.io": { "tranco": 71854, "majestic": 57024 },
+    "prisma-ai.com": { "tranco": 173441, "majestic": 42733 },
+    "prisma.build": { "tranco": 56486 },
+    "prisma.de": { "tranco": 37036, "majestic": 71987 },
+    "prisma.fi": { "tranco": 27632, "majestic": 141812 },
+    "prisma.io": { "tranco": 28158, "majestic": 16679 },
+    "prisma.net.bd": { "tranco": 325856 },
+    "prisma.sh": { "tranco": 34138 },
+    "prismacloud.io": { "tranco": 230203, "majestic": 354170 },
+    "prometheus.io": { "tranco": 14563, "majestic": 3497 },
+    "pulumi.com": { "tranco": 59595, "majestic": 25492 },
+    "python-telegram-bot.org": { "majestic": 406446 },
+    "pytorch.kr": { "tranco": 945626, "majestic": 957434 },
+    "pytorch.org": { "tranco": 7776, "majestic": 2677 },
+    "qdrant.io": { "tranco": 33977, "majestic": 376763 },
+    "qdrant.tech": { "tranco": 55318, "majestic": 15188 },
+    "railway.app": { "tranco": 1337, "majestic": 7432 },
+    "railway.co.th": { "tranco": 47188, "majestic": 42146 },
+    "railway.com": { "tranco": 18905, "majestic": 11288 },
+    "railway.gov.bd": { "tranco": 37973, "majestic": 187879 },
+    "railway.gov.lk": { "tranco": 169112, "majestic": 97762 },
+    "railway.gov.tw": { "tranco": 45917, "majestic": 30377 },
+    "railway.supply": { "tranco": 266589, "majestic": 120357 },
+    "railway.uz": { "tranco": 60686, "majestic": 122764 },
+    "reactnavigation.org": { "tranco": 393817, "majestic": 105062 },
+    "readthedocs.org": { "tranco": 4512, "majestic": 1305 },
+    "redis-cloud.com": { "tranco": 53102 },
+    "redis.cn": { "majestic": 338763 },
+    "redis.com": { "tranco": 108889, "majestic": 44919 },
+    "redis.io": { "tranco": 2667, "majestic": 742 },
+    "redis.net.cn": { "majestic": 990917 },
+    "redislabs.com": { "tranco": 3507, "majestic": 73538 },
+    "remotion.dev": { "tranco": 129377, "majestic": 43798 },
+    "remotion.media": { "tranco": 872555 },
+    "render.com": { "tranco": 14943, "majestic": 10963 },
+    "render.ru": { "tranco": 73457, "majestic": 39051 },
+    "renderio.dev": { "majestic": 912096 },
+    "replicate.com": { "tranco": 26466, "majestic": 8512 },
+    "replicate.delivery": { "tranco": 192550 },
+    "replicate.dev": { "majestic": 510991 },
+    "resend.com": { "tranco": 9710, "majestic": 3822 },
+    "rivet.dev": { "tranco": 622175, "majestic": 320667 },
+    "rivetapp.co": { "tranco": 316769 },
+    "roboflow.com": { "tranco": 23183, "majestic": 21218 },
+    "rudderstack.com": { "tranco": 2699, "majestic": 54365 },
+    "runbox.com": { "tranco": 26222, "majestic": 88312 },
+    "runway.com": { "tranco": 10885, "majestic": 2669 },
+    "runway.studio": { "tranco": 336544 },
+    "runway.team": { "tranco": 385922, "majestic": 568625 },
+    "runwayml.com": { "tranco": 5140, "majestic": 2584 },
+    "salesforce.com": { "tranco": 282, "majestic": 336 },
+    "salesforce.dvag": { "tranco": 214155 },
+    "salesforce.mil": { "tranco": 97567 },
+    "salesforce.org": { "tranco": 189197, "majestic": 60801 },
+    "sanity.com.au": { "tranco": 138588, "majestic": 123336 },
+    "sanity.io": { "tranco": 3500, "majestic": 3861 },
+    "segment.build": { "tranco": 442852 },
+    "segment.com": { "tranco": 2120, "majestic": 9680 },
+    "segment.io": { "tranco": 2248, "majestic": 336355 },
+    "segment.ru": { "tranco": 686240, "majestic": 400514 },
+    "semgrep.ai": { "tranco": 305849 },
+    "semgrep.dev": { "tranco": 26381, "majestic": 23432 },
+    "sentry.com": { "tranco": 77969, "majestic": 159408 },
+    "sentry.dev": { "tranco": 40577, "majestic": 64430 },
+    "sentry.io": { "tranco": 112, "majestic": 2655 },
+    "sentry.pm": { "tranco": 299380 },
+    "sentry.report": { "tranco": 107875 },
+    "shopify.ai": { "tranco": 10395 },
+    "shopify.ca": { "tranco": 228924, "majestic": 55926 },
+    "shopify.co.uk": { "tranco": 203223, "majestic": 51858 },
+    "shopify.com": { "tranco": 150, "majestic": 71 },
+    "shopify.de": { "tranco": 228403, "majestic": 56942 },
+    "shopify.dev": { "tranco": 27502, "majestic": 6759 },
+    "shopify.engineering": { "tranco": 108039, "majestic": 25207 },
+    "shopify.io": { "tranco": 31501 },
+    "shopifycloud.com": { "tranco": 3831 },
+    "shopifyinc.com": { "tranco": 17935 },
+    "sigmahq.io": { "majestic": 401781 },
+    "signalwire.com": { "tranco": 56979, "majestic": 51306 },
+    "signoz.cloud": { "tranco": 70460 },
+    "signoz.io": { "tranco": 168987, "majestic": 49952 },
+    "singlestore.com": { "tranco": 102835, "majestic": 57901 },
+    "slack-dev.com": { "tranco": 46057 },
+    "slack.com": { "tranco": 292, "majestic": 475 },
+    "slack.design": { "majestic": 646825 },
+    "slack.dev": { "tranco": 86776, "majestic": 24610 },
+    "slack.engineering": { "tranco": 167783, "majestic": 43761 },
+    "slack.help": { "tranco": 263148, "majestic": 67793 },
+    "slack.net": { "majestic": 717783 },
+    "slackhq.com": { "tranco": 107682, "majestic": 46609 },
+    "smithery.ai": { "tranco": 143211, "majestic": 40302 },
+    "snyk.io": { "tranco": 11747, "majestic": 5199 },
+    "splunk.com": { "tranco": 5849, "majestic": 3321 },
+    "splunkcloud.com": { "tranco": 2564 },
+    "splunkdev.net": { "tranco": 4386 },
+    "spotify.com": { "tranco": 79, "majestic": 51 },
+    "spotify.design": { "tranco": 403708, "majestic": 292922 },
+    "spotify.dev": { "tranco": 5214 },
+    "spotify.link": { "tranco": 46016, "majestic": 16668 },
+    "spotify.net": { "tranco": 8015 },
+    "square-inc.co.jp": { "tranco": 839861 },
+    "square.co.jp": { "majestic": 913802 },
+    "square.com": { "tranco": 160599, "majestic": 102176 },
+    "square.link": { "tranco": 17899, "majestic": 4378 },
+    "square.online": { "tranco": 368045, "majestic": 714222 },
+    "squarecloud.app": { "tranco": 912177, "majestic": 795967 },
+    "strapi.io": { "tranco": 35334, "majestic": 16474 },
+    "streamlit.io": { "tranco": 44297, "majestic": 20054 },
+    "stripe.com": { "tranco": 232, "majestic": 127 },
+    "stripe.dev": { "tranco": 139212, "majestic": 56067 },
+    "stripe.global": { "tranco": 616893, "majestic": 767022 },
+    "stripe.me": { "tranco": 383912 },
+    "stripe.network": { "tranco": 2027 },
+    "stripe.partners": { "tranco": 630052, "majestic": 783821 },
+    "stripe.press": { "tranco": 461464, "majestic": 121147 },
+    "substack.com": { "tranco": 433, "majestic": 161 },
+    "substack.net": { "majestic": 499962 },
+    "supabase.com": { "tranco": 3752, "majestic": 2824 },
+    "supabase.io": { "tranco": 71244, "majestic": 197742 },
+    "supabase.tools": { "tranco": 418447 },
+    "svelte.dev": { "tranco": 29720, "majestic": 8094 },
+    "svelte.technology": { "majestic": 618212 },
+    "tailscale.com": { "tranco": 1137, "majestic": 2643 },
+    "tailscale.io": { "tranco": 13417 },
+    "tauri.app": { "tranco": 97843, "majestic": 24692 },
+    "tavily.com": { "tranco": 27346, "majestic": 24410 },
+    "telegram.com": { "tranco": 7658, "majestic": 5256 },
+    "telegram.dog": { "tranco": 29094, "majestic": 83290 },
+    "telegram.hr": { "tranco": 51932, "majestic": 57554 },
+    "telegram.im": { "tranco": 10761, "majestic": 28580 },
+    "telegram.me": { "tranco": 311, "majestic": 151 },
+    "telegram.org": { "tranco": 162, "majestic": 456 },
+    "teleport.com": { "tranco": 53937, "majestic": 14124 },
+    "teleport.com.br": { "tranco": 739858 },
+    "teleport.dev": { "tranco": 131532 },
+    "teleport.media": { "tranco": 8167 },
+    "teleport.net.mm": { "tranco": 310618 },
+    "teleport.org": { "tranco": 947230, "majestic": 250610 },
+    "teleportapi.com": { "tranco": 244553 },
+    "teleporthq.io": { "tranco": 431382, "majestic": 118825 },
+    "temporal.download": { "tranco": 919722 },
+    "temporal.io": { "tranco": 41157, "majestic": 22614 },
+    "temporal.xyz": { "tranco": 160578 },
+    "testcontainers.com": { "tranco": 272186, "majestic": 67438 },
+    "theantithesis.net": { "tranco": 656133 },
+    "thebase.com": { "tranco": 41431, "majestic": 40791 },
+    "thebase.in": { "tranco": 16419, "majestic": 5413 },
+    "thefly.com": { "tranco": 228892, "majestic": 182237 },
+    "thesentry.org": { "tranco": 329734, "majestic": 116379 },
+    "thesqua.re": { "tranco": 491836, "majestic": 593000 },
+    "thestripe.com": { "tranco": 687712, "majestic": 272250 },
+    "theuniformproject.com": { "majestic": 862198 },
+    "tinybird.co": { "tranco": 15928, "majestic": 90281 },
+    "tldraw.com": { "tranco": 54286, "majestic": 51276 },
+    "tldraw.dev": { "tranco": 714021, "majestic": 168281 },
+    "tldraw.xyz": { "tranco": 734992 },
+    "trello.com": { "tranco": 1923, "majestic": 676 },
+    "trello.services": { "tranco": 73624 },
+    "trigger.dev": { "tranco": 156182, "majestic": 63656 },
+    "trigger.io": { "majestic": 869049 },
+    "turso.io": { "tranco": 50538 },
+    "turso.tech": { "tranco": 166545, "majestic": 55183 },
+    "tweepy.org": { "majestic": 286475 },
+    "twenty.com": { "tranco": 222037, "majestic": 79914 },
+    "twil.io": { "tranco": 70039 },
+    "twilio.com": { "tranco": 1067, "majestic": 1460 },
+    "twilio.org": { "majestic": 275791 },
+    "twitch.com": { "tranco": 28584, "majestic": 15034 },
+    "twitch.so": { "tranco": 899780 },
+    "twitch.tv": { "tranco": 247, "majestic": 172 },
+    "twitchapp.net": { "tranco": 98218 },
+    "twitter.biz": { "tranco": 212894 },
+    "twitter.co": { "tranco": 285833, "majestic": 105413 },
+    "twitter.com": { "tranco": 21, "majestic": 6 },
+    "twitter.com.br": { "majestic": 526663 },
+    "twitter.de": { "majestic": 385101 },
+    "twitter.jp": { "tranco": 625221, "majestic": 437591 },
+    "twitter.now": { "majestic": 400287 },
+    "twitter.place": { "tranco": 59754 },
+    "twitterapi.io": { "tranco": 121816, "majestic": 409084 },
+    "twitterinc.com": { "tranco": 400472, "majestic": 136410 },
+    "uniform.app": { "tranco": 729048 },
+    "uniform.dev": { "majestic": 685902 },
+    "uniform.global": { "tranco": 170865 },
+    "unsloth.ai": { "tranco": 65068, "majestic": 20661 },
+    "upstash.com": { "tranco": 102128, "majestic": 43427 },
+    "upstash.io": { "tranco": 16715 },
+    "usebruno.com": { "tranco": 110822, "majestic": 48013 },
+    "val.town": { "tranco": 147926, "majestic": 84207 },
+    "valkey.io": { "tranco": 148863, "majestic": 38118 },
+    "vapi.ai": { "tranco": 48673, "majestic": 32567 },
+    "vercel.ai": { "tranco": 163119, "majestic": 46999 },
+    "vercel.com": { "tranco": 2693, "majestic": 1136 },
+    "vercel.link": { "majestic": 851749 },
+    "vercel.live": { "tranco": 63681 },
+    "vercel.sh": { "tranco": 63853, "majestic": 649326 },
+    "weaviate.cloud": { "tranco": 515899 },
+    "weaviate.io": { "tranco": 85817, "majestic": 22363 },
+    "webflow.com": { "tranco": 2670, "majestic": 1328 },
+    "webflow.de": { "tranco": 347992 },
+    "webflow.services": { "tranco": 65200 },
+    "whop.cloud": { "tranco": 333803 },
+    "whop.com": { "tranco": 12464, "majestic": 11092 },
+    "whop.site": { "tranco": 162298, "majestic": 689580 },
+    "whop.tw": { "tranco": 52710 },
+    "windmill.build": { "tranco": 466146 },
+    "windmill.com": { "majestic": 683041 },
+    "windmill.com.tr": { "majestic": 445391 },
+    "windmill.dev": { "tranco": 245220, "majestic": 102669 },
+    "withspotify.com": { "tranco": 126262, "majestic": 382019 },
+    "wix.app": { "tranco": 708498 },
+    "wix.com": { "tranco": 638, "majestic": 261 },
+    "wix.engineering": { "majestic": 527072 },
+    "wix.fr": { "majestic": 991411 },
+    "wix.ph": { "majestic": 950896 },
+    "wix.to": { "tranco": 313145, "majestic": 130623 },
+    "wordpress.co": { "majestic": 318198 },
+    "wordpress.com": { "tranco": 107, "majestic": 39 },
+    "wordpress.de": { "tranco": 305260, "majestic": 189189 },
+    "wordpress.net": { "tranco": 49104, "majestic": 32737 },
+    "wordpress.org": { "tranco": 67, "majestic": 18 },
+    "wordpress.tv": { "tranco": 153145, "majestic": 40408 },
+    "zapier.app": { "tranco": 107262, "majestic": 108444 },
+    "zapier.com": { "tranco": 2757, "majestic": 860 },
+    "zendesk.co.jp": { "tranco": 353352, "majestic": 115191 },
+    "zendesk.co.uk": { "tranco": 136015, "majestic": 42669 },
+    "zendesk.com": { "tranco": 281, "majestic": 212 },
+    "zendesk.com.br": { "tranco": 99157, "majestic": 75610 },
+    "zendesk.de": { "tranco": 101244, "majestic": 27455 },
+    "zendesk.fr": { "tranco": 53301, "majestic": 12356 },
+    "zendesk.tw": { "tranco": 130365 }
+  }
+}

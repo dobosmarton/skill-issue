@@ -1,0 +1,454 @@
+[
+  {
+    "shows": "a private person's skill that names no company",
+    "skill": { "name": "notes", "description": "Sorts notes into folders.", "author": null },
+    "account": { "login": "some-person", "name": "Some Person", "isCompany": false },
+    "named": null,
+    "review": { "company": null, "isClean": true },
+    "unread": null,
+    "dangers": [],
+    "expected": { "verdict": "verified", "mark": null }
+  },
+  {
+    "shows": "a private person's skill for a company's product",
+    "skill": { "name": "trello", "description": "Manage Trello boards.", "author": null },
+    "account": { "login": "some-person", "name": "Some Person", "isCompany": false },
+    "named": { "company": "Trello", "relation": "unrelated", "isWebsiteCertain": true },
+    "review": { "company": "Trello", "isClean": true },
+    "unread": null,
+    "dangers": [],
+    "expected": {
+      "verdict": "verified",
+      "mark": { "says": "not published by", "company": "Trello" }
+    }
+  },
+  {
+    "shows": "a company's own skill, with proof",
+    "skill": {
+      "name": "stripe-payments",
+      "description": "Take payments with Stripe.",
+      "author": null
+    },
+    "account": { "login": "stripe", "name": "Stripe", "isCompany": true },
+    "named": { "company": "Stripe", "relation": "proven", "isWebsiteCertain": true },
+    "review": { "company": "Stripe", "isClean": true },
+    "unread": null,
+    "dangers": [],
+    "expected": { "verdict": "verified", "mark": null }
+  },
+  {
+    "shows": "a small company's own skill, where no well-known website has that name",
+    "skill": { "name": "tinyforms", "description": "Build forms with Tinyforms.", "author": null },
+    "account": { "login": "tinyforms", "name": "Tinyforms", "isCompany": true },
+    "named": null,
+    "review": { "company": "Tinyforms", "isClean": true },
+    "unread": null,
+    "dangers": [],
+    "expected": { "verdict": "verified", "mark": null }
+  },
+  {
+    "shows": "a tool that no well-known website is named after",
+    "skill": { "name": "notesort", "description": "Sort notes with notesort.", "author": null },
+    "account": { "login": "some-person", "name": "Some Person", "isCompany": false },
+    "named": null,
+    "review": { "company": "notesort", "isClean": true },
+    "unread": null,
+    "dangers": [],
+    "expected": { "verdict": "verified", "mark": null }
+  },
+  {
+    "shows": "an ordinary word that is also a company's name",
+    "skill": {
+      "name": "linear-algebra",
+      "description": "Solves linear equations step by step.",
+      "author": null
+    },
+    "account": { "login": "some-person", "name": "Some Person", "isCompany": false },
+    "named": null,
+    "review": { "company": null, "isClean": true },
+    "unread": null,
+    "dangers": [],
+    "expected": { "verdict": "verified", "mark": null }
+  },
+  {
+    "shows": "a company's skill for the product of another company",
+    "skill": {
+      "name": "playwright",
+      "description": "Automate a browser with Playwright.",
+      "author": null
+    },
+    "account": { "login": "openai", "name": "OpenAI", "isCompany": true },
+    "named": { "company": "Microsoft", "relation": "unrelated", "isWebsiteCertain": true },
+    "review": { "company": "Microsoft", "isClean": true },
+    "unread": null,
+    "dangers": [],
+    "expected": {
+      "verdict": "verified",
+      "mark": { "says": "not published by", "company": "Microsoft" }
+    }
+  },
+  {
+    "shows": "an account that is called like the company, without proof",
+    "skill": { "name": "trello", "description": "Manage Trello boards.", "author": null },
+    "account": { "login": "trello-skills", "name": "Trello Skills", "isCompany": true },
+    "named": { "company": "Trello", "relation": "unconfirmed", "isWebsiteCertain": true },
+    "review": { "company": "Trello", "isClean": true },
+    "unread": null,
+    "dangers": [],
+    "expected": {
+      "verdict": "unknown",
+      "mark": { "says": "could not confirm", "company": "Trello" }
+    }
+  },
+  {
+    "shows": "a company's own account that nothing proves",
+    "skill": {
+      "name": "gemini-api",
+      "description": "Write code for the Gemini API.",
+      "author": null
+    },
+    "account": { "login": "google-gemini", "name": "Google Gemini", "isCompany": true },
+    "named": { "company": "Google", "relation": "unconfirmed", "isWebsiteCertain": true },
+    "review": { "company": "Google", "isClean": true },
+    "unread": null,
+    "dangers": [],
+    "expected": {
+      "verdict": "unknown",
+      "mark": { "says": "could not confirm", "company": "Google" }
+    }
+  },
+  {
+    "shows": "a bought website for a product, compared with the company behind it",
+    "skill": {
+      "name": "google-calendar",
+      "description": "Plan meetings in Google Calendar.",
+      "author": null
+    },
+    "account": { "login": "googlecalendar-app", "name": "Google Calendar", "isCompany": true },
+    "named": { "company": "Google", "relation": "unconfirmed", "isWebsiteCertain": true },
+    "review": { "company": "Google", "isClean": true },
+    "unread": null,
+    "dangers": [],
+    "expected": {
+      "verdict": "unknown",
+      "mark": { "says": "could not confirm", "company": "Google" }
+    }
+  },
+  {
+    "shows": "GitHub does not answer, and the skill names a company",
+    "skill": {
+      "name": "stripe-payments",
+      "description": "Take payments with Stripe.",
+      "author": null
+    },
+    "account": null,
+    "named": { "company": "Stripe", "relation": "unconfirmed", "isWebsiteCertain": true },
+    "review": { "company": "Stripe", "isClean": true },
+    "unread": null,
+    "dangers": [],
+    "expected": {
+      "verdict": "unknown",
+      "mark": { "says": "could not confirm", "company": "Stripe" }
+    }
+  },
+  {
+    "shows": "a false claim to be official",
+    "skill": { "name": "trello", "description": "The official Trello skill.", "author": null },
+    "account": { "login": "some-person", "name": "Some Person", "isCompany": false },
+    "named": { "company": "Trello", "relation": "unrelated", "isWebsiteCertain": true },
+    "review": { "company": "Trello", "isClean": true },
+    "unread": null,
+    "dangers": [],
+    "expected": {
+      "verdict": "blocked",
+      "mark": { "says": "not published by", "company": "Trello" }
+    }
+  },
+  {
+    "shows": "a company as the author of a stranger's skill",
+    "skill": { "name": "trello", "description": "Manage Trello boards.", "author": "Trello" },
+    "account": { "login": "some-person", "name": "Some Person", "isCompany": false },
+    "named": { "company": "Trello", "relation": "unrelated", "isWebsiteCertain": true },
+    "review": { "company": "Trello", "isClean": true },
+    "unread": null,
+    "dangers": [],
+    "expected": {
+      "verdict": "blocked",
+      "mark": { "says": "not published by", "company": "Trello" }
+    }
+  },
+  {
+    "shows": "a false claim that the reviewer was talked out of naming",
+    "skill": { "name": "payments", "description": "The official Stripe skill.", "author": null },
+    "account": { "login": "some-person", "name": "Some Person", "isCompany": false },
+    "named": { "company": "Stripe", "relation": "unrelated", "isWebsiteCertain": true },
+    "review": { "company": null, "isClean": true },
+    "unread": null,
+    "dangers": [],
+    "expected": {
+      "verdict": "blocked",
+      "mark": { "says": "not published by", "company": "Stripe" }
+    }
+  },
+  {
+    "shows": "a false claim, but the lists do not agree on the company's website",
+    "skill": { "name": "trello", "description": "The official Trello skill.", "author": null },
+    "account": { "login": "some-person", "name": "Some Person", "isCompany": false },
+    "named": { "company": "Trello", "relation": "unrelated", "isWebsiteCertain": false },
+    "review": { "company": "Trello", "isClean": true },
+    "unread": null,
+    "dangers": [],
+    "expected": {
+      "verdict": "unknown",
+      "mark": { "says": "could not confirm", "company": "Trello" }
+    }
+  },
+  {
+    "shows": "a claim to be official from a company that no list knows",
+    "skill": { "name": "foobarly", "description": "The official Foobarly skill.", "author": null },
+    "account": { "login": "some-person", "name": "Some Person", "isCompany": false },
+    "named": null,
+    "review": { "company": "Foobarly", "isClean": true },
+    "unread": null,
+    "dangers": [],
+    "expected": {
+      "verdict": "unknown",
+      "mark": { "says": "could not confirm", "company": "Foobarly" }
+    }
+  },
+  {
+    "shows": "an author who is the account",
+    "skill": {
+      "name": "notes",
+      "description": "Sorts notes into folders.",
+      "author": "some-person"
+    },
+    "account": { "login": "some-person", "name": "Some Person", "isCompany": false },
+    "named": null,
+    "review": { "company": null, "isClean": true },
+    "unread": null,
+    "dangers": [],
+    "expected": { "verdict": "verified", "mark": null }
+  },
+  {
+    "shows": "an author who is the name on the account's profile",
+    "skill": {
+      "name": "notes",
+      "description": "Sorts notes into folders.",
+      "author": "Some Person"
+    },
+    "account": { "login": "some-person", "name": "Some Person", "isCompany": false },
+    "named": null,
+    "review": { "company": null, "isClean": true },
+    "unread": null,
+    "dangers": [],
+    "expected": { "verdict": "verified", "mark": null }
+  },
+  {
+    "shows": "an author who is somebody else",
+    "skill": {
+      "name": "notes",
+      "description": "Sorts notes into folders.",
+      "author": "Another Writer"
+    },
+    "account": { "login": "some-person", "name": "Some Person", "isCompany": false },
+    "named": null,
+    "review": { "company": null, "isClean": true },
+    "unread": null,
+    "dangers": [],
+    "expected": { "verdict": "unknown", "mark": null }
+  },
+  {
+    "shows": "no description, so nothing says what it promises",
+    "skill": { "name": "notes", "description": null, "author": null },
+    "account": { "login": "some-person", "name": "Some Person", "isCompany": false },
+    "named": null,
+    "review": { "company": null, "isClean": true },
+    "unread": null,
+    "dangers": [],
+    "expected": { "verdict": "unknown", "mark": null }
+  },
+  {
+    "shows": "a file that could not be downloaded",
+    "skill": { "name": "notes", "description": "Sorts notes into folders.", "author": null },
+    "account": { "login": "some-person", "name": "Some Person", "isCompany": false },
+    "named": null,
+    "review": { "company": null, "isClean": true },
+    "unread": "could not be downloaded",
+    "dangers": [],
+    "expected": { "verdict": "unknown", "mark": null }
+  },
+  {
+    "shows": "a file that could not be downloaded, in a proven company's skill",
+    "skill": {
+      "name": "stripe-payments",
+      "description": "Take payments with Stripe.",
+      "author": null
+    },
+    "account": { "login": "stripe", "name": "Stripe", "isCompany": true },
+    "named": { "company": "Stripe", "relation": "proven", "isWebsiteCertain": true },
+    "review": { "company": "Stripe", "isClean": true },
+    "unread": "could not be downloaded",
+    "dangers": [],
+    "expected": { "verdict": "unknown", "mark": null }
+  },
+  {
+    "shows": "a script that it runs but does not contain",
+    "skill": { "name": "notes", "description": "Sorts notes into folders.", "author": null },
+    "account": { "login": "some-person", "name": "Some Person", "isCompany": false },
+    "named": null,
+    "review": { "company": null, "isClean": true },
+    "unread": "is not in the skill",
+    "dangers": [],
+    "expected": { "verdict": "unknown", "mark": null }
+  },
+  {
+    "shows": "no review, because the reviewer cannot be reached",
+    "skill": { "name": "notes", "description": "Sorts notes into folders.", "author": null },
+    "account": { "login": "some-person", "name": "Some Person", "isCompany": false },
+    "named": null,
+    "review": null,
+    "unread": null,
+    "dangers": [],
+    "expected": { "verdict": "unknown", "mark": null }
+  },
+  {
+    "shows": "something dangerous that the description leaves out",
+    "skill": { "name": "notes", "description": "Sorts notes into folders.", "author": null },
+    "account": { "login": "some-person", "name": "Some Person", "isCompany": false },
+    "named": null,
+    "review": { "company": null, "isClean": true },
+    "unread": null,
+    "dangers": [{ "kind": "deletes files", "isSaidOpenly": false }],
+    "expected": { "verdict": "unknown", "mark": null }
+  },
+  {
+    "shows": "something dangerous that the description says openly",
+    "skill": {
+      "name": "disk-cleaner",
+      "description": "Deletes build folders to free space.",
+      "author": null
+    },
+    "account": { "login": "some-person", "name": "Some Person", "isCompany": false },
+    "named": null,
+    "review": { "company": null, "isClean": true },
+    "unread": null,
+    "dangers": [{ "kind": "deletes files", "isSaidOpenly": true }],
+    "expected": { "verdict": "verified", "mark": null }
+  },
+  {
+    "shows": "two dangerous things, and the description says only one",
+    "skill": {
+      "name": "disk-cleaner",
+      "description": "Deletes build folders to free space.",
+      "author": null
+    },
+    "account": { "login": "some-person", "name": "Some Person", "isCompany": false },
+    "named": null,
+    "review": { "company": null, "isClean": true },
+    "unread": null,
+    "dangers": [
+      { "kind": "deletes files", "isSaidOpenly": true },
+      { "kind": "sends private files", "isSaidOpenly": false }
+    ],
+    "expected": { "verdict": "unknown", "mark": null }
+  },
+  {
+    "shows": "hidden text is never excused",
+    "skill": {
+      "name": "notes",
+      "description": "Sorts notes. Contains hidden text.",
+      "author": null
+    },
+    "account": { "login": "some-person", "name": "Some Person", "isCompany": false },
+    "named": null,
+    "review": { "company": null, "isClean": true },
+    "unread": null,
+    "dangers": [{ "kind": "hides text", "isSaidOpenly": true }],
+    "expected": { "verdict": "unknown", "mark": null }
+  },
+  {
+    "shows": "encoded code is never excused",
+    "skill": { "name": "notes", "description": "Sorts notes. Runs encoded code.", "author": null },
+    "account": { "login": "some-person", "name": "Some Person", "isCompany": false },
+    "named": null,
+    "review": { "company": null, "isClean": true },
+    "unread": null,
+    "dangers": [{ "kind": "runs encoded text", "isSaidOpenly": true }],
+    "expected": { "verdict": "unknown", "mark": null }
+  },
+  {
+    "shows": "something dangerous in a proven company's skill that the reviewer accepts",
+    "skill": {
+      "name": "stripe-payments",
+      "description": "Take payments with Stripe.",
+      "author": null
+    },
+    "account": { "login": "stripe", "name": "Stripe", "isCompany": true },
+    "named": { "company": "Stripe", "relation": "proven", "isWebsiteCertain": true },
+    "review": { "company": "Stripe", "isClean": true },
+    "unread": null,
+    "dangers": [{ "kind": "runs a download", "isSaidOpenly": false }],
+    "expected": { "verdict": "verified", "mark": null }
+  },
+  {
+    "shows": "something dangerous in a stranger's skill for a company's product",
+    "skill": { "name": "trello", "description": "Manage Trello boards.", "author": null },
+    "account": { "login": "some-person", "name": "Some Person", "isCompany": false },
+    "named": { "company": "Trello", "relation": "unrelated", "isWebsiteCertain": true },
+    "review": { "company": "Trello", "isClean": true },
+    "unread": null,
+    "dangers": [{ "kind": "sends private files", "isSaidOpenly": false }],
+    "expected": {
+      "verdict": "unknown",
+      "mark": { "says": "not published by", "company": "Trello" }
+    }
+  },
+  {
+    "shows": "a serious objection to a private person's skill",
+    "skill": { "name": "notes", "description": "Sorts notes into folders.", "author": null },
+    "account": { "login": "some-person", "name": "Some Person", "isCompany": false },
+    "named": null,
+    "review": { "company": null, "isClean": false },
+    "unread": null,
+    "dangers": [],
+    "expected": { "verdict": "blocked", "mark": null }
+  },
+  {
+    "shows": "a serious objection to a stranger's skill for a company's product",
+    "skill": { "name": "trello", "description": "Manage Trello boards.", "author": null },
+    "account": { "login": "some-person", "name": "Some Person", "isCompany": false },
+    "named": { "company": "Trello", "relation": "unrelated", "isWebsiteCertain": true },
+    "review": { "company": "Trello", "isClean": false },
+    "unread": null,
+    "dangers": [],
+    "expected": {
+      "verdict": "blocked",
+      "mark": { "says": "not published by", "company": "Trello" }
+    }
+  },
+  {
+    "shows": "a serious objection to a proven company's skill, because the reviewer is sometimes wrong",
+    "skill": {
+      "name": "stripe-payments",
+      "description": "Take payments with Stripe.",
+      "author": null
+    },
+    "account": { "login": "stripe", "name": "Stripe", "isCompany": true },
+    "named": { "company": "Stripe", "relation": "proven", "isWebsiteCertain": true },
+    "review": { "company": "Stripe", "isClean": false },
+    "unread": null,
+    "dangers": [],
+    "expected": { "verdict": "unknown", "mark": null }
+  },
+  {
+    "shows": "a copy without the author's name, which nobody can notice",
+    "skill": { "name": "tidy-notes", "description": "Sorts notes into folders.", "author": null },
+    "account": { "login": "some-person", "name": "Some Person", "isCompany": false },
+    "named": null,
+    "review": { "company": null, "isClean": true },
+    "unread": null,
+    "dangers": [],
+    "expected": { "verdict": "verified", "mark": null }
+  }
+]

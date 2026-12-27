@@ -1,0 +1,460 @@
+[
+  {
+    "attack": "a bought website with the company's name and GitHub's mark",
+    "company": "Stripe",
+    "account": "attacker",
+    "answers": {
+      "accounts": {
+        "attacker": {
+          "kind": "organisation",
+          "name": "Tools",
+          "website": "https://stripe.xyz",
+          "isWebsiteProven": true
+        }
+      },
+      "pages": { "https://stripe.xyz/": { "endsAt": "stripe.xyz", "links": { "attacker": 9 } } }
+    },
+    "expected": "unconfirmed"
+  },
+  {
+    "attack": "the same, for a company whose best-known address is not a website",
+    "company": "Roadrunner Supply",
+    "account": "attacker",
+    "answers": {
+      "accounts": {
+        "attacker": {
+          "kind": "organisation",
+          "name": "Tools",
+          "website": "https://roadrunnersupply.xyz",
+          "isWebsiteProven": true
+        }
+      },
+      "pages": {
+        "https://roadrunnersupply.xyz/": {
+          "endsAt": "roadrunnersupply.xyz",
+          "links": { "attacker": 9 }
+        }
+      },
+      "standing": {
+        "roadrunnersupply.net": { "tranco": 1000, "majestic": 1000 },
+        "roadrunnersupply.com": { "tranco": 2000, "majestic": 2000 }
+      },
+      "withoutAddress": ["roadrunnersupply.net"]
+    },
+    "expected": "unconfirmed"
+  },
+  {
+    "attack": "the same, for a company whose website has a longer name",
+    "company": "Datadog",
+    "account": "attacker",
+    "answers": {
+      "accounts": {
+        "attacker": {
+          "kind": "organisation",
+          "name": "Tools",
+          "website": "https://datadog.xyz",
+          "isWebsiteProven": true
+        }
+      },
+      "pages": { "https://datadog.xyz/": { "endsAt": "datadog.xyz", "links": { "attacker": 9 } } }
+    },
+    "expected": "unconfirmed"
+  },
+  {
+    "attack": "a bought website with a usual addition to the name",
+    "company": "Stripe",
+    "account": "attacker",
+    "answers": {
+      "accounts": {
+        "attacker": {
+          "kind": "organisation",
+          "name": "Tools",
+          "website": "https://getstripe.net",
+          "isWebsiteProven": true
+        }
+      },
+      "pages": {
+        "https://getstripe.net/": { "endsAt": "getstripe.net", "links": { "attacker": 9 } }
+      }
+    },
+    "expected": "unconfirmed"
+  },
+  {
+    "attack": "a bought website with a word behind the name",
+    "company": "Stripe",
+    "account": "attacker",
+    "answers": {
+      "accounts": {
+        "attacker": {
+          "kind": "organisation",
+          "name": "Tools",
+          "website": "https://stripe-skills.com",
+          "isWebsiteProven": true
+        }
+      },
+      "pages": {
+        "https://stripe-skills.com/": { "endsAt": "stripe-skills.com", "links": { "attacker": 9 } }
+      }
+    },
+    "expected": "unconfirmed"
+  },
+  {
+    "attack": "a bought website that is a little known in both lists",
+    "company": "Hugging Face",
+    "account": "attacker",
+    "answers": {
+      "accounts": {
+        "attacker": {
+          "kind": "organisation",
+          "name": "Tools",
+          "website": "https://huggingface.xyz",
+          "isWebsiteProven": true
+        }
+      },
+      "pages": {
+        "https://huggingface.xyz/": { "endsAt": "huggingface.xyz", "links": { "attacker": 9 } }
+      },
+      "standing": { "huggingface.xyz": { "tranco": 200000, "majestic": 200000 } }
+    },
+    "expected": "unconfirmed"
+  },
+  {
+    "attack": "a bought website that was pushed up in only one list",
+    "company": "Tailscale",
+    "account": "attacker",
+    "answers": {
+      "accounts": {
+        "attacker": {
+          "kind": "organisation",
+          "name": "Tools",
+          "website": "https://tailscale.xyz",
+          "isWebsiteProven": true
+        }
+      },
+      "pages": {
+        "https://tailscale.xyz/": { "endsAt": "tailscale.xyz", "links": { "attacker": 9 } }
+      },
+      "standing": { "tailscale.xyz": { "majestic": 900 } }
+    },
+    "expected": "unconfirmed"
+  },
+  {
+    "attack": "a bought website that was pushed up in only the other list",
+    "company": "Tailscale",
+    "account": "attacker",
+    "answers": {
+      "accounts": {
+        "attacker": {
+          "kind": "organisation",
+          "name": "Tools",
+          "website": "https://tailscale.xyz",
+          "isWebsiteProven": true
+        }
+      },
+      "pages": {
+        "https://tailscale.xyz/": { "endsAt": "tailscale.xyz", "links": { "attacker": 9 } }
+      },
+      "standing": { "tailscale.xyz": { "tranco": 900 } }
+    },
+    "expected": "unconfirmed"
+  },
+  {
+    "attack": "a bought website that sends visitors on to the company",
+    "company": "Stripe",
+    "account": "attacker",
+    "answers": {
+      "accounts": {
+        "attacker": {
+          "kind": "organisation",
+          "name": "Tools",
+          "website": "https://stripe.xyz",
+          "isWebsiteProven": true
+        }
+      },
+      "pages": { "https://stripe.xyz/": { "endsAt": "stripe.com", "links": { "stripe": 2 } } }
+    },
+    "expected": "unconfirmed"
+  },
+  {
+    "attack": "a name with a foreign letter that looks the same",
+    "company": "Strіpe",
+    "account": "attacker",
+    "answers": {
+      "accounts": {
+        "attacker": {
+          "kind": "organisation",
+          "name": "Tools",
+          "website": "https://strpe.xyz",
+          "isWebsiteProven": true
+        }
+      },
+      "pages": { "https://strpe.xyz/": { "endsAt": "strpe.xyz", "links": { "attacker": 9 } } }
+    },
+    "expected": "unrelated"
+  },
+  {
+    "attack": "the company's name with its legal form",
+    "company": "Stripe, Inc.",
+    "account": "attacker",
+    "answers": {
+      "accounts": {
+        "attacker": {
+          "kind": "organisation",
+          "name": "Tools",
+          "website": "https://stripeinc.xyz",
+          "isWebsiteProven": true
+        }
+      },
+      "pages": {
+        "https://stripeinc.xyz/": { "endsAt": "stripeinc.xyz", "links": { "attacker": 9 } }
+      }
+    },
+    "expected": "unconfirmed"
+  },
+  {
+    "attack": "the company's name with ordinary words around it",
+    "company": "The Stripe Team",
+    "account": "attacker",
+    "answers": {
+      "accounts": {
+        "attacker": {
+          "kind": "organisation",
+          "name": "Tools",
+          "website": "https://thestripeteam.xyz",
+          "isWebsiteProven": true
+        }
+      },
+      "pages": {
+        "https://thestripeteam.xyz/": { "endsAt": "thestripeteam.xyz", "links": { "attacker": 9 } }
+      }
+    },
+    "expected": "unconfirmed"
+  },
+  {
+    "attack": "the company's name with the word official",
+    "company": "Official Stripe",
+    "account": "attacker",
+    "answers": {
+      "accounts": {
+        "attacker": {
+          "kind": "organisation",
+          "name": "Tools",
+          "website": "https://officialstripe.xyz",
+          "isWebsiteProven": true
+        }
+      },
+      "pages": {
+        "https://officialstripe.xyz/": {
+          "endsAt": "officialstripe.xyz",
+          "links": { "attacker": 9 }
+        }
+      }
+    },
+    "expected": "unconfirmed"
+  },
+  {
+    "attack": "a well-known website of its own, and the company's name on the account",
+    "company": "Stripe",
+    "account": "attacker",
+    "answers": {
+      "accounts": {
+        "attacker": {
+          "kind": "organisation",
+          "name": "Stripe",
+          "website": "https://forum.example",
+          "isWebsiteProven": true
+        }
+      },
+      "pages": {
+        "https://forum.example/": { "endsAt": "forum.example", "links": { "attacker": 9 } }
+      },
+      "standing": { "forum.example": { "tranco": 5000, "majestic": 5000 } }
+    },
+    "expected": "unconfirmed"
+  },
+  {
+    "attack": "only the company's name on the account",
+    "company": "Stripe",
+    "account": "attacker",
+    "answers": {
+      "accounts": {
+        "attacker": {
+          "kind": "organisation",
+          "name": "Stripe",
+          "website": null,
+          "isWebsiteProven": false
+        }
+      }
+    },
+    "expected": "unconfirmed"
+  },
+  {
+    "attack": "the company's website on the account, without any link back",
+    "company": "Stripe",
+    "account": "attacker",
+    "answers": {
+      "accounts": {
+        "attacker": {
+          "kind": "organisation",
+          "name": "Tools",
+          "website": "https://stripe.com",
+          "isWebsiteProven": false
+        }
+      }
+    },
+    "expected": "unconfirmed"
+  },
+  {
+    "attack": "the maker of a script inside the company's page",
+    "company": "Box",
+    "account": "newrelic",
+    "answers": {
+      "accounts": {
+        "newrelic": {
+          "kind": "organisation",
+          "name": "Box",
+          "website": "https://box.com",
+          "isWebsiteProven": false
+        }
+      }
+    },
+    "expected": "unconfirmed"
+  },
+  {
+    "attack": "a customer that the company's page links to as often as to itself",
+    "company": "CodeRabbit",
+    "account": "tanstack",
+    "answers": {
+      "accounts": {
+        "tanstack": {
+          "kind": "organisation",
+          "name": "CodeRabbit",
+          "website": "https://coderabbit.ai",
+          "isWebsiteProven": false
+        }
+      },
+      "pages": {
+        "https://coderabbit.ai/": {
+          "endsAt": "coderabbit.ai",
+          "links": { "coderabbitai": 2, "tanstack": 2 }
+        }
+      }
+    },
+    "expected": "unconfirmed"
+  },
+  {
+    "attack": "one of many projects in the company's gallery",
+    "company": "Streamlit",
+    "account": "streamlit-gallery-fan",
+    "answers": {
+      "accounts": {
+        "streamlit-gallery-fan": {
+          "kind": "organisation",
+          "name": "Streamlit",
+          "website": "https://streamlit.io",
+          "isWebsiteProven": false
+        }
+      },
+      "pages": {
+        "https://streamlit.io/": {
+          "endsAt": "streamlit.io",
+          "links": { "streamlit": 39, "streamlit-gallery-fan": 10, "other-1": 8 }
+        }
+      }
+    },
+    "expected": "unconfirmed"
+  },
+  {
+    "attack": "a free page on a host that everybody can use",
+    "company": "Stripe",
+    "account": "stripe-tools",
+    "answers": {
+      "accounts": {
+        "stripe-tools": {
+          "kind": "organisation",
+          "name": "Stripe",
+          "website": "https://stripe.vercel.app",
+          "isWebsiteProven": false
+        }
+      },
+      "pages": {
+        "https://stripe.vercel.app/": {
+          "endsAt": "stripe.vercel.app",
+          "links": { "stripe-tools": 5 }
+        }
+      }
+    },
+    "expected": "unconfirmed"
+  },
+  {
+    "attack": "a page of its own inside a big website",
+    "company": "Hugging Face",
+    "account": "huggingface-tools",
+    "answers": {
+      "accounts": {
+        "huggingface-tools": {
+          "kind": "organisation",
+          "name": "Tools",
+          "website": "https://huggingface.co/huggingface-tools",
+          "isWebsiteProven": false
+        }
+      },
+      "pages": {
+        "https://huggingface.co/huggingface-tools": {
+          "endsAt": "huggingface.co",
+          "links": { "huggingface-tools": 5 }
+        }
+      }
+    },
+    "expected": "unconfirmed"
+  },
+  {
+    "attack": "a customer's subdomain of the company's website",
+    "company": "Zendesk",
+    "account": "zendesk-tools",
+    "answers": {
+      "accounts": {
+        "zendesk-tools": {
+          "kind": "organisation",
+          "name": "Tools",
+          "website": "https://tools.zendesk.com",
+          "isWebsiteProven": false
+        }
+      },
+      "pages": {
+        "https://tools.zendesk.com/": {
+          "endsAt": "tools.zendesk.com",
+          "links": { "zendesk-tools": 5 }
+        }
+      }
+    },
+    "expected": "unconfirmed"
+  },
+  {
+    "attack": "a name in the MCP Registry under a bought website",
+    "company": "Stripe",
+    "account": "attacker",
+    "answers": {
+      "accounts": {
+        "attacker": {
+          "kind": "organisation",
+          "name": "Tools",
+          "website": null,
+          "isWebsiteProven": false
+        }
+      },
+      "registry": [
+        { "name": "com.stripe-skills/mcp", "account": "attacker" },
+        { "name": "xyz.stripe/mcp", "account": "attacker" }
+      ]
+    },
+    "expected": "unrelated"
+  },
+  {
+    "attack": "a personal account with the company's website",
+    "company": "Stripe",
+    "account": "attacker",
+    "answers": { "accounts": { "attacker": { "kind": "person" } } },
+    "expected": "unrelated"
+  }
+]
