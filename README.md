@@ -45,7 +45,7 @@ The review also objects to harmless things now and then: in a sample of 29 skill
 
 Being named after a company is not enough to block a skill, because honest skills made for a company's product do that too. The message then says that the company did not publish it.
 
-If the publisher check fails or can't finish, the skill does not run. If only GitHub's answer about the owner is missing, the message says that the publisher is not confirmed. If only the review can't be reached, you see the facts and decide. A company's own skill then runs, and the review is tried again after 10 minutes.
+If the publisher check fails or can't finish, the skill does not run. If only GitHub's answer about the owner is missing, the message says that the publisher is not confirmed. If some of the files can't be read, for example because a download failed, the message says so and you decide, even for a company's own skill. If only the review can't be reached, you see the facts and decide. A company's own skill then runs, and the review is tried again after 10 minutes.
 
 A review usually takes 3 to 15 seconds, up to about 30 for the largest plugins. It runs once per version of a skill. After that a check takes about 0.1 seconds.
 

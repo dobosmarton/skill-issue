@@ -4,7 +4,8 @@ import type { Answer } from "./find-answer.ts";
 
 type Words = Readonly<{ title: string; advice: string }>;
 
-export const wordsFor = ({ verdict, publisher, notPublishedBy, isReviewed }: Assessment): Words => {
+export const wordsFor = (assessment: Assessment): Words => {
+  const { verdict, publisher, notPublishedBy, isReviewed, isFullyRead } = assessment;
   if (verdict === "blocked") {
     return {
       title: "Don’t install this",
@@ -19,6 +20,12 @@ export const wordsFor = ({ verdict, publisher, notPublishedBy, isReviewed }: Ass
         : "What it does could not be reviewed just now.",
     };
   }
+  if (isFullyRead === false) {
+    return {
+      title: "We could not fully read this skill",
+      advice: "Try again in a minute. If it stays like this, read its files yourself first.",
+    };
+  }
   const advice = "Install it only if you trust its author and agree with what it does.";
   if (notPublishedBy !== undefined) return { title: `Not published by ${notPublishedBy}`, advice };
   return publisher
@@ -27,8 +34,9 @@ export const wordsFor = ({ verdict, publisher, notPublishedBy, isReviewed }: Ass
 };
 
 /** Otherwise the title already says the same. */
-export const needsHeadline = ({ verdict, publisher }: Assessment): boolean =>
-  verdict === "blocked" || (verdict === "unknown" && publisher !== undefined);
+export const needsHeadline = ({ verdict, publisher, isFullyRead }: Assessment): boolean =>
+  verdict === "blocked" ||
+  (verdict === "unknown" && (publisher !== undefined || isFullyRead === false));
 
 export const titleOf = (answer: Answer): string => {
   switch (answer.kind) {

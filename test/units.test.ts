@@ -62,7 +62,10 @@ it.effect("offers: SKILL.md wins from a file that differs only in capitals", () 
       entries: () => Effect.die("not used"),
       match: () => Effect.die("not used"),
       readFiles: (blobs) =>
-        Effect.succeed(new Map(blobs.map((blob) => [blob, Buffer.from(skill(blob))]))),
+        Effect.succeed({
+          contents: new Map(blobs.map((blob) => [blob, Buffer.from(skill(blob))])),
+          notDownloaded: new Set(),
+        }),
     };
     const skills = yield* readSkills(repository, files);
     assert.deepEqual(

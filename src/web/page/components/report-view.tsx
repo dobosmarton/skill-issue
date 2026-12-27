@@ -17,13 +17,16 @@ const Subject = ({ report }: Readonly<{ report: Report }>): ReactElement => (
   </p>
 );
 
+const describeMissing = ({ isFullyRead }: Report["assessment"]): string =>
+  isFullyRead === false ? "No description could be read." : "It has no description.";
+
 type ComparisonProps = Readonly<{ report: Report; summary: readonly string[] }>;
 
 /** Side by side, because the difference between the two is what matters. */
 const Comparison = ({ report, summary }: ComparisonProps): ReactElement => (
   <div className="grid gap-4 md:grid-cols-2">
     <Section title="What it says it does">
-      <p>{report.description ?? "It has no description."}</p>
+      <p>{report.description ?? describeMissing(report.assessment)}</p>
     </Section>
     <Section title="What its files really do">
       <p>{summary.length > 0 ? summary.join(" ") : "This could not be reviewed."}</p>

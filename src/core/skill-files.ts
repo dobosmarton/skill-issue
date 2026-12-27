@@ -158,7 +158,12 @@ const localSource = (locations: ReadonlyMap<string, string>): FileSource => ({
       (path) => fs.readFile(locations.get(path) ?? path),
       { concurrency: READ_CONCURRENCY }
     );
-    return new Map(contents.map((content, index) => [paths[index] ?? "", Buffer.from(content)]));
+    return {
+      contents: new Map(
+        contents.map((content, index) => [paths[index] ?? "", Buffer.from(content)])
+      ),
+      unread: [],
+    };
   }),
   unread: [],
 });

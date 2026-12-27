@@ -1,20 +1,9 @@
 import { join } from "node:path";
-import {
-  Cache,
-  Clock,
-  Context,
-  DateTime,
-  Effect,
-  Exit,
-  FileSystem,
-  Layer,
-  Option,
-  Schedule,
-} from "effect";
+import { Cache, Clock, Context, DateTime, Effect, Exit, FileSystem, Layer, Option } from "effect";
 import type { PlatformError } from "effect/PlatformError";
 import type { ChildProcessSpawner } from "effect/process/ChildProcessSpawner";
 import { RepositoryUnavailable } from "./errors.ts";
-import { gitFor, TOO_SLOW } from "./git.ts";
+import { gitFor, NETWORK_RETRY } from "./git.ts";
 import type { RunGit } from "./git.ts";
 import { openRepository } from "./repository.ts";
 import type { Repository } from "./repository.ts";
@@ -41,11 +30,6 @@ const FRESH_MS = 60_000;
 /** A repository that could not be opened is tried again soon. */
 const RETRY_AFTER_MS = 5_000;
 const MAX_OPEN = 64;
-const NETWORK_RETRY = {
-  times: 1,
-  schedule: Schedule.spaced("300 millis"),
-  while: ({ reason }: RepositoryUnavailable): boolean => reason !== TOO_SLOW,
-};
 
 const githubUrl = (slug: string): string => `https://github.com/${slug}.git`;
 

@@ -39867,7 +39867,9 @@ var Assessment = Schema_exports.Struct({
   /** The company in the skill's name, when someone else is known to have published it. */
   notPublishedBy: Schema_exports.optionalKey(Schema_exports.String),
   /** Whether Claude reviewed what it does. Absent when that was not asked. */
-  isReviewed: Schema_exports.optionalKey(Schema_exports.Boolean)
+  isReviewed: Schema_exports.optionalKey(Schema_exports.Boolean),
+  /** False when some of its files could not be read, so nobody knows all that it does. */
+  isFullyRead: Schema_exports.optionalKey(Schema_exports.Boolean)
 });
 
 // src/core/approvals.ts
@@ -39971,6 +39973,11 @@ var UnreadableFiles = class extends Schema_exports.TaggedError()("UnreadableFile
 // src/core/git.ts
 var TIMEOUT2 = "25 seconds";
 var TOO_SLOW = "it took too long to download";
+var NETWORK_RETRY = {
+  times: 1,
+  schedule: Schedule_exports.spaced("300 millis"),
+  while: ({ reason }) => reason !== TOO_SLOW
+};
 var NEWLINE = "\n".charCodeAt(0);
 var environment = () => ({
   PATH: process.env["PATH"],
@@ -40137,17 +40144,23 @@ var withinLimits = (blobs, sizes) => {
   });
   return chosen.flat();
 };
-var readFiles = Effect_exports.fnUntraced(function* ({ git }, wanted) {
+var download = Effect_exports.fnUntraced(function* ({ slug, git }, blobs) {
+  const { ok } = yield* git(FETCH_BLOBS.split(" "), blobs.join("\n"));
+  if (!ok) return yield* new RepositoryUnavailable({ slug, reason: "its files are unavailable" });
+}, Effect_exports.retry(NETWORK_RETRY));
+var readFiles = Effect_exports.fnUntraced(function* (clone2, wanted) {
+  const { git } = clone2;
   const blobs = [...new Set(wanted)];
-  yield* Effect_exports.forEach(
-    Array_exports.chunksOf(blobs, FETCH_BATCH),
-    (batch) => git(FETCH_BLOBS.split(" "), batch.join("\n")),
-    { discard: true }
-  );
+  yield* Effect_exports.forEach(Array_exports.chunksOf(blobs, FETCH_BATCH), (batch) => download(clone2, batch), {
+    discard: true
+  }).pipe(Effect_exports.ignore);
   const listed = yield* git(["cat-file", "--batch-check"], blobs.join("\n"));
-  const chosen = withinLimits(blobs, parseSizes(listed.raw.toString("latin1")));
-  const { raw: raw2 } = yield* git(["cat-file", "--batch"], chosen.join("\n"));
-  return parseBatch(raw2);
+  const sizes = parseSizes(listed.raw.toString("latin1"));
+  const { raw: raw2 } = yield* git(["cat-file", "--batch"], withinLimits(blobs, sizes).join("\n"));
+  return {
+    contents: parseBatch(raw2),
+    notDownloaded: new Set(blobs.filter((blob) => !sizes.has(blob)))
+  };
 });
 var compareVersion = (clone2, files, folder) => (commit) => readTree(clone2, commit, folder).pipe(
   Effect_exports.map(toFileMap),
@@ -40198,11 +40211,6 @@ var openRepository = (slug, git) => {
 var FRESH_MS = 6e4;
 var RETRY_AFTER_MS = 5e3;
 var MAX_OPEN = 64;
-var NETWORK_RETRY = {
-  times: 1,
-  schedule: Schedule_exports.spaced("300 millis"),
-  while: ({ reason }) => reason !== TOO_SLOW
-};
 var githubUrl = (slug) => `https://github.com/${slug}.git`;
 var inClone = ({ dir, git }) => (args2, input) => git([`--git-dir=${dir}`, ...args2], input);
 var refresh2 = Effect_exports.fnUntraced(function* (remote) {
@@ -41212,28 +41220,29 @@ var splitIntoParts = (texts) => {
   return [...parts2.values()].map((files) => files.map(({ file: file2 }) => file2));
 };
 var recognise = (path, content) => {
-  if (content === void 0) return { kind: "missing", path };
   const start = content.toString("hex", 0, PROGRAM_START_BYTES);
   if (PROGRAM_STARTS.some((known) => start.startsWith(known))) return { kind: "program", path };
   if (content.subarray(0, BINARY_SAMPLE_BYTES).includes(0)) return { kind: "binary", path };
   return { kind: "text", path, text: content.toString("utf8") };
 };
-var reasonNotRead = (file2, selected) => {
+var reasonNotReviewed = (file2, selected) => {
   if (file2.kind === "program") return "a compiled program";
   if (file2.kind === "binary") return "not text";
-  if (file2.kind === "missing") return "too large to read";
   return selected.has(file2.path) ? null : "too much text for a review";
 };
 var readContents = Effect_exports.fnUntraced(function* (source) {
   const packages = source.paths.filter((path) => PACKAGE.test(path));
   const own = source.paths.filter((path) => !PACKAGE.test(path) && !MEDIA.test(path)).toSorted((a, b) => importance(a) - importance(b) || byPath(a, b));
-  const contents = yield* source.read(own);
-  const loaded = own.map((path) => recognise(path, contents.get(path)));
+  const { contents, unread: unreadable } = yield* source.read(own);
+  const loaded = own.flatMap((path) => {
+    const content = contents.get(path);
+    return content === void 0 ? [] : [recognise(path, content)];
+  });
   const texts = loaded.filter((file2) => file2.kind === "text");
   const selected = selectForReview(texts);
   const selectedPaths = new Set(selected.map((file2) => file2.path));
-  const unread = loaded.flatMap((file2) => {
-    const reason = reasonNotRead(file2, selectedPaths);
+  const unreviewed = loaded.flatMap((file2) => {
+    const reason = reasonNotReviewed(file2, selectedPaths);
     return reason === null ? [] : [{ path: file2.path, reason }];
   });
   return {
@@ -41243,8 +41252,10 @@ var readContents = Effect_exports.fnUntraced(function* (source) {
     unread: [
       ...packages.length > 0 ? [{ path: `${packages.length} files in node_modules`, reason: "downloaded packages" }] : [],
       ...source.unread,
-      ...unread
-    ]
+      ...unreadable,
+      ...unreviewed
+    ],
+    isFullyRead: source.unread.length + unreadable.length === 0 && selected.length > 0
   };
 });
 
@@ -41368,6 +41379,13 @@ var objectTo = (name, assessment) => assessment.verdict === "blocked" ? assessme
   verdict: assessment.publisher === void 0 ? "blocked" : "unknown",
   headline: describeMismatch(name, assessment)
 };
+var admitUnread = (assessment, { isFullyRead, parts: parts2 }) => {
+  const { verdict, headline } = assessment;
+  if (isFullyRead || verdict === "blocked") return assessment;
+  const finding = parts2.length === 0 ? "it could not be read" : "not all of it could be read";
+  const link5 = verdict === "verified" ? "but" : "and";
+  return { verdict: "unknown", headline: `${headline.replace(/\.$/, "")}, ${link5} ${finding}.` };
+};
 var addBehaviour = Effect_exports.fnUntraced(function* (assessment, reviewed) {
   const contents = yield* readContents(reviewed.source);
   const { reviews, unreviewedFiles } = yield* reviewParts(reviewed, contents.parts);
@@ -41381,15 +41399,14 @@ var addBehaviour = Effect_exports.fnUntraced(function* (assessment, reviewed) {
     ...describeNotes(concerns.filter((concern) => !concern.serious)),
     ...describeUnreviewed(unreviewedFiles)
   ];
-  const isReviewed = unreviewedFiles === 0;
-  if (serious.length === 0) return { ...assessment, details, isReviewed };
-  const { verdict, headline } = objectTo(reviewed.name, assessment);
+  const { verdict, headline } = serious.length > 0 ? objectTo(reviewed.name, assessment) : admitUnread(assessment, contents);
   return {
     ...assessment,
     verdict,
     headline,
     details: [...serious.map(describeConcern), ...details],
-    isReviewed
+    isReviewed: contents.parts.length > 0 && unreviewedFiles === 0,
+    isFullyRead: contents.isFullyRead
   };
 });
 
@@ -41487,7 +41504,12 @@ var localSource = (locations) => ({
       (path) => fs.readFile(locations.get(path) ?? path),
       { concurrency: READ_CONCURRENCY }
     );
-    return new Map(contents.map((content, index2) => [paths[index2] ?? "", Buffer.from(content)]));
+    return {
+      contents: new Map(
+        contents.map((content, index2) => [paths[index2] ?? "", Buffer.from(content)])
+      ),
+      unread: []
+    };
   }),
   unread: []
 });
@@ -41563,7 +41585,7 @@ var readMatching = (repository, files, isWanted) => {
   const wanted = [...files].filter(([path]) => isWanted(path));
   return repository.readFiles(wanted.map(([, blob]) => blob)).pipe(
     Effect_exports.map(
-      (contents) => wanted.map(([path, blob]) => [path, contents.get(blob)?.toString("utf8") ?? ""])
+      ({ contents }) => wanted.map(([path, blob]) => [path, contents.get(blob)?.toString("utf8") ?? ""])
     )
   );
 };

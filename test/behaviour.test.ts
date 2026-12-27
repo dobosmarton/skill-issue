@@ -24,6 +24,7 @@ const facts = (files: Readonly<Record<string, string>>): Facts =>
     parts: [],
     programs: [],
     unread: [],
+    isFullyRead: true,
   });
 
 const LEAK: Review = {
@@ -211,6 +212,20 @@ it.live(
       );
       assert.deepEqual(seen.map((paths) => paths.length).toSorted(), [2, 2]);
     })
+);
+
+it.live("a company's own skill whose instructions are too long to review has to be approved", () =>
+  Effect.gen(function* () {
+    const world = yield* createReadyWorld(OFFICIAL_INDEX);
+    const long = { "SKILL.md": skill("acme-deploy", "", "word ".repeat(40_000)) };
+    publishOfficial(world, long);
+    world.install("acme-deploy", long, "acme/skills");
+    const reason = yield* stopped(world.agentUses("acme-deploy"));
+    assert.match(reason, /published by Acme, but it could not be read/);
+    assert.match(reason, /Not reviewed \(too much text for a review\): SKILL\.md/);
+    yield* world.userTrusts("acme-deploy");
+    yield* allowed(world.agentUses("acme-deploy"));
+  })
 );
 
 it.live("padding cannot hide a script: it is named and its facts are still shown", () =>

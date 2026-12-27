@@ -27,6 +27,8 @@ const CHECKS_AT_ONCE = 6;
 const MAX_REMEMBERED = 1_000;
 const MAX_DESCRIPTION = 2_000;
 const REMEMBER_FOR = "10 minutes";
+/** Its files may be readable again soon, but trying costs another review. */
+const REMEMBER_UNREAD_FOR = "1 minute";
 /** A problem can be over in a moment, so it is not remembered for long. */
 const REMEMBER_PROBLEM_FOR = "5 seconds";
 
@@ -150,7 +152,10 @@ const make = Effect.gen(function* () {
 
   const reports = yield* Cache.makeWith((target: Target) => answer(check(target)), {
     capacity: MAX_REMEMBERED,
-    timeToLive: (exit) => (Exit.isSuccess(exit) ? REMEMBER_FOR : REMEMBER_PROBLEM_FOR),
+    timeToLive: (exit) => {
+      if (!Exit.isSuccess(exit)) return REMEMBER_PROBLEM_FOR;
+      return exit.value.assessment.isFullyRead === false ? REMEMBER_UNREAD_FOR : REMEMBER_FOR;
+    },
   });
   return {
     find: (pasted: string): Effect.Effect<Found, LinkProblem> => answer(find(pasted)),

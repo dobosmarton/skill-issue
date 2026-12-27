@@ -6,13 +6,17 @@ import { isSkillFile } from "./skill-path.ts";
 export type TextFile = Readonly<{ path: string; text: string }>;
 export type UnreadFile = Readonly<{ path: string; reason: string }>;
 
+export type ReadFiles = Readonly<{
+  contents: ReadonlyMap<string, Buffer>;
+  /** The files that are not in `contents`. */
+  unread: readonly UnreadFile[];
+}>;
+
 /** A skill's files, wherever they are: on this computer or in a repository. */
 export type FileSource = Readonly<{
   paths: readonly string[];
-  /** Asks for the most important files first. Those that are too large are left out. */
-  read: (
-    paths: readonly string[]
-  ) => Effect.Effect<ReadonlyMap<string, Buffer>, ReadError, FileSystem.FileSystem>;
+  /** Asks for the most important files first. */
+  read: (paths: readonly string[]) => Effect.Effect<ReadFiles, ReadError, FileSystem.FileSystem>;
   /** Parts of the skill that cannot be read at all. */
   unread: readonly UnreadFile[];
 }>;
@@ -26,11 +30,15 @@ export type Contents = Readonly<{
   programs: readonly string[];
   /** Files left out of the review, with the reason. These are always reported. */
   unread: readonly UnreadFile[];
+  /**
+   * False when a file could not be read at all, or when there is nothing to review. The skill can
+   * then hold anything. A file that was read but did not fit in the review does not count.
+   */
+  isFullyRead: boolean;
 }>;
 
 type LoadedFile =
-  | (Readonly<{ kind: "text" }> & TextFile)
-  | Readonly<{ kind: "program" | "binary" | "missing"; path: string }>;
+  (Readonly<{ kind: "text" }> & TextFile) | Readonly<{ kind: "program" | "binary"; path: string }>;
 
 /** About 40,000 tokens: enough for most skills, small enough to review carefully in seconds. */
 const MAX_PART = 160_000;
@@ -92,18 +100,16 @@ const splitIntoParts = (texts: readonly TextFile[]): Contents["parts"] => {
   return [...parts.values()].map((files) => files.map(({ file }) => file));
 };
 
-const recognise = (path: string, content: Buffer | undefined): LoadedFile => {
-  if (content === undefined) return { kind: "missing", path };
+const recognise = (path: string, content: Buffer): LoadedFile => {
   const start = content.toString("hex", 0, PROGRAM_START_BYTES);
   if (PROGRAM_STARTS.some((known) => start.startsWith(known))) return { kind: "program", path };
   if (content.subarray(0, BINARY_SAMPLE_BYTES).includes(0)) return { kind: "binary", path };
   return { kind: "text", path, text: content.toString("utf8") };
 };
 
-const reasonNotRead = (file: LoadedFile, selected: ReadonlySet<string>): string | null => {
+const reasonNotReviewed = (file: LoadedFile, selected: ReadonlySet<string>): string | null => {
   if (file.kind === "program") return "a compiled program";
   if (file.kind === "binary") return "not text";
-  if (file.kind === "missing") return "too large to read";
   return selected.has(file.path) ? null : "too much text for a review";
 };
 
@@ -114,14 +120,17 @@ export const readContents = Effect.fnUntraced(function* (
   const own = source.paths
     .filter((path) => !PACKAGE.test(path) && !MEDIA.test(path))
     .toSorted((a, b) => importance(a) - importance(b) || byPath(a, b));
-  const contents = yield* source.read(own);
-  const loaded = own.map((path) => recognise(path, contents.get(path)));
+  const { contents, unread: unreadable } = yield* source.read(own);
+  const loaded = own.flatMap((path): readonly LoadedFile[] => {
+    const content = contents.get(path);
+    return content === undefined ? [] : [recognise(path, content)];
+  });
 
   const texts = loaded.filter((file) => file.kind === "text");
   const selected = selectForReview(texts);
   const selectedPaths = new Set(selected.map((file) => file.path));
-  const unread = loaded.flatMap((file): readonly UnreadFile[] => {
-    const reason = reasonNotRead(file, selectedPaths);
+  const unreviewed = loaded.flatMap((file): readonly UnreadFile[] => {
+    const reason = reasonNotReviewed(file, selectedPaths);
     return reason === null ? [] : [{ path: file.path, reason }];
   });
   return {
@@ -133,7 +142,9 @@ export const readContents = Effect.fnUntraced(function* (
         ? [{ path: `${packages.length} files in node_modules`, reason: "downloaded packages" }]
         : []),
       ...source.unread,
-      ...unread,
+      ...unreadable,
+      ...unreviewed,
     ],
+    isFullyRead: source.unread.length + unreadable.length === 0 && selected.length > 0,
   };
 });

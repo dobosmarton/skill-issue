@@ -1,4 +1,4 @@
-import { Effect, Stream } from "effect";
+import { Effect, Schedule, Stream } from "effect";
 import { ChildProcess } from "effect/process";
 import type { ChildProcessSpawner } from "effect/process/ChildProcessSpawner";
 import { RepositoryUnavailable } from "./errors.ts";
@@ -11,8 +11,13 @@ export type RunGit<R = never> = (
 ) => Effect.Effect<GitResult, RepositoryUnavailable, R>;
 
 const TIMEOUT = "25 seconds";
-/** Trying again would most likely take just as long. */
-export const TOO_SLOW = "it took too long to download";
+const TOO_SLOW = "it took too long to download";
+/** After a timeout, trying again would most likely take just as long. */
+export const NETWORK_RETRY = {
+  times: 1,
+  schedule: Schedule.spaced("300 millis"),
+  while: ({ reason }: RepositoryUnavailable): boolean => reason !== TOO_SLOW,
+};
 const NEWLINE = "\n".charCodeAt(0);
 
 /** Never prompts, never runs repository hooks, and ignores the user's git configuration. */

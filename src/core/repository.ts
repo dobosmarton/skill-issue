@@ -1,7 +1,16 @@
 import { Array as Arr, Effect } from "effect";
 import { isPublished, read } from "./clone.ts";
 import type { Clone, FromRepository, ReadingRepository } from "./clone.ts";
-import { fileVersion, parseBatch, parseHistory, parseSizes, parseTree, toFileMap } from "./git.ts";
+import { RepositoryUnavailable } from "./errors.ts";
+import {
+  fileVersion,
+  NETWORK_RETRY,
+  parseBatch,
+  parseHistory,
+  parseSizes,
+  parseTree,
+  toFileMap,
+} from "./git.ts";
 import type { RunGit, TreeEntry } from "./git.ts";
 import type { FileMap } from "./skill-files.ts";
 import { resolveVersion } from "./versions.ts";
@@ -14,14 +23,19 @@ export type Match = Readonly<{
   identical: number;
 }>;
 
+/** What came of reading files. Any that are in neither part are too large. */
+export type ReadBlobs = Readonly<{
+  contents: ReadonlyMap<string, Buffer>;
+  notDownloaded: ReadonlySet<string>;
+}>;
+
 export type Repository = Readonly<{
   slug: string;
   /** The version that `address`, the part of a GitHub link after "/tree/", leads to. */
   resolve: (address: string) => FromRepository<Version>;
   /** Everything in a folder. Without a commit, that of the default branch. */
   entries: (folder: string, commit?: string) => FromRepository<readonly TreeEntry[]>;
-  /** Files that are missing or too large are left out of the result. */
-  readFiles: (blobs: readonly string[]) => FromRepository<ReadonlyMap<string, Buffer>>;
+  readFiles: (blobs: readonly string[]) => FromRepository<ReadBlobs>;
   /**
    * Finds the published version closest to these files. Null when the folder never existed.
    * `hint` is the commit that the installer recorded.
@@ -78,20 +92,31 @@ const withinLimits = (
   return chosen.flat();
 };
 
+const download = Effect.fnUntraced(function* (
+  { slug, git }: Clone,
+  blobs: readonly string[]
+): ReadingRepository<void> {
+  const { ok } = yield* git(FETCH_BLOBS.split(" "), blobs.join("\n"));
+  if (!ok) return yield* new RepositoryUnavailable({ slug, reason: "its files are unavailable" });
+}, Effect.retry(NETWORK_RETRY));
+
 const readFiles = Effect.fnUntraced(function* (
-  { git }: Clone,
+  clone: Clone,
   wanted: readonly string[]
-): ReadingRepository<ReadonlyMap<string, Buffer>> {
+): ReadingRepository<ReadBlobs> {
+  const { git } = clone;
   const blobs = [...new Set(wanted)];
-  yield* Effect.forEach(
-    Arr.chunksOf(blobs, FETCH_BATCH),
-    (batch) => git(FETCH_BLOBS.split(" "), batch.join("\n")),
-    { discard: true }
-  );
+  // A failure is not the end: some files may be here already. The others are reported below.
+  yield* Effect.forEach(Arr.chunksOf(blobs, FETCH_BATCH), (batch) => download(clone, batch), {
+    discard: true,
+  }).pipe(Effect.ignore);
   const listed = yield* git(["cat-file", "--batch-check"], blobs.join("\n"));
-  const chosen = withinLimits(blobs, parseSizes(listed.raw.toString("latin1")));
-  const { raw } = yield* git(["cat-file", "--batch"], chosen.join("\n"));
-  return parseBatch(raw);
+  const sizes = parseSizes(listed.raw.toString("latin1"));
+  const { raw } = yield* git(["cat-file", "--batch"], withinLimits(blobs, sizes).join("\n"));
+  return {
+    contents: parseBatch(raw),
+    notDownloaded: new Set(blobs.filter((blob) => !sizes.has(blob))),
+  };
 });
 
 const compareVersion =

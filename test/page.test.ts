@@ -5,7 +5,7 @@ import type { Choice, Found, Report } from "../src/web/api.ts";
 import { findAnswer } from "../src/web/page/find-answer.ts";
 import type { Answer } from "../src/web/page/find-answer.ts";
 import { readPlace } from "../src/web/page/place.ts";
-import { countKinds, titleOf, wordsFor } from "../src/web/page/words.ts";
+import { countKinds, needsHeadline, titleOf, wordsFor } from "../src/web/page/words.ts";
 
 const unknown: Assessment = {
   verdict: "unknown",
@@ -90,6 +90,13 @@ it("page: a company's own skill is only called reviewed when it was", () => {
   const verified: Assessment = { ...unknown, verdict: "verified", publisher: "Acme" };
   assert.match(wordsFor({ ...verified, isReviewed: true }).advice, /found nothing serious/);
   assert.match(wordsFor({ ...verified, isReviewed: false }).advice, /could not be reviewed/);
+});
+
+it("page: a skill that could not be read says so, together with who published it", () => {
+  const unread: Assessment = { ...unknown, publisher: "Acme", isFullyRead: false };
+  assert.equal(wordsFor(unread).title, "We could not fully read this skill");
+  assert.equal(needsHeadline(unread), true);
+  assert.equal(needsHeadline({ ...unknown, isFullyRead: false }), true);
 });
 
 it("page: skills and plugins are counted apart", () => {

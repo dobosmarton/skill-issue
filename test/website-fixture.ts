@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { rmSync } from "node:fs";
+import { join } from "node:path";
 import { Effect, Layer } from "effect";
 import type { Scope } from "effect";
 import { HttpServer } from "effect/http";
@@ -73,6 +75,15 @@ export const publishBranch = (world: World, slug: string, name: string, files: F
   git(dir, "add", "-A");
   git(dir, "commit", "-q", "-m", name);
   git(dir, "checkout", "-q", "main");
+};
+
+/** Damages a pretend repository, so that these files can no longer be downloaded from it. */
+export const loseFiles = (world: World, slug: string, paths: readonly string[]): void => {
+  const dir = world.repositoryDir(slug);
+  paths.forEach((path) => {
+    const id = git(dir, "rev-parse", `HEAD:${path}`);
+    rmSync(join(dir, ".git", "objects", id.slice(0, 2), id.slice(2)));
+  });
 };
 
 /** Makes a commit that no branch or tag holds, as GitHub does for commits in someone's fork. */

@@ -120,6 +120,18 @@ const objectTo = (
         headline: describeMismatch(name, assessment),
       };
 
+/** Who published a skill says nothing about files that nobody could read. */
+const admitUnread = (
+  assessment: Assessment,
+  { isFullyRead, parts }: Contents
+): Pick<Assessment, "verdict" | "headline"> => {
+  const { verdict, headline } = assessment;
+  if (isFullyRead || verdict === "blocked") return assessment;
+  const finding = parts.length === 0 ? "it could not be read" : "not all of it could be read";
+  const link = verdict === "verified" ? "but" : "and";
+  return { verdict: "unknown", headline: `${headline.replace(/\.$/, "")}, ${link} ${finding}.` };
+};
+
 /**
  * Adds what a skill does to what is known about its publisher. That can only make the verdict
  * stricter, whoever published it.
@@ -140,15 +152,14 @@ export const addBehaviour = Effect.fnUntraced(function* (
     ...describeNotes(concerns.filter((concern) => !concern.serious)),
     ...describeUnreviewed(unreviewedFiles),
   ];
-  const isReviewed = unreviewedFiles === 0;
-  if (serious.length === 0) return { ...assessment, details, isReviewed };
-
-  const { verdict, headline } = objectTo(reviewed.name, assessment);
+  const { verdict, headline } =
+    serious.length > 0 ? objectTo(reviewed.name, assessment) : admitUnread(assessment, contents);
   return {
     ...assessment,
     verdict,
     headline,
     details: [...serious.map(describeConcern), ...details],
-    isReviewed,
+    isReviewed: contents.parts.length > 0 && unreviewedFiles === 0,
+    isFullyRead: contents.isFullyRead,
   };
 });

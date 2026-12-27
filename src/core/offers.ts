@@ -24,7 +24,10 @@ type ReadingOffers = Effect.fn.Return<readonly Offer[], RepositoryUnavailable>;
 
 const decodeManifest = Schema.decodeUnknownOption(Schema.fromJsonString(PluginManifest));
 
-/** Reads the files that pass `isWanted`, as text. Unreadable ones count as empty. */
+/**
+ * Reads the files that pass `isWanted`, as text. Unreadable ones count as empty here. They are
+ * reported when the whole skill is read, which also keeps it from being verified.
+ */
 const readMatching = (
   repository: Repository,
   files: FileMap,
@@ -34,7 +37,7 @@ const readMatching = (
   return repository
     .readFiles(wanted.map(([, blob]) => blob))
     .pipe(
-      Effect.map((contents) =>
+      Effect.map(({ contents }) =>
         wanted.map(([path, blob]) => [path, contents.get(blob)?.toString("utf8") ?? ""])
       )
     );

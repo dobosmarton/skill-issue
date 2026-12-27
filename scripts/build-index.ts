@@ -24,7 +24,7 @@ const indexRepository = Effect.fnUntraced(function* (
   const files = [...toFileMap(yield* repository.entries(""))];
   const skills = files.filter(([path]) => isSkillFile(path) && !TEST_FOLDER.test(path));
   const blobs = [...new Set(skills.map(([, blob]) => blob))];
-  const contents = yield* repository.readFiles(blobs);
+  const { contents } = yield* repository.readFiles(blobs);
   if (contents.size < blobs.length) {
     return yield* new RepositoryUnavailable({ slug, reason: "some skills could not be read" });
   }
