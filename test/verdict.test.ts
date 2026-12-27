@@ -17,10 +17,10 @@ const NEVER_EXCUSED = new Set(["hides text", "runs encoded text"]);
 
 const findingFor = ({ named }: Result, company: string): Finding => {
   if (named === null || !isSameCompany(named.company, company)) {
-    return { relation: "unrelated", proof: null, wellKnown: [] };
+    return { relation: "unrelated", proof: null, wellKnown: [], isComplete: true };
   }
   const wellKnown = named.isWebsiteCertain ? ["one.example"] : ["one.example", "other.example"];
-  return { relation: named.relation, proof: null, wellKnown };
+  return { relation: named.relation, proof: null, wellKnown, isComplete: true };
 };
 
 const behaviourIn = ({ review, unread, dangers }: Result): Behaviour => {

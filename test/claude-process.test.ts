@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { chmodSync, mkdtempSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { NodeServices } from "@effect/platform-node";
@@ -37,6 +37,16 @@ it.live("Claude Code: it gets no tools and none of the user's settings", () =>
   Effect.gen(function* () {
     const options = yield* askThrough(answering("JSON.stringify(process.argv.slice(2))"));
     assert.match(options, /"--tools","","--setting-sources",""/);
+  })
+);
+
+it.live("Claude Code: it starts in an empty folder, which is gone afterwards", () =>
+  Effect.gen(function* () {
+    const files = 'process.cwd() + " " + require("fs").readdirSync(".").length';
+    const [folder = "", count] = (yield* askThrough(answering(files))).split(" ");
+    assert.equal(count, "0");
+    assert.notEqual(folder, realpathSync(tmpdir()));
+    assert.equal(existsSync(folder), false);
   })
 );
 

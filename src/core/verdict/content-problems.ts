@@ -1,9 +1,11 @@
 import { isReviewed } from "../behaviour.ts";
+import { isUnreadable } from "../dangers.ts";
 import type { Danger } from "../dangers.ts";
 import type { Concern } from "../reviewer.ts";
 import { toSentence } from "../untrusted-text.ts";
 import { joinWords, listSome } from "../wording.ts";
 import { introduce, publisherOf } from "./evidence.ts";
+import { isAboutPublisher } from "./name-problems.ts";
 import { blocked, questioned } from "./problem.ts";
 import type { Check } from "./problem.ts";
 
@@ -20,9 +22,18 @@ export const kindsOf = (dangers: readonly Danger[]): readonly string[] => [
 const describeDanger = ({ kind, file, line }: Danger): string =>
   line === "" ? `It ${kind} (${file}).` : `It ${kind}, in ${file}: ${toSentence(line, MAX_LINE)}`;
 
+const describeDangers = (dangers: readonly Danger[]): readonly string[] => {
+  const hidden = dangers.length - MAX_LINES;
+  return [
+    ...dangers.slice(0, MAX_LINES).map(describeDanger),
+    ...(hidden > 0 ? [`${hidden} more lines like these were left out.`] : []),
+  ];
+};
+
 /**
- * A review also objects to harmless things now and then. When an established company is behind a
- * skill, its word is therefore not enough to block it, and the user decides.
+ * A review also objects to harmless things now and then. It is therefore not enough to block what
+ * an established company says about itself, and the user decides. About somebody else's product, a
+ * company is a stranger like any other.
  */
 export const seriousConcern: Check = (evidence) => {
   const serious = evidence.behaviour.reviews
@@ -31,9 +42,9 @@ export const seriousConcern: Check = (evidence) => {
   if (serious.length === 0) return null;
   const finding = "it does things its description does not mention";
   const details = serious.map(describeConcern);
-  return publisherOf(evidence) === null
-    ? blocked(`${introduce(evidence)}, and ${finding}.`, details)
-    : questioned(evidence, finding, details);
+  return isAboutPublisher(evidence)
+    ? questioned(evidence, finding, details)
+    : blocked(`${introduce(evidence)}, and ${finding}.`, details);
 };
 
 /** Who published a skill says nothing about files that nobody could read. */
@@ -51,21 +62,22 @@ export const missingPrograms: Check = (evidence) => {
   ]);
 };
 
+/** Whoever published it, and whatever the review says: a reviewer cannot read it either. */
+export const unreadableCode: Check = (evidence) => {
+  const dangers = evidence.behaviour.unexcused.filter(isUnreadable);
+  if (dangers.length === 0) return null;
+  const finding = `it ${joinWords(kindsOf(dangers))}, so nobody can say what it does`;
+  return questioned(evidence, finding, describeDangers(dangers));
+};
+
 /** For an established company the review decides, if there is one. */
 export const unexcusedDangers: Check = (evidence) => {
   const { behaviour } = evidence;
-  const dangers = behaviour.unexcused;
+  const dangers = behaviour.unexcused.filter((danger) => !isUnreadable(danger));
   const isLeftToReview = publisherOf(evidence) !== null && isReviewed(behaviour);
   if (dangers.length === 0 || isLeftToReview) return null;
-  const hidden = dangers.length - MAX_LINES;
-  return questioned(
-    evidence,
-    `its description does not say that it ${joinWords(kindsOf(dangers))}`,
-    [
-      ...dangers.slice(0, MAX_LINES).map(describeDanger),
-      ...(hidden > 0 ? [`${hidden} more lines like these were left out.`] : []),
-    ]
-  );
+  const finding = `its description does not say that it ${joinWords(kindsOf(dangers))}`;
+  return questioned(evidence, finding, describeDangers(dangers));
 };
 
 export const noDescription: Check = (evidence) => {

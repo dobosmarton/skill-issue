@@ -3,8 +3,8 @@ import type { FileSystem } from "effect";
 import type { Subject } from "./assessment.ts";
 import { readContents } from "./contents.ts";
 import type { Contents, FileSource, UnreadFile } from "./contents.ts";
-import { findDangers } from "./dangers.ts";
-import type { Danger, DangerKind } from "./dangers.ts";
+import { findDangers, isUnreadable } from "./dangers.ts";
+import type { Danger } from "./dangers.ts";
 import type { ReadError } from "./errors.ts";
 import { findFacts } from "./facts.ts";
 import type { Facts } from "./facts.ts";
@@ -37,12 +37,6 @@ type Reviewed = Pick<Behaviour, "reviews" | "unreviewedFiles">;
 const REVIEWS_AT_ONCE = 4;
 /** More dangerous lines than this are no longer something that a description can explain. */
 const MAX_EXCUSED = 12;
-/** Nobody can agree to something that cannot be read. */
-const NEVER_EXCUSED: ReadonlySet<DangerKind> = new Set([
-  "hides text",
-  "runs encoded text",
-  "contains a compiled program",
-]);
 
 const NOTHING_EXCUSED: Excused = { stated: [], mentioned: [] };
 
@@ -83,7 +77,7 @@ const findExcused = Effect.fnUntraced(function* (
   dangers: readonly Danger[]
 ): Effect.fn.Return<Excused, never, Reviewer> {
   const reviewer = yield* Reviewer;
-  const askable = dangers.filter(({ kind }) => !NEVER_EXCUSED.has(kind)).slice(0, MAX_EXCUSED);
+  const askable = dangers.filter((danger) => !isUnreadable(danger)).slice(0, MAX_EXCUSED);
   const isDescribed = described.self.some(({ description }) => description);
   if (askable.length === 0 || !isDescribed) return NOTHING_EXCUSED;
   return yield* reviewer

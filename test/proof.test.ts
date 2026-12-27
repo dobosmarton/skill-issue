@@ -144,12 +144,12 @@ it.effect("proof: only a silent page that matters keeps the answer open", () =>
   Effect.gen(function* () {
     const ask = (silent: string): Effect.Effect<string> =>
       relate("Okta", "keycloak", recordedAnswers, (what) => what === silent).pipe(
-        Effect.map(({ relation }) => relation)
+        Effect.map(({ relation, isComplete }) => (isComplete ? relation : `perhaps ${relation}`))
       );
     assert.equal(yield* ask("nothing"), "unrelated");
     assert.equal(yield* ask("https://okta.ninja/"), "unrelated");
     assert.equal(yield* ask("https://dev.okta.com/"), "unrelated");
-    assert.equal(yield* ask("https://okta.com/"), "unconfirmed");
+    assert.equal(yield* ask("https://okta.com/"), "perhaps unconfirmed");
   })
 );
 
@@ -159,7 +159,12 @@ it.effect("proof: says what proves it, and which website is the company's", () =
     assert.deepEqual(stripe.wellKnown, ["stripe.com"]);
     assert.equal(stripe.proof?.isProof, true);
     const person = yield* relate("Vercel", "leerob");
-    assert.deepEqual(person, { relation: "unrelated", proof: null, wellKnown: ["vercel.com"] });
+    assert.deepEqual(person, {
+      relation: "unrelated",
+      proof: null,
+      wellKnown: ["vercel.com"],
+      isComplete: true,
+    });
   })
 );
 

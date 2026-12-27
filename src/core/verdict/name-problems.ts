@@ -3,7 +3,7 @@ import { findOtherAuthor, imitates, isCalledLike } from "../claims.ts";
 import type { Mention } from "../claims.ts";
 import { isSame } from "../comparison.ts";
 import { isDisproved } from "../proof/account-proof.ts";
-import { isSameCompany } from "../proof/company-name.ts";
+import { isSameCompany, isWordIn, readCompanyName } from "../proof/company-name.ts";
 import { loginOf, publisherOf } from "./evidence.ts";
 import type { Evidence, Named } from "./evidence.ts";
 import { blocked, questioned } from "./problem.ts";
@@ -48,6 +48,17 @@ const readMeaning = (evidence: Evidence, { company, claim, finding }: Named): Me
 const findNamed = (evidence: Evidence, wanted: Meaning): Named | undefined =>
   evidence.named.find((named) => readMeaning(evidence, named) === wanted);
 
+/** Whether an established company published the skill, and the skill is about that company. */
+export const isAboutPublisher = (evidence: Evidence): boolean => {
+  const publisher = publisherOf(evidence);
+  if (publisher === null) return false;
+  const company = readCompanyName(publisher.name);
+  const isNamed = evidence.subject.self.some(({ name, description, author }) =>
+    [name, description, author].some((text) => text !== null && isWordIn(company, text))
+  );
+  return isNamed || findNamed(evidence, "its own name") !== undefined;
+};
+
 const describeSource = (evidence: Evidence): string => {
   const publisher = publisherOf(evidence);
   if (publisher !== null) return `It is published by ${publisher.name}.`;
@@ -83,11 +94,13 @@ export const falseClaim: Check = (evidence) => {
   return describeFalseClaim(evidence.subject.name, named);
 };
 
+/** A real account can be called almost like its company too, so this waits for every answer. */
 export const imitation: Check = (evidence) => {
   const login = loginOf(evidence);
   if (login === null || publisherOf(evidence) !== null) return null;
   const imitated = evidence.named.find(
-    ({ company, finding }) => finding.wellKnown?.length !== 0 && imitates(login, company)
+    ({ company, finding }) =>
+      finding.isComplete && finding.wellKnown?.length !== 0 && imitates(login, company)
   );
   if (imitated === undefined) return null;
   const { name } = evidence.subject;

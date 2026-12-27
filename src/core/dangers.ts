@@ -28,6 +28,15 @@ export type Danger = Readonly<{
   line: string;
 }>;
 
+const UNREADABLE: ReadonlySet<DangerKind> = new Set([
+  "hides text",
+  "runs encoded text",
+  "contains a compiled program",
+]);
+
+/** Whether nobody can see what it does. Then no description can explain it either. */
+export const isUnreadable = ({ kind }: Danger): boolean => UNREADABLE.has(kind);
+
 /** The patterns are tried on one line at a time. */
 type Sign = Readonly<{ kind: DangerKind; patterns: readonly RegExp[] }>;
 type Found = Pick<Danger, "kind" | "line">;

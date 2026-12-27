@@ -1,5 +1,4 @@
-import { tmpdir } from "node:os";
-import { Effect, Layer, Schema, Stream } from "effect";
+import { Effect, FileSystem, Layer, Schema, Stream } from "effect";
 import { ChildProcess } from "effect/process";
 import type { ChildProcessSpawner } from "effect/process/ChildProcessSpawner";
 import { Claude, ClaudeUnavailable } from "../core/claude.ts";
@@ -18,6 +17,7 @@ const ENVIRONMENT = { CLAUDE_CODE_EFFORT_LEVEL: "medium" };
 const TIMEOUT = "75 seconds";
 
 type AnyAnswer = Schema.ConstraintDecoder<unknown>;
+type Services = ChildProcessSpawner | FileSystem.FileSystem;
 
 const unavailable = ({ message }: Error): ClaudeUnavailable =>
   new ClaudeUnavailable({ reason: message });
@@ -39,8 +39,11 @@ const ClaudeOutput = Schema.fromJsonString(
 
 const runClaude = Effect.fnUntraced(
   function* (command: string, question: Question<AnyAnswer>) {
+    const fs = yield* FileSystem.FileSystem;
+    // Claude Code lists every file in the folder where it starts, so it gets an empty one.
+    const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "skill-issue-" });
     const claude = yield* ChildProcess.make(command, argumentsFor(question), {
-      cwd: tmpdir(),
+      cwd,
       env: ENVIRONMENT,
       extendEnv: true,
       stdin: Stream.make(new TextEncoder().encode(question.prompt)),
@@ -59,7 +62,7 @@ const runClaude = Effect.fnUntraced(
 const askClaude = <S extends AnyAnswer>(
   command: string,
   question: Question<S>
-): Effect.Effect<S["Type"], ClaudeUnavailable, ChildProcessSpawner> =>
+): Effect.Effect<S["Type"], ClaudeUnavailable, Services> =>
   runClaude(command, question).pipe(
     Effect.flatMap((answer) =>
       Schema.decodeUnknownEffect(question.answer)(answer).pipe(Effect.mapError(unavailable))
@@ -69,11 +72,11 @@ const askClaude = <S extends AnyAnswer>(
 /** Asks Claude through the user's own Claude Code login. */
 export const claudeProcess = (
   findCommand: Effect.Effect<string, never, ChildProcessSpawner>
-): Layer.Layer<Claude, never, ChildProcessSpawner> =>
+): Layer.Layer<Claude, never, Services> =>
   Layer.effect(
     Claude,
     Effect.gen(function* () {
-      const services = yield* Effect.context<ChildProcessSpawner>();
+      const services = yield* Effect.context<Services>();
       return {
         ask: (question) =>
           findCommand.pipe(

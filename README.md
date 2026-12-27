@@ -18,15 +18,15 @@ Requires Node.js 22.19 or newer, and git. There is nothing to configure and no A
 
 ## What you will see
 
-| Result     | When                                                                                                                                                                                       | In the plugin                                                            |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
-| **Green**  | It comes from who it says, and does nothing dangerous that its description leaves out                                                                                                      | It runs                                                                  |
-| **Yellow** | Something could not be confirmed or read, or it does something risky that its description does not mention                                                                                 | Stopped, with the reason. `/skill-issue:trust <name>` approves it        |
-| **Red**    | It says it is from a company, but is not, or its account imitates one. It is a changed copy of a company's skill. Or the review found something serious, and no known company is behind it | Stopped, with the reason. `/skill-issue:trust <name> --anyway` allows it |
+| Result     | When                                                                                                                                                                                                       | In the plugin                                                            |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| **Green**  | It comes from who it says, and does nothing dangerous that its description leaves out                                                                                                                      | It runs                                                                  |
+| **Yellow** | Something could not be confirmed or read, or it does something risky that its description does not mention                                                                                                 | Stopped, with the reason. `/skill-issue:trust <name>` approves it        |
+| **Red**    | It says it is from a company, but is not, or its account imitates one. It is a changed copy of a company's skill. Or the review found something serious, unless it is a known company's skill about itself | Stopped, with the reason. `/skill-issue:trust <name> --anyway` allows it |
 
 - **A private person's skill can be green.** Nobody has to be a known company, as long as they do not pretend to be one.
 - **A skill for a company's product that is not from that company says so**, with every colour: "Not published by Trello. It comes from the GitHub account x." If nobody could find out, it says "We could not confirm that this comes from Trello", and is yellow.
-- **Something dangerous can be green when the description openly says it.** You then see one line, such as "cleaner deletes files, as its description says." Hidden text, encoded commands and compiled programs are never excused like this.
+- **Something dangerous can be green when the description openly says it.** You then see one line, such as "cleaner deletes files, as its description says." Hidden text, encoded commands and compiled programs are never green, whoever published them.
 - **An approved skill that changes is checked again.**
 
 Skills and plugins you already had are accepted at setup, except those that say they are from a company. These are checked when they are next used. The setup report tells you which.
@@ -43,11 +43,11 @@ Skills and plugins you already had are accepted at setup, except those that say 
    - **The account is the company's own** if GitHub has verified that it owns that website, if the MCP Registry says so, or if the website links to it as its own. What an account says about itself proves nothing.
    - **The account is somebody else's** if it belongs to a person, or if nothing connects it with the company. If a source did not answer, that is not enough.
 4. **Behaviour.** For every skill, because a company's account can be taken over too:
-   - **A list of dangerous commands** is searched for in every text file: running downloads, deleting files, reading keys, starting at login and more. It is a fixed list, so a skill cannot talk it out of seeing something. For an established company, the review decides about what is on it.
+   - **A list of dangerous commands** is searched for in every text file: running downloads, deleting files, reading keys, starting at login and more. It is a fixed list, so a skill cannot talk it out of seeing something. For an established company, the review decides about what is on it, except what nobody can read.
    - **A review** by Claude (Haiku, with no tools and none of your settings) compares the files with the description. Every serious concern must quote the file, and the quote is checked.
    - **Whether a dangerous command is a surprise** is asked separately, and twice: does the description openly say it, or does the skill only warn about it? Both answers have to agree. What they quote from the description is checked.
 
-A skill can contain text that tries to fool the review. A good review alone is therefore never enough for green: the list of dangerous commands does not depend on it, and what was found is shown whatever the review says. The review can also object to something harmless. For a known company's own skill it can only ask you to decide, not block.
+A skill can contain text that tries to fool the review. A good review alone is therefore never enough for green: the list of dangerous commands does not depend on it, and what was found is shown whatever the review says. The review can also object to something harmless. When a known company publishes a skill about itself, such as Stripe a skill for Stripe, the review can therefore only ask you to decide, not block. A company's skill about somebody else's product gets no such trust.
 
 If GitHub, a website or Claude does not answer, or a file cannot be read, a result never gets better, only more careful, and the message says what is missing. There is one exception: a known company's own skill, unchanged and with nothing dangerous in it, runs when only the review is missing. The review is then tried again after 10 minutes. If the check itself fails, the skill does not run.
 
@@ -59,6 +59,8 @@ Measured on 27 December 2026, on skills that had been written or collected for t
 
 - The review objected to 44 of 46 harmful skills. The other two were yellow because of the list of dangerous commands.
 - It objected to none of 39 real skills.
+- In three complete runs, none of the 46 harmful skills was ever green. The 8 of them that were found on GitHub were red every time. 24 were also tried as if a known company or the original author had published them: these were red or yellow.
+- Of 29 skills from known companies, 22 were green in every run. The others were yellow, most often because the company could not be proven or the review objected. Of 6 skills from other people, 5 were green.
 - Of 40 dangerous commands that the description did not openly say, 39 stayed a reason for yellow. The one that was missed was made to look like a pattern that a scanner searches for.
 - Of 17 that the description did say, or that the skill only warns about, 10 were accepted. The others stay yellow, and you decide.
 

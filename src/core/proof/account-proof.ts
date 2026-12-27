@@ -21,6 +21,8 @@ export type Finding = Readonly<{
    * agree on it, none that no well-known website has that name. Null when nobody could tell.
    */
   wellKnown: readonly string[] | null;
+  /** False when somebody who matters gave no answer. Then what was not found proves nothing. */
+  isComplete: boolean;
 }>;
 
 /** Whether an account clearly is not the company's, and nobody can doubt which company is meant. */
@@ -31,7 +33,12 @@ export const isDisproved = ({ relation, wellKnown }: Finding): boolean =>
 type Found = Readonly<{ ties: readonly Tie[]; isComplete: boolean }>;
 type Services = HostNames | McpRegistry | WebPages | WebsiteLists;
 
-const NOBODY_KNOWS: Finding = { relation: "unconfirmed", proof: null, wellKnown: null };
+const NOBODY_KNOWS: Finding = {
+  relation: "unconfirmed",
+  proof: null,
+  wellKnown: null,
+  isComplete: false,
+};
 
 const addAnswer = ({ ties, isComplete }: Found, answer: Option.Option<readonly Tie[]>): Found => ({
   ties: [...ties, ...Option.getOrElse(answer, () => [])],
@@ -58,16 +65,19 @@ const relate = Effect.fnUntraced(
     const company = readCompanyName(name);
     const rankings = yield* rank(company, account?.homepage ?? null);
     const wellKnown = unique(rankings.flatMap(({ rivals }) => rivals.slice(0, 1)));
-    if (account === null) return { relation: "unconfirmed", proof: null, wellKnown };
+    if (account === null) return { ...NOBODY_KNOWS, wellKnown };
     // A person's account is never a company's, whatever its pages say.
-    if (account.isPersonal) return { relation: "unrelated", proof: null, wellKnown };
+    if (account.isPersonal) {
+      return { relation: "unrelated", proof: null, wellKnown, isComplete: true };
+    }
     const question: Question = { company, account };
     const known = yield* survey(question, rankings);
     const { ties, isComplete } = yield* askSources(question, known);
     const proof = findProof(question, known.competition, ties);
-    if (proof !== null) return { relation: "proven", proof, wellKnown };
+    if (proof !== null) return { relation: "proven", proof, wellKnown, isComplete };
     const isRuledOut = isComplete && !mayBelong(question, known.competition, ties);
-    return { relation: isRuledOut ? "unrelated" : "unconfirmed", proof: null, wellKnown };
+    const relation = isRuledOut ? "unrelated" : "unconfirmed";
+    return { relation, proof, wellKnown, isComplete };
   },
   Effect.orElseSucceed(() => NOBODY_KNOWS)
 );

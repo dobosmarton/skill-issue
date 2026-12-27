@@ -187,7 +187,7 @@ it.live("text that nobody can read is never accepted, whatever the description s
     installFrom(world, "someone/tools", "handy", {
       "SKILL.md": skill("handy", "", `Hello${hidden}`),
     });
-    assert.match(yield* stopped(world.agentUses("handy")), /does not say that it hides text/);
+    assert.match(yield* stopped(world.agentUses("handy")), /it hides text, so nobody can say what/);
   })
 );
 

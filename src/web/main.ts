@@ -2,6 +2,7 @@ import { join } from "node:path";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Config, Effect, Layer, Option, Redacted, Schedule } from "effect";
+import type { FileSystem } from "effect";
 import type { ChildProcessSpawner } from "effect/process/ChildProcessSpawner";
 import { RateLimiter } from "effect/persistence";
 import { claudeProcess } from "../claude-code/claude-process.ts";
@@ -33,7 +34,11 @@ const settings = Config.all({
 const chooseClaude = (
   apiKey: Option.Option<Redacted.Redacted>,
   questionsPerDay: number
-): Layer.Layer<Claude, never, RateLimiter.RateLimiter | ChildProcessSpawner> =>
+): Layer.Layer<
+  Claude,
+  never,
+  RateLimiter.RateLimiter | ChildProcessSpawner | FileSystem.FileSystem
+> =>
   Option.match(apiKey, {
     onSome: (key) => claudeApi({ apiKey: Redacted.value(key), questionsPerDay }),
     onNone: () =>

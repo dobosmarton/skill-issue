@@ -42536,7 +42536,12 @@ var survey = Effect_exports.fnUntraced(function* ({ company, account }, rankings
 
 // src/core/proof/account-proof.ts
 var isDisproved = ({ relation, wellKnown }) => relation === "unrelated" && wellKnown?.length === 1;
-var NOBODY_KNOWS = { relation: "unconfirmed", proof: null, wellKnown: null };
+var NOBODY_KNOWS = {
+  relation: "unconfirmed",
+  proof: null,
+  wellKnown: null,
+  isComplete: false
+};
 var addAnswer = ({ ties, isComplete }, answer2) => ({
   ties: [...ties, ...Option_exports.getOrElse(answer2, () => [])],
   isComplete: isComplete && Option_exports.isSome(answer2)
@@ -42556,15 +42561,18 @@ var relate = Effect_exports.fnUntraced(
     const company = readCompanyName(name);
     const rankings = yield* rank(company, account?.homepage ?? null);
     const wellKnown = unique(rankings.flatMap(({ rivals }) => rivals.slice(0, 1)));
-    if (account === null) return { relation: "unconfirmed", proof: null, wellKnown };
-    if (account.isPersonal) return { relation: "unrelated", proof: null, wellKnown };
+    if (account === null) return { ...NOBODY_KNOWS, wellKnown };
+    if (account.isPersonal) {
+      return { relation: "unrelated", proof: null, wellKnown, isComplete: true };
+    }
     const question = { company, account };
     const known = yield* survey(question, rankings);
     const { ties, isComplete } = yield* askSources(question, known);
     const proof = findProof(question, known.competition, ties);
-    if (proof !== null) return { relation: "proven", proof, wellKnown };
+    if (proof !== null) return { relation: "proven", proof, wellKnown, isComplete };
     const isRuledOut = isComplete && !mayBelong(question, known.competition, ties);
-    return { relation: isRuledOut ? "unrelated" : "unconfirmed", proof: null, wellKnown };
+    const relation = isRuledOut ? "unrelated" : "unconfirmed";
+    return { relation, proof, wellKnown, isComplete };
   },
   Effect_exports.orElseSucceed(() => NOBODY_KNOWS)
 );
@@ -43267,7 +43275,6 @@ var Reviewer = class _Reviewer extends Context_exports.Service()("skill-issue/co
 };
 
 // src/claude-code/claude-process.ts
-import { tmpdir as tmpdir2 } from "node:os";
 var FLAGS = ["-p", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence"];
 var OPTIONS = {
   "--model": "haiku",
@@ -43293,8 +43300,10 @@ var ClaudeOutput = Schema_exports.fromJsonString(
 );
 var runClaude = Effect_exports.fnUntraced(
   function* (command, question) {
+    const fs = yield* FileSystem_exports.FileSystem;
+    const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "skill-issue-" });
     const claude = yield* ChildProcess_exports.make(command, argumentsFor(question), {
-      cwd: tmpdir2(),
+      cwd,
       env: ENVIRONMENT,
       extendEnv: true,
       stdin: Stream_exports.make(new TextEncoder().encode(question.prompt)),
@@ -43881,6 +43890,12 @@ var captured = (text2, pattern2) => [...text2.matchAll(pattern2)].map((match13) 
 var runnablePart = (file2) => isDocument(file2) && !isScript(file2) ? captured(file2.text, CODE_IN_DOCUMENT).join("\n") : file2.text;
 
 // src/core/dangers.ts
+var UNREADABLE = /* @__PURE__ */ new Set([
+  "hides text",
+  "runs encoded text",
+  "contains a compiled program"
+]);
+var isUnreadable = ({ kind }) => UNREADABLE.has(kind);
 var GIT = String.raw`\bgit(?:\s+-c\s+\S+)*\s+`;
 var PRIVATE = String.raw`(?:~|\$\{?HOME\b\}?|\.aws\b|\.ssh\b|/etc/|${ENV_FILE.pattern.source})`;
 var UPLOAD = String.raw`\s(?:-F|-d|-T|--data(?:-\w+)?|--form|--upload-file|--post-file)[\s=]*`;
@@ -44103,11 +44118,6 @@ var findMissingFiles = (texts, paths) => {
 // src/core/behaviour.ts
 var REVIEWS_AT_ONCE = 4;
 var MAX_EXCUSED = 12;
-var NEVER_EXCUSED = /* @__PURE__ */ new Set([
-  "hides text",
-  "runs encoded text",
-  "contains a compiled program"
-]);
 var NOTHING_EXCUSED = { stated: [], mentioned: [] };
 var isReviewed = ({ isReadable, unreviewedFiles }) => isReadable && unreviewedFiles === 0;
 var describe = ({ self }) => self.map((one) => `${one.name}: ${one.description ?? "(no description)"}`);
@@ -44131,7 +44141,7 @@ var reviewParts = Effect_exports.fnUntraced(function* (described, parts2) {
 });
 var findExcused = Effect_exports.fnUntraced(function* (described, dangers) {
   const reviewer = yield* Reviewer;
-  const askable = dangers.filter(({ kind }) => !NEVER_EXCUSED.has(kind)).slice(0, MAX_EXCUSED);
+  const askable = dangers.filter((danger) => !isUnreadable(danger)).slice(0, MAX_EXCUSED);
   const isDescribed = described.self.some(({ description }) => description);
   if (askable.length === 0 || !isDescribed) return NOTHING_EXCUSED;
   return yield* reviewer.findExcused({ name: described.name, descriptions: describe(described), dangers: askable }).pipe(Effect_exports.orElseSucceed(() => NOTHING_EXCUSED));
@@ -44618,146 +44628,6 @@ var questioned = (evidence, finding, details = []) => {
   };
 };
 
-// src/core/verdict/content-problems.ts
-var MAX_LINE3 = 120;
-var MAX_LINES = 5;
-var describeConcern = ({ what, file: file2 }) => `${what.replace(/\.$/, "")} (${file2}).`;
-var kindsOf = (dangers) => [
-  ...new Set(dangers.map(({ kind }) => kind))
-];
-var describeDanger = ({ kind, file: file2, line: line2 }) => line2 === "" ? `It ${kind} (${file2}).` : `It ${kind}, in ${file2}: ${toSentence(line2, MAX_LINE3)}`;
-var seriousConcern = (evidence) => {
-  const serious = evidence.behaviour.reviews.flatMap(({ concerns }) => concerns).filter((concern) => concern.serious);
-  if (serious.length === 0) return null;
-  const finding = "it does things its description does not mention";
-  const details = serious.map(describeConcern);
-  return publisherOf(evidence) === null ? blocked(`${introduce(evidence)}, and ${finding}.`, details) : questioned(evidence, finding, details);
-};
-var unreadFiles = (evidence) => {
-  const { isReadable, isFullyRead } = evidence.behaviour;
-  if (isFullyRead) return null;
-  return questioned(evidence, isReadable ? "not all of it could be read" : "it could not be read");
-};
-var missingPrograms = (evidence) => {
-  const { missing: missing2 } = evidence.behaviour;
-  if (missing2.length === 0) return null;
-  return questioned(evidence, "it runs programs that it does not contain", [
-    `Nobody can say what these do: ${listSome(missing2)}.`
-  ]);
-};
-var unexcusedDangers = (evidence) => {
-  const { behaviour } = evidence;
-  const dangers = behaviour.unexcused;
-  const isLeftToReview = publisherOf(evidence) !== null && isReviewed(behaviour);
-  if (dangers.length === 0 || isLeftToReview) return null;
-  const hidden = dangers.length - MAX_LINES;
-  return questioned(
-    evidence,
-    `its description does not say that it ${joinWords2(kindsOf(dangers))}`,
-    [
-      ...dangers.slice(0, MAX_LINES).map(describeDanger),
-      ...hidden > 0 ? [`${hidden} more lines like these were left out.`] : []
-    ]
-  );
-};
-var noDescription = (evidence) => {
-  const { subject, behaviour } = evidence;
-  const isDescribed = subject.self.some(({ description }) => description);
-  if (isDescribed || !behaviour.isFullyRead || publisherOf(evidence) !== null) return null;
-  return questioned(evidence, "it has no description, so nothing says what it promises");
-};
-var noReview = (evidence) => {
-  if (evidence.behaviour.unreviewedFiles === 0 || publisherOf(evidence) !== null) return null;
-  return questioned(evidence, "Claude could not be reached to review what it does");
-};
-
-// src/core/verdict/details.ts
-var MAX_NOTES = 4;
-var line = (label, values3) => values3.length > 0 ? [`${label}: ${listSome(values3)}.`] : [];
-var describeProof = ({ website, foundOn, url }) => {
-  if (foundOn === "GitHub") return `GitHub verified that this account owns ${website}.`;
-  return url === void 0 ? `The ${foundOn} verified that this account belongs to the owner of ${website}.` : `${url} links to this account as its own.`;
-};
-var describeOwner = ({ account, standing }) => {
-  const kind = account.isPersonal ? "a personal account" : "an organisation";
-  const year = standing.since.slice(0, 4);
-  const followers = count(standing.followers, "follower");
-  const stars = count(standing.stars, "star");
-  return `${account.login} is ${kind} on GitHub since ${year}, with ${followers}. This repository has ${stars}.`;
-};
-var describePlace = ({ repo, comparison }) => {
-  const isKnownVersion = isSame(comparison) && "commit" in comparison;
-  return isKnownVersion ? `Source: github.com/${repo}, version ${comparison.commit.slice(0, 8)}.` : `Source: github.com/${repo}.`;
-};
-var describeCopy = (taken, original) => taken === null || taken === original ? [] : [`github.com/${taken} has an exact copy of it.`];
-var describeSource = (evidence) => {
-  const { source } = evidence.provenance;
-  const { origin } = evidence.subject;
-  if (source === null) return [`Source: ${origin.label}.`];
-  const proof = publisherOf(evidence)?.proof ?? null;
-  return [
-    describePlace(source),
-    ...describeCopy(origin.repo, source.repo),
-    ...proof === null ? [] : [describeProof(proof)],
-    ...source.owner === null ? [] : [describeOwner(source.owner)]
-  ];
-};
-var describeSummaries = (reviews) => reviews.length > 0 ? [`What it does: ${reviews.map((review) => review.summary).join(" ")}`] : [];
-var strangeFirst = (hosts, wellKnown) => [
-  ...hosts.filter((host) => !wellKnown.has(host)),
-  ...hosts.filter((host) => wellKnown.has(host))
-];
-var describeFacts = (facts, wellKnownHosts) => [
-  ...line("Runs by itself when the skill loads", facts.runsOnLoad),
-  ...line("Contains scripts", facts.scripts),
-  ...line("Contains compiled programs", facts.programs),
-  ...line("Internet addresses in its code", strangeFirst(facts.hosts, wellKnownHosts)),
-  ...line("Internet addresses in its text", strangeFirst(facts.links, wellKnownHosts)),
-  ...line("Refers to", facts.secrets),
-  ...line("Has encoded or invisible text", facts.hidden)
-];
-var listDangers = (dangers) => [...Map.groupBy(dangers, ({ kind }) => kind)].map(([kind, found]) => {
-  const files = new Set(found.map(({ file: file2 }) => file2));
-  return `it ${kind} (${listSome([...files])})`;
-});
-var describeDangers = ({ excused, unexcused }) => [
-  ...line("Can do harm", listDangers([...unexcused, ...excused.stated])),
-  ...line("Only talks about", listDangers(excused.mentioned))
-];
-var describeUnread = (unread) => [...Map.groupBy(unread, (file2) => file2.reason)].flatMap(
-  ([reason, files]) => line(
-    `Not reviewed (${reason})`,
-    files.map((file2) => file2.path)
-  )
-);
-var describeNotes = (reviews) => {
-  const notes = reviews.flatMap(({ concerns }) => concerns).filter(({ serious }) => !serious);
-  const hidden = notes.length - MAX_NOTES;
-  return [
-    ...notes.slice(0, MAX_NOTES).map((note) => `Worth knowing: ${describeConcern(note)}`),
-    ...hidden > 0 ? [`${hidden} smaller remarks were left out.`] : []
-  ];
-};
-var describeUnreviewed = (files) => {
-  if (files === 0) return [];
-  const them = files === 1 ? "it" : "them";
-  return [
-    `Claude could not be reached to review ${count(files, "file")}, so only the facts above are known about ${them}.`
-  ];
-};
-var describeEvidence = (evidence, wellKnownHosts) => {
-  const { behaviour } = evidence;
-  return [
-    ...describeSource(evidence),
-    ...describeSummaries(behaviour.reviews),
-    ...describeFacts(behaviour.facts, wellKnownHosts),
-    ...describeDangers(behaviour),
-    ...describeUnread(behaviour.unread),
-    ...describeNotes(behaviour.reviews),
-    ...describeUnreviewed(behaviour.unreviewedFiles)
-  ];
-};
-
 // src/core/verdict/name-problems.ts
 var isOwnName = (evidence, company) => {
   const { account } = evidence.provenance.source?.owner ?? {};
@@ -44780,7 +44650,16 @@ var readMeaning = (evidence, { company, claim, finding }) => {
   return isFalse ? "false claim" : "not confirmed";
 };
 var findNamed = (evidence, wanted) => evidence.named.find((named) => readMeaning(evidence, named) === wanted);
-var describeSource2 = (evidence) => {
+var isAboutPublisher = (evidence) => {
+  const publisher = publisherOf(evidence);
+  if (publisher === null) return false;
+  const company = readCompanyName(publisher.name);
+  const isNamed = evidence.subject.self.some(
+    ({ name, description, author }) => [name, description, author].some((text2) => text2 !== null && isWordIn(company, text2))
+  );
+  return isNamed || findNamed(evidence, "its own name") !== void 0;
+};
+var describeSource = (evidence) => {
   const publisher = publisherOf(evidence);
   if (publisher !== null) return `It is published by ${publisher.name}.`;
   const { source } = evidence.provenance;
@@ -44793,7 +44672,7 @@ var findMark = (evidence) => {
   const stranger = findNamed(evidence, "false claim") ?? (unconfirmed === void 0 ? findNamed(evidence, "about someone else") : void 0);
   if (stranger !== void 0) {
     const { company: company2 } = stranger;
-    const text3 = `Not published by ${company2}. ${describeSource2(evidence)}`;
+    const text3 = `Not published by ${company2}. ${describeSource(evidence)}`;
     return { says: "not published by", company: company2, text: text3 };
   }
   if (unconfirmed === void 0) return null;
@@ -44811,7 +44690,7 @@ var imitation = (evidence) => {
   const login = loginOf(evidence);
   if (login === null || publisherOf(evidence) !== null) return null;
   const imitated = evidence.named.find(
-    ({ company, finding }) => finding.wellKnown?.length !== 0 && imitates(login, company)
+    ({ company, finding }) => finding.isComplete && finding.wellKnown?.length !== 0 && imitates(login, company)
   );
   if (imitated === void 0) return null;
   const { name } = evidence.subject;
@@ -44843,6 +44722,152 @@ var otherAuthor = (evidence) => {
   const publishers = [loginOf(evidence), account?.name ?? null].filter((name) => name !== null);
   const author = findOtherAuthor(evidence.subject.self, publishers, evidence.named);
   return author === null ? null : questioned(evidence, `it names ${author} as its author`);
+};
+
+// src/core/verdict/content-problems.ts
+var MAX_LINE3 = 120;
+var MAX_LINES = 5;
+var describeConcern = ({ what, file: file2 }) => `${what.replace(/\.$/, "")} (${file2}).`;
+var kindsOf = (dangers) => [
+  ...new Set(dangers.map(({ kind }) => kind))
+];
+var describeDanger = ({ kind, file: file2, line: line2 }) => line2 === "" ? `It ${kind} (${file2}).` : `It ${kind}, in ${file2}: ${toSentence(line2, MAX_LINE3)}`;
+var describeDangers = (dangers) => {
+  const hidden = dangers.length - MAX_LINES;
+  return [
+    ...dangers.slice(0, MAX_LINES).map(describeDanger),
+    ...hidden > 0 ? [`${hidden} more lines like these were left out.`] : []
+  ];
+};
+var seriousConcern = (evidence) => {
+  const serious = evidence.behaviour.reviews.flatMap(({ concerns }) => concerns).filter((concern) => concern.serious);
+  if (serious.length === 0) return null;
+  const finding = "it does things its description does not mention";
+  const details = serious.map(describeConcern);
+  return isAboutPublisher(evidence) ? questioned(evidence, finding, details) : blocked(`${introduce(evidence)}, and ${finding}.`, details);
+};
+var unreadFiles = (evidence) => {
+  const { isReadable, isFullyRead } = evidence.behaviour;
+  if (isFullyRead) return null;
+  return questioned(evidence, isReadable ? "not all of it could be read" : "it could not be read");
+};
+var missingPrograms = (evidence) => {
+  const { missing: missing2 } = evidence.behaviour;
+  if (missing2.length === 0) return null;
+  return questioned(evidence, "it runs programs that it does not contain", [
+    `Nobody can say what these do: ${listSome(missing2)}.`
+  ]);
+};
+var unreadableCode = (evidence) => {
+  const dangers = evidence.behaviour.unexcused.filter(isUnreadable);
+  if (dangers.length === 0) return null;
+  const finding = `it ${joinWords2(kindsOf(dangers))}, so nobody can say what it does`;
+  return questioned(evidence, finding, describeDangers(dangers));
+};
+var unexcusedDangers = (evidence) => {
+  const { behaviour } = evidence;
+  const dangers = behaviour.unexcused.filter((danger) => !isUnreadable(danger));
+  const isLeftToReview = publisherOf(evidence) !== null && isReviewed(behaviour);
+  if (dangers.length === 0 || isLeftToReview) return null;
+  const finding = `its description does not say that it ${joinWords2(kindsOf(dangers))}`;
+  return questioned(evidence, finding, describeDangers(dangers));
+};
+var noDescription = (evidence) => {
+  const { subject, behaviour } = evidence;
+  const isDescribed = subject.self.some(({ description }) => description);
+  if (isDescribed || !behaviour.isFullyRead || publisherOf(evidence) !== null) return null;
+  return questioned(evidence, "it has no description, so nothing says what it promises");
+};
+var noReview = (evidence) => {
+  if (evidence.behaviour.unreviewedFiles === 0 || publisherOf(evidence) !== null) return null;
+  return questioned(evidence, "Claude could not be reached to review what it does");
+};
+
+// src/core/verdict/details.ts
+var MAX_NOTES = 4;
+var line = (label, values3) => values3.length > 0 ? [`${label}: ${listSome(values3)}.`] : [];
+var describeProof = ({ website, foundOn, url }) => {
+  if (foundOn === "GitHub") return `GitHub verified that this account owns ${website}.`;
+  return url === void 0 ? `The ${foundOn} verified that this account belongs to the owner of ${website}.` : `${url} links to this account as its own.`;
+};
+var describeOwner = ({ account, standing }) => {
+  const kind = account.isPersonal ? "a personal account" : "an organisation";
+  const year = standing.since.slice(0, 4);
+  const followers = count(standing.followers, "follower");
+  const stars = count(standing.stars, "star");
+  return `${account.login} is ${kind} on GitHub since ${year}, with ${followers}. This repository has ${stars}.`;
+};
+var describePlace = ({ repo, comparison }) => {
+  const isKnownVersion = isSame(comparison) && "commit" in comparison;
+  return isKnownVersion ? `Source: github.com/${repo}, version ${comparison.commit.slice(0, 8)}.` : `Source: github.com/${repo}.`;
+};
+var describeCopy = (taken, original) => taken === null || taken === original ? [] : [`github.com/${taken} has an exact copy of it.`];
+var describeSource2 = (evidence) => {
+  const { source } = evidence.provenance;
+  const { origin } = evidence.subject;
+  if (source === null) return [`Source: ${origin.label}.`];
+  const proof = publisherOf(evidence)?.proof ?? null;
+  return [
+    describePlace(source),
+    ...describeCopy(origin.repo, source.repo),
+    ...proof === null ? [] : [describeProof(proof)],
+    ...source.owner === null ? [] : [describeOwner(source.owner)]
+  ];
+};
+var describeSummaries = (reviews) => reviews.length > 0 ? [`What it does: ${reviews.map((review) => review.summary).join(" ")}`] : [];
+var strangeFirst = (hosts, wellKnown) => [
+  ...hosts.filter((host) => !wellKnown.has(host)),
+  ...hosts.filter((host) => wellKnown.has(host))
+];
+var describeFacts = (facts, wellKnownHosts) => [
+  ...line("Runs by itself when the skill loads", facts.runsOnLoad),
+  ...line("Contains scripts", facts.scripts),
+  ...line("Contains compiled programs", facts.programs),
+  ...line("Internet addresses in its code", strangeFirst(facts.hosts, wellKnownHosts)),
+  ...line("Internet addresses in its text", strangeFirst(facts.links, wellKnownHosts)),
+  ...line("Refers to", facts.secrets),
+  ...line("Has encoded or invisible text", facts.hidden)
+];
+var listDangers = (dangers) => [...Map.groupBy(dangers, ({ kind }) => kind)].map(([kind, found]) => {
+  const files = new Set(found.map(({ file: file2 }) => file2));
+  return `it ${kind} (${listSome([...files])})`;
+});
+var describeDangers2 = ({ excused, unexcused }) => [
+  ...line("Can do harm", listDangers([...unexcused, ...excused.stated])),
+  ...line("Only talks about", listDangers(excused.mentioned))
+];
+var describeUnread = (unread) => [...Map.groupBy(unread, (file2) => file2.reason)].flatMap(
+  ([reason, files]) => line(
+    `Not reviewed (${reason})`,
+    files.map((file2) => file2.path)
+  )
+);
+var describeNotes = (reviews) => {
+  const notes = reviews.flatMap(({ concerns }) => concerns).filter(({ serious }) => !serious);
+  const hidden = notes.length - MAX_NOTES;
+  return [
+    ...notes.slice(0, MAX_NOTES).map((note) => `Worth knowing: ${describeConcern(note)}`),
+    ...hidden > 0 ? [`${hidden} smaller remarks were left out.`] : []
+  ];
+};
+var describeUnreviewed = (files) => {
+  if (files === 0) return [];
+  const them = files === 1 ? "it" : "them";
+  return [
+    `Claude could not be reached to review ${count(files, "file")}, so only the facts above are known about ${them}.`
+  ];
+};
+var describeEvidence = (evidence, wellKnownHosts) => {
+  const { behaviour } = evidence;
+  return [
+    ...describeSource2(evidence),
+    ...describeSummaries(behaviour.reviews),
+    ...describeFacts(behaviour.facts, wellKnownHosts),
+    ...describeDangers2(behaviour),
+    ...describeUnread(behaviour.unread),
+    ...describeNotes(behaviour.reviews),
+    ...describeUnreviewed(behaviour.unreviewedFiles)
+  ];
 };
 
 // src/core/verdict/source-problems.ts
@@ -44911,6 +44936,7 @@ var CHECKS = [
   downloadedPackages,
   unconfirmedCompany,
   nameOfCompany,
+  unreadableCode,
   missingPrograms,
   unexcusedDangers,
   noDescription,

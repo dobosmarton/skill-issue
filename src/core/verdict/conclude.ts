@@ -8,6 +8,7 @@ import {
   noReview,
   seriousConcern,
   unexcusedDangers,
+  unreadableCode,
   unreadFiles,
 } from "./content-problems.ts";
 import { describeEvidence } from "./details.ts";
@@ -43,6 +44,7 @@ const CHECKS: readonly Check[] = [
   downloadedPackages,
   unconfirmedCompany,
   nameOfCompany,
+  unreadableCode,
   missingPrograms,
   unexcusedDangers,
   noDescription,
