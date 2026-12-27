@@ -15,7 +15,7 @@ For the check that finds out who a publisher is without a list of companies. It 
 
 ## How far to trust it
 
-- **`belongs`** was written down before anything was looked up. It comes from the "Official" page of skills.sh, from the list in `data/publishers.json`, or, for the companies added later, from general knowledge.
+- **`belongs`** was written down before anything was looked up. It comes from the "Official" page of skills.sh, from the hand-made list of companies that this check replaced, or, for the companies added later, from general knowledge.
 - **`expected`** in `cases.json` is what a prototype of the rule found out from the recorded answers. A better rule may prove more of the company's own accounts; then change `unconfirmed` to `proven`. An account that isn't the company's must never become `proven`.
 - **`belongs: true` with `unconfirmed`** is not a mistake. For some companies there is no public proof, and the check has to say so.
 

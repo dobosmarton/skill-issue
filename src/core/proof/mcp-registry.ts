@@ -1,8 +1,7 @@
 import { Context, Effect, Layer, Schedule, Schema } from "effect";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import type { Persistence } from "effect/persistence";
-import { ownerOf } from "../registry.ts";
-import { toSlug } from "../source.ts";
+import { ownerOf, toSlug } from "../source.ts";
 import { remembered } from "./remembered.ts";
 import { unansweredBy } from "./unanswered.ts";
 import type { Unanswered } from "./unanswered.ts";

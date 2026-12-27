@@ -1,49 +1,45 @@
-import { Effect, Result } from "effect";
+import { Effect } from "effect";
 import type { Subject } from "./assessment.ts";
-import { publisherOfRepo } from "./registry.ts";
-import type { Publisher, RegistryData } from "./registry.ts";
 import { Repositories } from "./repositories.ts";
 import type { Match } from "./repository.ts";
 
-/** A place where the original of a skill might be. */
-export type Candidate = Readonly<{ slug: string; folder: string }>;
+/** A skill's files next to the ones in a repository. */
+export type Comparison =
+  | Readonly<{ state: "same"; commit: string }>
+  /** Npm packages that were downloaded after a plugin, because its package.json asks for them. */
+  | Readonly<{ state: "same with packages"; commit: string; packageFiles: number }>
+  | Readonly<{ state: "different"; different: readonly string[]; identical: number }>
+  /** The repository never had the folder that the skill is said to be from. */
+  | Readonly<{ state: "not there" }>
+  | Readonly<{ state: "unreachable" }>;
 
-export type Comparison = Readonly<{ slug: string; publisher: Publisher | null; match: Match }>;
-export type OfficialComparison = Comparison & Readonly<{ publisher: Publisher }>;
+const isInPackages = (path: string): boolean => path.startsWith("node_modules/");
 
-export type Comparisons = Readonly<{
-  found: readonly Comparison[];
-  /** Repositories that could not be read. The check is then incomplete. */
-  unreachable: readonly string[];
-}>;
+const describe = ({ files }: Subject, { commit, different, identical }: Match): Comparison => {
+  if (different.length === 0) return { state: "same", commit };
+  return files.has("package.json") && different.every(isInPackages)
+    ? { state: "same with packages", commit, packageFiles: different.length }
+    : { state: "different", different, identical };
+};
 
-const COMPARE_CONCURRENCY = 3;
+/** Whether all of the skill's own files were published there. */
+export const isSame = ({ state }: Comparison): boolean =>
+  state === "same" || state === "same with packages";
 
-export const isOfficial = (comparison: Comparison): comparison is OfficialComparison =>
-  comparison.publisher !== null;
-
-/** Compares a skill with what was really published at each candidate. */
-export const compareWith = Effect.fnUntraced(function* (
-  { files, origin }: Subject,
-  registry: RegistryData,
-  candidates: readonly Candidate[]
-): Effect.fn.Return<Comparisons, never, Repositories> {
-  const repositories = yield* Repositories;
-  const results = yield* Effect.forEach(
-    candidates,
-    ({ slug, folder }) =>
-      repositories.open(slug).pipe(
-        Effect.flatMap((repository) =>
-          repository.match(files, folder, slug === origin.repo ? origin.commit : null)
-        ),
-        Effect.map((match) => ({ slug, publisher: publisherOfRepo(registry, slug), match })),
-        Effect.result
-      ),
-    { concurrency: COMPARE_CONCURRENCY }
+/** Compares a skill with every version of a folder that a repository has published. */
+export const compareWith = (
+  subject: Subject,
+  repo: string,
+  folder: string
+): Effect.Effect<Comparison, never, Repositories> => {
+  const { files, origin } = subject;
+  const recordedCommit = repo === origin.repo ? origin.commit : null;
+  return Repositories.pipe(
+    Effect.flatMap((repositories) => repositories.open(repo)),
+    Effect.flatMap((repository) => repository.match(files, folder, recordedCommit)),
+    Effect.map((match): Comparison =>
+      match === null ? { state: "not there" } : describe(subject, match)
+    ),
+    Effect.orElseSucceed((): Comparison => ({ state: "unreachable" }))
   );
-  const finished = results.filter(Result.isSuccess).map((result) => result.success);
-  return {
-    found: finished.flatMap(({ match, ...rest }) => (match === null ? [] : [{ ...rest, match }])),
-    unreachable: results.filter(Result.isFailure).map((result) => result.failure.slug),
-  };
-});
+};

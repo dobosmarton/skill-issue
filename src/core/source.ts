@@ -16,6 +16,9 @@ const SLUG = /^[A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9._-]+$/;
 /** Whether this can be the name of a repository. Anything else must not end up in an address. */
 export const isSlug = (text: string): boolean => SLUG.test(text);
 
+/** The account in the name of a repository, in lower case. */
+export const ownerOf = (slug: string): string => slug.split("/")[0]?.toLowerCase() ?? "";
+
 /** The website in an address with or without "https://". */
 export const hostOf = (address: string): string | null => {
   const url = URL.parse(address.includes("://") ? address : `https://${address}`);

@@ -1,0 +1,1 @@
+`majestic.txt.gz` holds the first 200,000 websites of [The Majestic Million](https://majestic.com/reports/majestic-million) by Majestic, in their order. It is used under the [Creative Commons Attribution 3.0 Unported License](https://creativecommons.org/licenses/by/3.0/). Only the names of the websites were kept.

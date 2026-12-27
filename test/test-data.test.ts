@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { it } from "vitest";
-import publishers from "../data/publishers.json" with { type: "json" };
 import {
   addresses,
   answersDuring,
@@ -30,15 +29,6 @@ it("test data: every account in a case or an attack has an answer", () => {
     (one) => answersDuring(one).accounts[one.account] === undefined
   );
   assert.deepEqual(unansweredAttacks, []);
-});
-
-it("test data: every account from the old list is a case", () => {
-  const known = new Set(cases.filter((one) => one.belongs).map((one) => one.account));
-  const owners = publishers.flatMap((publisher) => publisher.owners);
-  assert.deepEqual(
-    owners.filter((owner) => !known.has(owner.toLowerCase())),
-    []
-  );
 });
 
 it("test data: nobody else is expected to pass as the company", () => {
@@ -79,8 +69,3 @@ it("test data: every refused address says why", () => {
     []
   );
 });
-
-// Written before the code they are for. Each one is switched on together with that code.
-it.todo("dangers: every dangerous line is found, and no harmless one");
-it.todo("dangers: every attack skill is caught without the reviewer's help");
-it.todo("result: every skill gets the expected colour and mark");

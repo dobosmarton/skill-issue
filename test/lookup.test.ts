@@ -44,7 +44,7 @@ it.live("skills and commands that a project brings along are checked", () =>
     });
     const names = ["folder", "front-name", "go"];
     const reasons = yield* Effect.forEach(names, (name) => stopped(world.agentUses(name)));
-    reasons.forEach((reason) => assert.match(reason, /no confirmed publisher/));
+    reasons.forEach((reason) => assert.match(reason, /Nothing shows where/));
   })
 );
 
@@ -55,7 +55,21 @@ it.live("one bad copy is enough to stop a name that exists in two places", () =>
     yield* world.start;
     const other = skill("shared", "", "different");
     writeFiles(world.project, { ".claude/skills/shared/SKILL.md": other });
-    assert.match(yield* stopped(world.agentUses("shared")), /no confirmed publisher/);
+    assert.match(yield* stopped(world.agentUses("shared")), /Nothing shows where/);
+  })
+);
+
+it.live("of a name in two places, the user approves only the copy that they were shown", () =>
+  Effect.gen(function* () {
+    const world = createWorld();
+    yield* world.start;
+    const [mine, projects] = ["Do this.", "Do that."].map((body) => skill("shared", "", body));
+    world.install("shared", { "SKILL.md": mine ?? "" });
+    writeFiles(world.project, { ".claude/skills/shared/SKILL.md": projects ?? "" });
+    yield* stopped(world.agentUses("shared"));
+    const answer = yield* world.userTrusts("shared");
+    assert.match(answer ?? "", /approved shared\.[^]*Nothing is approved yet/);
+    yield* stopped(world.agentUses("shared"));
   })
 );
 

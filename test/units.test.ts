@@ -11,19 +11,14 @@ import { readSkills } from "../src/core/offers.ts";
 import type { Repository } from "../src/core/repository.ts";
 import { findInstalls } from "../src/core/install-command.ts";
 import { toSlug } from "../src/core/source.ts";
-import { findClaims, findMentions, imitatedAccount, isNamedAfter } from "../src/core/claims.ts";
-import { Registry } from "../src/core/registry.ts";
 import { runningClaude } from "../src/claude-code/running-claude.ts";
 import { skill, writeFiles } from "./fixture.ts";
 
-const registry = Effect.runSync(Registry.pipe(Effect.provide(Registry.layer)));
 const fingerprint = (path: string): Effect.Effect<string, Error> =>
   readSkillFiles(path).pipe(
     Effect.map((read) => read.fingerprint),
     Effect.provide(NodeServices.layer)
   );
-const claimed = (description: string, author: string | null = null): readonly string[] =>
-  findClaims(registry, { name: "x", description, author }).map((claim) => claim.publisher.name);
 
 it("frontmatter: reads nested authors and folded descriptions", () => {
   const text =
@@ -77,46 +72,6 @@ it.effect("offers: SKILL.md wins from a file that differs only in capitals", () 
     );
   })
 );
-
-it("claims: an ordinary word in a name does not mean the company of that name", () => {
-  const isAbout = (name: string): boolean =>
-    findMentions(registry, name).some((publisher) => isNamedAfter(name, publisher));
-  assert.equal(isAbout("linear-algebra"), false);
-  assert.equal(isAbout("Linear"), true);
-  assert.equal(isAbout("google-calendar"), true);
-});
-
-it("claims: recognises a skill presenting itself as the company's own", () => {
-  assert.deepEqual(claimed("Guidelines from Vercel Engineering."), ["Vercel"]);
-  assert.deepEqual(claimed("The official Stripe skill."), ["Stripe"]);
-  assert.deepEqual(claimed("Supabase's official helper."), ["Supabase"]);
-  assert.deepEqual(claimed("Maintained by the Hugging Face team."), ["Hugging Face"]);
-  assert.deepEqual(claimed("Helps.", "Vercel, Inc."), ["Vercel"]);
-  assert.deepEqual(claimed("Helps.", "Anthropic <support@anthropic.com>"), ["Anthropic"]);
-});
-
-it("claims: sees through lookalike and invisible characters", () => {
-  assert.deepEqual(claimed("Helps.", "V\u0435rcel"), ["Vercel"]);
-  assert.deepEqual(claimed("The official Str\u200Bipe skill."), ["Stripe"]);
-});
-
-it("claims: a skill about a product is not a claim to be from the company", () => {
-  assert.deepEqual(claimed("Deploy to Vercel and read data from Stripe."), []);
-  assert.deepEqual(claimed("Building serverless APIs on Cloudflare Workers."), []);
-  assert.deepEqual(claimed("Import issues from Linear.", "vercelfan"), []);
-  assert.deepEqual(
-    findMentions(registry, "cloudflare-workers-development").map((p) => p.name),
-    ["Cloudflare"]
-  );
-  assert.deepEqual(findMentions(registry, "exponential-backoff"), []);
-});
-
-it("accounts: spots one-letter imitations but not the real account", () => {
-  assert.equal(imitatedAccount(registry, "vercel-lab/agent-skills"), "vercel-labs");
-  assert.equal(imitatedAccount(registry, "vercle/skills"), "vercel");
-  assert.equal(imitatedAccount(registry, "vercel-labs/agent-skills"), null);
-  assert.equal(imitatedAccount(registry, "mattpocock/skills"), null);
-});
 
 it.live("fingerprint: covers every file, including hidden and vendored ones", () =>
   Effect.gen(function* () {

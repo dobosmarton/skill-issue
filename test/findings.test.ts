@@ -37,6 +37,20 @@ it("findings: a sentence after the source says more about the source", () => {
   });
 });
 
+it("findings: what can do harm is kept apart from what is only talked about", () => {
+  const details = [
+    "Can do harm: it deletes files (a.sh).",
+    "Only talks about: it hides text (b.md).",
+  ];
+  assert.deepEqual(sortDetails(details), {
+    ...NOTHING,
+    others: [
+      { name: "Can do harm", facts: ["it deletes files (a.sh)."] },
+      { name: "Only talks about", facts: ["it hides text (b.md)."] },
+    ],
+  });
+});
+
 it("findings: a sentence is never added to a list of files", () => {
   const unreachable = "Claude could not be reached to review 1 file.";
   assert.deepEqual(sortDetails(["Contains scripts: a.sh.", unreachable]).others, [

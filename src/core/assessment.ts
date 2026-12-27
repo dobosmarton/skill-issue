@@ -14,8 +14,8 @@ export type Origin = Readonly<{
 /** A skill whose publisher is to be found out. */
 export type Subject = Readonly<{
   name: string;
-  /** Names to look up among official skills. */
-  aliases: readonly string[];
+  /** The names under which it can be listed in a directory of skills. None for a plugin. */
+  skillNames: readonly string[];
   self: readonly SelfDescription[];
   files: FileMap;
   origin: Origin;
@@ -24,14 +24,26 @@ export type Subject = Readonly<{
 export const Verdict = Schema.Literals(["verified", "unknown", "blocked"]);
 export type Verdict = typeof Verdict.Type;
 
+/**
+ * Says that a company named by the skill did not publish it, or may not have. Shown with every
+ * verdict, also when nothing else is wrong.
+ */
+const Mark = Schema.Struct({
+  says: Schema.Literals(["not published by", "could not confirm"]),
+  company: Schema.String,
+  text: Schema.String,
+});
+export type Mark = typeof Mark.Type;
+
 export const Assessment = Schema.Struct({
   verdict: Verdict,
   headline: Schema.String,
   details: Schema.Array(Schema.String),
   /** The company that published all of the skill's own files. Absent when that is not proven. */
   publisher: Schema.optionalKey(Schema.String),
-  /** The company in the skill's name, when someone else is known to have published it. */
-  notPublishedBy: Schema.optionalKey(Schema.String),
+  mark: Schema.optionalKey(Mark),
+  /** Something dangerous that is no surprise, because the description says it. */
+  admission: Schema.optionalKey(Schema.String),
   /** Whether Claude reviewed what it does. Absent when that was not asked. */
   isReviewed: Schema.optionalKey(Schema.Boolean),
   /** False when some of its files could not be read, so nobody knows all that it does. */

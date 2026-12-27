@@ -54,12 +54,12 @@ const worldOf = (
       },
     })
   );
-  return AccountProof.layerNoDeps.pipe(Layer.provide(sources));
+  return AccountProof.layer.pipe(Layer.provide(sources));
 };
 
 const accountIn = ({ accounts }: Answers, login: string): Account => {
   const recorded = accounts[login] ?? assert.fail(`no answer for ${login}`);
-  const unknown = { login, name: null, homepage: null, website: null, isWebsiteProven: false };
+  const unknown = { login, name: null, homepage: null, isWebsiteProven: false };
   if (recorded.kind === "person") return { ...unknown, isPersonal: true };
   const { name, website, isWebsiteProven } = recorded;
   return { ...unknown, isPersonal: false, name, homepage: website, isWebsiteProven };

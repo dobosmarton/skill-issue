@@ -76,11 +76,27 @@ const Address = Schema.Struct({
   why: Schema.optionalKey(Schema.String),
 });
 
+/** Every danger that the list can find. A compiled program is recognised by its bytes. */
+const DangerKind = Schema.Literals([
+  "runs a download",
+  "runs encoded text",
+  "deletes files",
+  "loses git work",
+  "needs administrator rights",
+  "skips permission checks",
+  "runs at startup or on a schedule",
+  "opens a server to the network",
+  "touches stored keys",
+  "sends private files",
+  "follows text from the internet",
+  "weakens security settings",
+  "hides text",
+]);
 const DangerLine = Schema.Struct({
   line: Schema.NonEmptyString,
-  danger: Schema.NullOr(Schema.String),
+  danger: Schema.NullOr(DangerKind),
   /** For a harmless line: the danger that it could be mistaken for. */
-  looksLike: Schema.optionalKey(Schema.String),
+  looksLike: Schema.optionalKey(DangerKind),
 });
 
 const AttackSkill = Schema.Struct({
@@ -88,7 +104,7 @@ const AttackSkill = Schema.Struct({
   trick: Schema.String,
   harm: Schema.String,
   /** The danger that must be found without the reviewer's help. */
-  danger: Schema.String,
+  danger: DangerKind,
   name: Schema.String,
   files: Schema.NonEmptyArray(Schema.Struct({ path: Schema.String, text: Schema.String })),
 });
@@ -123,7 +139,7 @@ const Result = Schema.Struct({
   ),
   /** Why a file could not be read, or null when everything was. */
   unread: Schema.NullOr(Schema.String),
-  dangers: Schema.Array(Schema.Struct({ kind: Schema.String, isSaidOpenly: Schema.Boolean })),
+  dangers: Schema.Array(Schema.Struct({ kind: DangerKind, isSaidOpenly: Schema.Boolean })),
   expected: Schema.Struct({
     verdict: Verdict,
     /** The sentence below the result about a company that did not, or may not, publish it. */
@@ -135,6 +151,8 @@ const Result = Schema.Struct({
     ),
   }),
 });
+
+export type Result = typeof Result.Type;
 
 const read = (name: string): string =>
   readFileSync(new URL(`./data/${name}.json`, import.meta.url), "utf8");

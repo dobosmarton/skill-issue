@@ -1,9 +1,4 @@
-import { join } from "node:path";
 import { Context, Effect, Layer, Option, Stream } from "effect";
-import type { FileSystem, Path } from "effect";
-import { FetchHttpClient } from "effect/http";
-import { KeyValueStore, Persistence } from "effect/persistence";
-import type { PlatformError } from "effect/PlatformError";
 import type { Account } from "../accounts.ts";
 import { readCompanyName } from "./company-name.ts";
 import { HostNames } from "./host-names.ts";
@@ -23,16 +18,20 @@ export type Finding = Readonly<{
   proof: Tie | null;
   /**
    * The best-known website with the company's name, from each list. One means that the lists
-   * agree on it, none that no well-known website has that name.
+   * agree on it, none that no well-known website has that name. Null when nobody could tell.
    */
-  wellKnown: readonly string[];
+  wellKnown: readonly string[] | null;
 }>;
+
+/** Whether an account clearly is not the company's, and nobody can doubt which company is meant. */
+export const isDisproved = ({ relation, wellKnown }: Finding): boolean =>
+  relation === "unrelated" && wellKnown?.length === 1;
 
 /** What was found until now. When an answer is missing, nothing follows from what was not found. */
 type Found = Readonly<{ ties: readonly Tie[]; isComplete: boolean }>;
 type Services = HostNames | McpRegistry | WebPages | WebsiteLists;
 
-const NOBODY_KNOWS: Finding = { relation: "unconfirmed", proof: null, wellKnown: [] };
+const NOBODY_KNOWS: Finding = { relation: "unconfirmed", proof: null, wellKnown: null };
 
 const addAnswer = ({ ties, isComplete }: Found, answer: Option.Option<readonly Tie[]>): Found => ({
   ties: [...ties, ...Option.getOrElse(answer, () => [])],
@@ -52,12 +51,17 @@ const askSources = (question: Question, known: Survey): Effect.Effect<Found, nev
 };
 
 const relate = Effect.fnUntraced(
-  function* (name: string, account: Account): Effect.fn.Return<Finding, Unanswered, Services> {
-    const question: Question = { company: readCompanyName(name), account };
-    const rankings = yield* rank(question);
+  function* (
+    name: string,
+    account: Account | null
+  ): Effect.fn.Return<Finding, Unanswered, Services> {
+    const company = readCompanyName(name);
+    const rankings = yield* rank(company, account?.homepage ?? null);
     const wellKnown = unique(rankings.flatMap(({ rivals }) => rivals.slice(0, 1)));
+    if (account === null) return { relation: "unconfirmed", proof: null, wellKnown };
     // A person's account is never a company's, whatever its pages say.
     if (account.isPersonal) return { relation: "unrelated", proof: null, wellKnown };
+    const question: Question = { company, account };
     const known = yield* survey(question, rankings);
     const { ties, isComplete } = yield* askSources(question, known);
     const proof = findProof(question, known.competition, ties);
@@ -67,30 +71,6 @@ const relate = Effect.fnUntraced(
   },
   Effect.orElseSucceed(() => NOBODY_KNOWS)
 );
-
-type Options = Readonly<{
-  /** Where answers and lists are kept. It can be deleted at any time. */
-  dir: string;
-  /** The list of well-known websites that comes with the tool. */
-  majesticFile: string;
-}>;
-type Files = FileSystem.FileSystem | Path.Path;
-
-const outsideWorld = ({
-  dir,
-  majesticFile,
-}: Options): Layer.Layer<Services, PlatformError, Files> => {
-  const answers = KeyValueStore.layerFileSystem(join(dir, "answers"));
-  return Layer.mergeAll(
-    HostNames.layer,
-    McpRegistry.layer,
-    WebPages.layer,
-    WebsiteLists.layer({ dir: join(dir, "lists"), majesticFile })
-  ).pipe(
-    Layer.provide(FetchHttpClient.layer),
-    Layer.provide(Persistence.layerKvs.pipe(Layer.provide(answers)))
-  );
-};
 
 const make = Effect.gen(function* () {
   const services = yield* Effect.context<Services>();
@@ -102,13 +82,13 @@ const make = Effect.gen(function* () {
 /** Finds out, without any list of companies, whether a GitHub account belongs to a company. */
 export class AccountProof extends Context.Service<
   AccountProof,
-  { readonly relate: (company: string, account: Account) => Effect.Effect<Finding> }
+  {
+    /** Without an account, only the well-known websites with the company's name are looked up. */
+    readonly relate: (company: string, account: Account | null) => Effect.Effect<Finding>;
+  }
 >()("skill-issue/core/proof/AccountProof") {
-  static readonly layerNoDeps: Layer.Layer<AccountProof, never, Services> = Layer.effect(
+  static readonly layer: Layer.Layer<AccountProof, never, Services> = Layer.effect(
     AccountProof,
     make
   );
-
-  static readonly layer = (options: Options): Layer.Layer<AccountProof, PlatformError, Files> =>
-    AccountProof.layerNoDeps.pipe(Layer.provide(outsideWorld(options)));
 }

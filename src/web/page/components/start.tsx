@@ -17,15 +17,15 @@ export const Introduction = (): ReactElement => (
 const MEANINGS: readonly Readonly<{ verdict: Verdict; title: string; meaning: string }>[] = [
   {
     verdict: "verified",
-    title: "Published by a company",
+    title: "Does what it says",
     meaning:
-      "Every file is identical to what the company published, and a review found nothing serious.",
+      "It comes from who it says, and we found nothing dangerous that its description leaves out.",
   },
   {
     verdict: "unknown",
-    title: "You decide",
+    title: "Take a closer look",
     meaning:
-      "No company we know published it, or a company’s own skill does more than it says. You see what it does.",
+      "Something could not be confirmed, or it does something risky that its description leaves out. You decide.",
   },
   {
     verdict: "blocked",

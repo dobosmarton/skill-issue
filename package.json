@@ -24,8 +24,6 @@
     "website:build": "node scripts/build-website.ts",
     "website:start": "node dist/website/main.mjs",
     "test": "vitest run",
-    "verify-publishers": "node scripts/verify-publishers.ts",
-    "build-index": "node scripts/build-index.ts",
     "build-website-list": "node scripts/build-website-list.ts"
   },
   "devDependencies": {

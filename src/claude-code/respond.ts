@@ -1,17 +1,19 @@
 import { Effect, Option } from "effect";
 import { Approvals } from "../core/approvals.ts";
+import type { Assessment } from "../core/assessment.ts";
 import { acceptInstalled, checkUnit } from "../core/checker.ts";
 import { checkInstall } from "../core/install-check.ts";
 import { findInstalls } from "../core/install-command.ts";
 import {
   CHECK_COMMAND,
   describe,
+  describeRemarks,
   describeSetup,
   describeWithHint,
   OWN_PREFIX,
   TRUST_COMMAND,
 } from "./explain.ts";
-import { denyTool, PASS, replyToUser } from "./hook-messages.ts";
+import { denyTool, PASS, passWith, replyToUser } from "./hook-messages.ts";
 import type { HookInput, HookOutput, ToolCall, TypedCommand } from "./hook-messages.ts";
 import { InstalledSkills } from "./installed-skills.ts";
 import { DataDir } from "./services.ts";
@@ -55,27 +57,39 @@ const INSTALL_STOPPED = [
   "To install this one anyway, the user can run the command in their own terminal. It will still be checked before it runs.",
 ].join("\n");
 
-/** Null means every place that holds this skill has passed. */
-const reasonToStop = Effect.fnUntraced(function* (
-  name: string,
-  cwd: string
-): Handling<string | null> {
+/** Whether a skill may run, and what the user has to know about it. */
+type Decision = Readonly<{ reasonToStop: string | null; remarks: readonly string[] }>;
+
+const stopBecause = (reasonToStop: string): Decision => ({ reasonToStop, remarks: [] });
+
+/**
+ * Every place that holds this skill has to pass. It stops at the first that does not: the user can
+ * approve any result that is saved, so none may be saved that they were not shown.
+ */
+const decide = Effect.fnUntraced(function* (name: string, cwd: string): Handling<Decision> {
   const units = yield* (yield* InstalledSkills).locate(name, cwd);
   if (units.length === 0) {
-    return `cannot find the files of "${name}", so they cannot be checked. It was not run.`;
+    return stopBecause(
+      `cannot find the files of "${name}", so they cannot be checked. It was not run.`
+    );
   }
+  const passed: Assessment[] = [];
   for (const unit of units) {
     const { assessment } = yield* checkUnit(unit);
-    if (assessment && assessment.verdict !== "verified") {
-      return describeWithHint(unit.label, assessment);
+    if (assessment === null) continue;
+    if (assessment.verdict !== "verified") {
+      return stopBecause(describeWithHint(unit.label, assessment));
     }
+    passed.push(assessment);
   }
-  return null;
+  return { reasonToStop: null, remarks: [...new Set(passed.flatMap(describeRemarks))] };
 });
 
 const onSkillTyped = (name: string, cwd: string): Handled<HookOutput> =>
-  reasonToStop(name, cwd).pipe(
-    Effect.map((reason) => (reason === null ? PASS : replyToUser(reason)))
+  decide(name, cwd).pipe(
+    Effect.map(({ reasonToStop, remarks }) =>
+      reasonToStop === null ? passWith(remarks) : replyToUser(reasonToStop)
+    )
   );
 
 const onTypedCommand = (input: TypedCommand): Handled<HookOutput> => {
@@ -91,8 +105,8 @@ const onSkillCall = Effect.fnUntraced(function* (name: string, cwd: string): Han
   if (name.startsWith(OWN_PREFIX)) return denyTool(ONLY_USER_RUNS);
   const isOnDisk = (yield* (yield* InstalledSkills).locate(name, cwd)).length > 0;
   if (BUILT_IN.has(name) && !isOnDisk) return PASS;
-  const reason = yield* reasonToStop(name, cwd);
-  return reason === null ? PASS : denyTool(`${reason}\n\n${SHOW_TO_USER}`);
+  const { reasonToStop, remarks } = yield* decide(name, cwd);
+  return reasonToStop === null ? passWith(remarks) : denyTool(`${reasonToStop}\n\n${SHOW_TO_USER}`);
 });
 
 /** Keeps the agent from approving skills on the user's behalf. */

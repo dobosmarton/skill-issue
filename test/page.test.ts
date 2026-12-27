@@ -9,7 +9,7 @@ import { countKinds, needsHeadline, titleOf, wordsFor } from "../src/web/page/wo
 
 const unknown: Assessment = {
   verdict: "unknown",
-  headline: "No confirmed publisher.",
+  headline: "Nothing shows where pdf comes from.",
   details: [],
 };
 
@@ -48,7 +48,7 @@ it("page: a link to one skill is checked at once", async () => {
   assert.deepEqual(await askedFor("?link=someone/skills"), [
     "Looking for the skill",
     "Checking pdf",
-    "Unknown publisher",
+    "Take a closer look",
   ]);
 });
 
@@ -75,11 +75,24 @@ it("page: the start asks nothing", async () => {
   assert.deepEqual(await askedFor(""), []);
 });
 
-it("page: the title says that a company did not publish a skill named after it", () => {
-  assert.equal(
-    wordsFor({ ...unknown, notPublishedBy: "Supabase" }).title,
-    "Not published by Supabase"
-  );
+const verified: Assessment = { ...unknown, verdict: "verified", isReviewed: true };
+
+it("page: the title names the company that published a skill, and then needs no headline", () => {
+  const ofCompany: Assessment = { ...verified, publisher: "Acme" };
+  assert.equal(wordsFor(ofCompany).title, "Published by Acme");
+  assert.equal(needsHeadline(ofCompany), false);
+});
+
+it("page: a private person's skill does what it says, and the headline names the person", () => {
+  assert.equal(wordsFor(verified).title, "Does what it says");
+  assert.equal(needsHeadline(verified), true);
+});
+
+it("page: a mark already names the account, so the headline would only repeat it", () => {
+  const text = "Not published by Acme. It comes from the GitHub account someone.";
+  const mark = { says: "not published by", company: "Acme", text } as const;
+  assert.equal(needsHeadline({ ...verified, mark }), false);
+  assert.equal(needsHeadline({ ...unknown, mark }), true);
 });
 
 it("page: a company's own skill that does more than it says needs a closer look", () => {
@@ -87,8 +100,7 @@ it("page: a company's own skill that does more than it says needs a closer look"
 });
 
 it("page: a company's own skill is only called reviewed when it was", () => {
-  const verified: Assessment = { ...unknown, verdict: "verified", publisher: "Acme" };
-  assert.match(wordsFor({ ...verified, isReviewed: true }).advice, /found nothing serious/);
+  assert.match(wordsFor(verified).advice, /found nothing serious/);
   assert.match(wordsFor({ ...verified, isReviewed: false }).advice, /could not be reviewed/);
 });
 
@@ -96,7 +108,6 @@ it("page: a skill that could not be read says so, together with who published it
   const unread: Assessment = { ...unknown, publisher: "Acme", isFullyRead: false };
   assert.equal(wordsFor(unread).title, "We could not fully read this skill");
   assert.equal(needsHeadline(unread), true);
-  assert.equal(needsHeadline({ ...unknown, isFullyRead: false }), true);
 });
 
 it("page: skills and plugins are counted apart", () => {

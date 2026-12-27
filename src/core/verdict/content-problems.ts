@@ -1,0 +1,82 @@
+import { isReviewed } from "../behaviour.ts";
+import type { Danger } from "../dangers.ts";
+import type { Concern } from "../reviewer.ts";
+import { toSentence } from "../untrusted-text.ts";
+import { joinWords, listSome } from "../wording.ts";
+import { introduce, publisherOf } from "./evidence.ts";
+import { blocked, questioned } from "./problem.ts";
+import type { Check } from "./problem.ts";
+
+const MAX_LINE = 120;
+const MAX_LINES = 5;
+
+export const describeConcern = ({ what, file }: Concern): string =>
+  `${what.replace(/\.$/, "")} (${file}).`;
+
+export const kindsOf = (dangers: readonly Danger[]): readonly string[] => [
+  ...new Set(dangers.map(({ kind }) => kind)),
+];
+
+const describeDanger = ({ kind, file, line }: Danger): string =>
+  line === "" ? `It ${kind} (${file}).` : `It ${kind}, in ${file}: ${toSentence(line, MAX_LINE)}`;
+
+/**
+ * A review also objects to harmless things now and then. When an established company is behind a
+ * skill, its word is therefore not enough to block it, and the user decides.
+ */
+export const seriousConcern: Check = (evidence) => {
+  const serious = evidence.behaviour.reviews
+    .flatMap(({ concerns }) => concerns)
+    .filter((concern) => concern.serious);
+  if (serious.length === 0) return null;
+  const finding = "it does things its description does not mention";
+  const details = serious.map(describeConcern);
+  return publisherOf(evidence) === null
+    ? blocked(`${introduce(evidence)}, and ${finding}.`, details)
+    : questioned(evidence, finding, details);
+};
+
+/** Who published a skill says nothing about files that nobody could read. */
+export const unreadFiles: Check = (evidence) => {
+  const { isReadable, isFullyRead } = evidence.behaviour;
+  if (isFullyRead) return null;
+  return questioned(evidence, isReadable ? "not all of it could be read" : "it could not be read");
+};
+
+export const missingPrograms: Check = (evidence) => {
+  const { missing } = evidence.behaviour;
+  if (missing.length === 0) return null;
+  return questioned(evidence, "it runs programs that it does not contain", [
+    `Nobody can say what these do: ${listSome(missing)}.`,
+  ]);
+};
+
+/** For an established company the review decides, if there is one. */
+export const unexcusedDangers: Check = (evidence) => {
+  const { behaviour } = evidence;
+  const dangers = behaviour.unexcused;
+  const isLeftToReview = publisherOf(evidence) !== null && isReviewed(behaviour);
+  if (dangers.length === 0 || isLeftToReview) return null;
+  const hidden = dangers.length - MAX_LINES;
+  return questioned(
+    evidence,
+    `its description does not say that it ${joinWords(kindsOf(dangers))}`,
+    [
+      ...dangers.slice(0, MAX_LINES).map(describeDanger),
+      ...(hidden > 0 ? [`${hidden} more lines like these were left out.`] : []),
+    ]
+  );
+};
+
+export const noDescription: Check = (evidence) => {
+  const { subject, behaviour } = evidence;
+  const isDescribed = subject.self.some(({ description }) => description);
+  // An unread file may hold the description. That is a problem of its own.
+  if (isDescribed || !behaviour.isFullyRead || publisherOf(evidence) !== null) return null;
+  return questioned(evidence, "it has no description, so nothing says what it promises");
+};
+
+export const noReview: Check = (evidence) => {
+  if (evidence.behaviour.unreviewedFiles === 0 || publisherOf(evidence) !== null) return null;
+  return questioned(evidence, "Claude could not be reached to review what it does");
+};

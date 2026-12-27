@@ -6,13 +6,18 @@ import { join } from "node:path";
 import { test } from "vitest";
 import { skill, writeFiles } from "./fixture.ts";
 
+/** Nothing listens there, so every question to the internet fails at once. */
+const NO_INTERNET = { NODE_USE_ENV_PROXY: "1", HTTPS_PROXY: "http://127.0.0.1:9" };
+
+/** Runs the installed code in a process of its own, on a computer without internet or Claude. */
 const runHook = (
   input: string
 ): Readonly<{ status: number | null; stdout: string; stderr: string }> => {
   const home = mkdtempSync(join(tmpdir(), "skill-issue-hook-"));
   writeFiles(home, { "project/.claude/skills/new-one/SKILL.md": skill("new-one") });
   const env = {
-    PATH: process.env["PATH"],
+    ...NO_INTERNET,
+    PATH: join(home, "no-programs"),
     HOME: home,
     CLAUDE_CONFIG_DIR: join(home, ".claude"),
     CLAUDE_PLUGIN_DATA: join(home, "data"),
@@ -30,7 +35,9 @@ test("the hook process answers with a denial Claude Code understands", () => {
     '{"hook_event_name":"PreToolUse","tool_name":"Skill","tool_input":{"skill":"new-one"},"cwd":"$HOME/project"}'
   );
   assert.equal(status, 0);
-  assert.equal(JSON.parse(stdout).hookSpecificOutput.permissionDecision, "deny");
+  const { permissionDecision, permissionDecisionReason } = JSON.parse(stdout).hookSpecificOutput;
+  assert.equal(permissionDecision, "deny");
+  assert.match(permissionDecisionReason, /Nothing shows where new-one comes from/);
 });
 
 test("a failure inside the hook blocks instead of letting the skill run", () => {

@@ -28,11 +28,18 @@ const AFTER = [
 /** One letter says too little to tell companies apart. */
 const MIN_LENGTH = 2;
 
-/** Makes "Vеrcel" with a Cyrillic "е" read as "vercel", the way a person sees it. */
-export const asSeen = (text: string): string =>
-  [...text.normalize("NFKC").replace(INVISIBLE, "").toLowerCase()]
-    .map((char) => LOOKALIKES.get(char) ?? char)
-    .join("");
+const toLatin = (letter: string): string => {
+  const small = letter.toLowerCase();
+  const latin = LOOKALIKES.get(small);
+  if (latin === undefined) return letter;
+  return letter === small ? latin : latin.toUpperCase();
+};
+
+/** Makes "Vеrcel" with a Cyrillic "е" read as "Vercel", the way a person sees it. */
+export const withoutTricks = (text: string): string =>
+  [...text.normalize("NFKC").replace(INVISIBLE, "")].map(toLatin).join("");
+
+const asSeen = (text: string): string => withoutTricks(text).toLowerCase();
 
 /** Only the letters and digits, so that "Hugging Face" and "hugging-face" are the same. */
 export const compact = (text: string): string =>
@@ -65,6 +72,20 @@ export const readCompanyName = (written: string): CompanyName => {
     BEFORE.flatMap((before) => AFTER.map((after) => before + one + after))
   );
   return { short, exact: new Set(exact), spellings: new Set(spellings) };
+};
+
+/** Whether two names mean the same company, such as "Stripe" and "Stripe, Inc.". */
+export const isSameCompany = (one: string, other: string): boolean => {
+  const { exact } = readCompanyName(other);
+  return [...readCompanyName(one).exact].some((name) => exact.has(name));
+};
+
+const toWords = (text: string): string => ` ${asSeen(text).replace(/[^\p{L}\p{N}]+/gu, " ")} `;
+
+/** Whether the company's name is a word in a text. "Linear" is not, in "nonlinear". */
+export const isWordIn = ({ short }: CompanyName, text: string): boolean => {
+  const words = toWords(text);
+  return words.includes(toWords(short)) || words.includes(` ${compact(short)} `);
 };
 
 /** Whether the company's name is part of a text. With nothing to compare, it may be. */

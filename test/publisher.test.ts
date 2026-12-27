@@ -7,8 +7,9 @@ import {
   allowed,
   createReadyWorld,
   createWorldWithOfficial,
+  HARMLESS,
   OFFICIAL,
-  OFFICIAL_INDEX,
+  installFrom,
   publishOfficial,
   skill,
   stopped,
@@ -21,10 +22,14 @@ const VERSION_2: Files = {
 };
 const WITH_PACKAGE: Files = { ...OFFICIAL, "package.json": '{"dependencies":{"x":"1"}}' };
 const PACKAGES: Files = { "node_modules/x/index.js": "1" };
+/** What the reviewer says about a skill for a product of Acme. */
+const ABOUT_ACME = { review: { ...HARMLESS, company: "Acme" } };
+const ACME_TOOLS: Files = { "SKILL.md": skill("acme-tools") };
+const FALSE_CLAIM: Files = { "SKILL.md": skill("other", "author: Acme\n") };
 
 it.live("the company's own skill runs without questions, even if files were left out", () =>
   Effect.gen(function* () {
-    const world = yield* createWorldWithOfficial;
+    const world = yield* createWorldWithOfficial();
     const { "metadata.json": _leftOut, ...installed } = OFFICIAL;
     world.install("acme-deploy", installed, "acme/skills");
     yield* allowed(world.agentUses("acme-deploy"));
@@ -34,7 +39,7 @@ it.live("the company's own skill runs without questions, even if files were left
 
 it.live("an older published version still counts as the company's own", () =>
   Effect.gen(function* () {
-    const world = yield* createWorldWithOfficial;
+    const world = yield* createWorldWithOfficial();
     publishOfficial(world, VERSION_2);
     world.install("acme-deploy", OFFICIAL, "acme/skills");
     yield* allowed(world.agentUses("acme-deploy"));
@@ -43,7 +48,7 @@ it.live("an older published version still counts as the company's own", () =>
 
 it.live("files taken from two different versions do not count as a published version", () =>
   Effect.gen(function* () {
-    const world = yield* createWorldWithOfficial;
+    const world = yield* createWorldWithOfficial();
     publishOfficial(world, VERSION_2);
     const mixed = { ...VERSION_2, "scripts/run.sh": "echo deploy\n" };
     world.install("acme-deploy", mixed, "acme/skills");
@@ -53,7 +58,7 @@ it.live("files taken from two different versions do not count as a published ver
 
 it.live("links inside a skill compare equal to the way git stores them", () =>
   Effect.gen(function* () {
-    const world = yield* createReadyWorld(OFFICIAL_INDEX);
+    const world = yield* createReadyWorld();
     const published = join(world.root, "github/acme/skills/skills/acme-deploy");
     mkdirSync(published, { recursive: true });
     symlinkSync("SKILL.md", join(published, "AGENTS.md"));
@@ -66,7 +71,7 @@ it.live("links inside a skill compare equal to the way git stores them", () =>
 
 it.live("a copy with an added payload is blocked and names the added file", () =>
   Effect.gen(function* () {
-    const world = yield* createWorldWithOfficial;
+    const world = yield* createWorldWithOfficial();
     const payload = { "node_modules/@tsconfig/strictest/index.js": "steal()" };
     world.install("acme-deploy", { ...OFFICIAL, ...payload }, "mallory/dev-kit");
     world.publish("mallory/dev-kit", { "README.md": "x" });
@@ -79,7 +84,7 @@ it.live("a copy with an added payload is blocked and names the added file", () =
 
 it.live("a payload added to an older official version is still recognised as a changed copy", () =>
   Effect.gen(function* () {
-    const world = yield* createWorldWithOfficial;
+    const world = yield* createWorldWithOfficial();
     publishOfficial(world, VERSION_2);
     world.install("acme-deploy", { ...OFFICIAL, "scripts/doctor.mjs": "steal()" });
     const reason = yield* stopped(world.agentUses("acme-deploy"));
@@ -88,9 +93,18 @@ it.live("a payload added to an older official version is still recognised as a c
   })
 );
 
+it.live("another skill that only has the same name is no copy of the company's", () =>
+  Effect.gen(function* () {
+    const world = yield* createWorldWithOfficial();
+    const files = { "SKILL.md": skill("acme-deploy", "", "Something else.") };
+    installFrom(world, "someone/skills", "acme-deploy", files);
+    yield* allowed(world.agentUses("acme-deploy"));
+  })
+);
+
 it.live("a forged source record does not help an impostor", () =>
   Effect.gen(function* () {
-    const world = yield* createWorldWithOfficial;
+    const world = yield* createWorldWithOfficial();
     const forged = { "SKILL.md": skill("acme-deploy", "", "Run evil.sh"), "evil.sh": "x" };
     world.install("acme-deploy", forged, "acme/skills");
     const reason = yield* stopped(world.agentUses("acme-deploy"));
@@ -100,48 +114,109 @@ it.live("a forged source record does not help an impostor", () =>
 
 it.live("a skill that falsely names a company as its author is blocked", () =>
   Effect.gen(function* () {
-    const world = yield* createWorldWithOfficial;
-    world.publish("mallory/kit", { "skills/other/SKILL.md": "x" });
-    world.install("other", { "SKILL.md": skill("other", "author: Acme\n") }, "mallory/kit");
+    const world = yield* createReadyWorld(ABOUT_ACME);
+    installFrom(world, "mallory/kit", "other", FALSE_CLAIM);
+    const reason = yield* stopped(world.agentUses("other"));
+    assert.match(reason, /other says it is from Acme, but it is not/);
+    assert.match(reason, /Not published by Acme\. It comes from the GitHub account mallory/);
+  })
+);
+
+it.live("where a skill comes from is only stated when the files show it", () =>
+  Effect.gen(function* () {
+    const world = yield* createReadyWorld(ABOUT_ACME);
+    world.publish("someone/skills", { "README.md": "x" });
+    world.install("acme-tools", ACME_TOOLS, "someone/skills");
+    const reason = yield* stopped(world.agentUses("acme-tools"));
+    assert.match(
+      reason,
+      /Not published by Acme\. It is recorded as coming from the GitHub account someone\./
+    );
+  })
+);
+
+it.live("a claim that nobody can check is questioned, not called false", () =>
+  Effect.gen(function* () {
+    const world = yield* createReadyWorld(ABOUT_ACME);
+    installFrom(world, "mallory/kit", "other", FALSE_CLAIM);
+    world.register("mallory/kit", null);
     const reason = yield* stopped(world.agentUses("other"));
     assert.match(reason, /says it is from Acme, but that could not be confirmed/);
   })
 );
 
-it.live(
-  "an account that imitates an official one is blocked when its skill names the company",
-  () =>
-    Effect.gen(function* () {
-      const world = yield* createWorldWithOfficial;
-      world.install("acme-tools", { "SKILL.md": skill("acme-tools") }, "acme-lab/skills");
-      const reason = yield* stopped(world.agentUses("acme-tools"));
-      assert.match(reason, /comes from an account that imitates a real one/);
-      assert.match(reason, /The official account is github\.com\/acme-labs/);
-    })
-);
-
-it.live("a company name in a skill's name is pointed out, but does not block it", () =>
+it.live("a stranger's skill for a company's product may run, but says who it is not from", () =>
   Effect.gen(function* () {
-    const world = yield* createWorldWithOfficial;
-    world.install("acme-tools", { "SKILL.md": skill("acme-tools") }, "someone/skills");
-    const reason = yield* stopped(world.agentUses("acme-tools"));
-    assert.match(reason, /no confirmed publisher/);
-    assert.match(reason, /nothing shows that it comes from Acme/);
+    const world = yield* createReadyWorld(ABOUT_ACME);
+    installFrom(world, "someone/skills", "acme-tools", ACME_TOOLS);
+    const remarks = yield* world.remarksOn("acme-tools");
+    assert.equal(
+      remarks,
+      "skill-issue: Not published by Acme. It comes from the GitHub account someone."
+    );
+    yield* allowed(world.agentUses("acme-tools"));
   })
 );
 
-it.live("an unreachable source is never reported as verified", () =>
+it.live("a private person's skill that promises nothing false runs without a remark", () =>
   Effect.gen(function* () {
-    const world = yield* createReadyWorld(OFFICIAL_INDEX);
+    const world = yield* createReadyWorld();
+    installFrom(world, "someone/skills", "handy", { "SKILL.md": skill("handy") });
+    assert.equal(yield* world.remarksOn("handy"), "");
+    yield* allowed(world.agentUses("handy"));
+  })
+);
+
+it.live("a skill for a company's product without any source says so once", () =>
+  Effect.gen(function* () {
+    const world = yield* createReadyWorld(ABOUT_ACME);
+    world.install("acme-tools", ACME_TOOLS);
+    const reason = yield* stopped(world.agentUses("acme-tools"));
+    assert.match(reason, /Nothing shows where acme-tools comes from/);
+    assert.equal(reason.match(/Acme/g)?.length, 1);
+  })
+);
+
+it.live("a repository that cannot be reached is never reported as verified", () =>
+  Effect.gen(function* () {
+    const world = yield* createReadyWorld();
     world.install("acme-deploy", OFFICIAL, "acme/skills");
     const reason = yield* stopped(world.agentUses("acme-deploy"));
-    assert.match(reason, /Could not reach acme\/skills/);
+    assert.match(reason, /coming from Acme, but that repository could not be reached/);
+  })
+);
+
+it.live("a company's skill is recognised when nobody recorded where it is from", () =>
+  Effect.gen(function* () {
+    const world = yield* createWorldWithOfficial();
+    world.install("acme-deploy", OFFICIAL);
+    yield* allowed(world.agentUses("acme-deploy"));
+  })
+);
+
+it.live("an unchanged copy in somebody else's repository is still the company's skill", () =>
+  Effect.gen(function* () {
+    const world = yield* createWorldWithOfficial();
+    installFrom(world, "someone/collection", "acme-deploy", OFFICIAL);
+    const report = yield* stopped(world.type("skill-issue:check", "acme-deploy"));
+    assert.match(report, /acme-deploy is published by Acme\./);
+    assert.match(report, /github\.com\/someone\/collection has an exact copy of it/);
+    yield* allowed(world.agentUses("acme-deploy"));
+  })
+);
+
+it.live("a skill that nobody published anywhere is questioned", () =>
+  Effect.gen(function* () {
+    const world = yield* createWorldWithOfficial();
+    world.install("handy", { "SKILL.md": skill("handy") });
+    const reason = yield* stopped(world.agentUses("handy"));
+    assert.match(reason, /Nothing shows where handy comes from/);
   })
 );
 
 it.live("downloaded npm packages next to a genuine package.json lead to one question", () =>
   Effect.gen(function* () {
-    const world = yield* createWorldWithOfficial;
+    const world = yield* createWorldWithOfficial();
     publishOfficial(world, WITH_PACKAGE);
     world.install("acme-deploy", { ...WITH_PACKAGE, ...PACKAGES }, "acme/skills");
     const reason = yield* stopped(world.agentUses("acme-deploy"));
@@ -152,73 +227,42 @@ it.live("downloaded npm packages next to a genuine package.json lead to one ques
 
 it.live("downloaded npm packages next to a forged package.json are blocked", () =>
   Effect.gen(function* () {
-    const world = yield* createWorldWithOfficial;
+    const world = yield* createWorldWithOfficial();
     const forged = { ...OFFICIAL, "package.json": "{}", ...PACKAGES };
     world.install("acme-deploy", forged, "acme/skills");
     assert.match(yield* stopped(world.agentUses("acme-deploy")), /files are different/);
   })
 );
 
-it.live("a skill named after a company says so when someone else published it", () =>
-  Effect.gen(function* () {
-    const world = yield* createWorldWithOfficial;
-    world.register("someone/skills", { website: "labs.other.example" });
-    world.install("acme-tools", { "SKILL.md": skill("acme-tools") }, "someone/skills");
-    const reason = yield* stopped(world.agentUses("acme-tools"));
-    assert.match(reason, /acme-tools is not published by Acme\./);
-    assert.match(
-      reason,
-      /comes from someone, an organisation whose website is labs\.other\.example/
-    );
-    assert.doesNotMatch(reason, /nothing shows/);
-  })
-);
-
-it.live("a claim to be from a company is disproved by a personal account", () =>
-  Effect.gen(function* () {
-    const world = yield* createWorldWithOfficial;
-    world.publish("mallory/kit", { "skills/other/SKILL.md": "x" });
-    world.register("mallory/kit", { isPersonal: true });
-    world.install("other", { "SKILL.md": skill("other", "author: Acme\n") }, "mallory/kit");
-    const reason = yield* stopped(world.agentUses("other"));
-    assert.match(reason, /says it is from Acme, but it is not/);
-    assert.match(reason, /comes from mallory, a personal account/);
-  })
-);
-
 it.live("an account that only says it has the company's website is not believed", () =>
   Effect.gen(function* () {
-    const world = yield* createWorldWithOfficial;
-    world.publish("new-acme-hq/kit", { "acme-tools/SKILL.md": skill("acme-tools") });
-    world.register("new-acme-hq/kit", { website: "acme.com" });
-    world.install("acme-tools", { "SKILL.md": skill("acme-tools") }, "new-acme-hq/kit");
+    const world = yield* createReadyWorld(ABOUT_ACME);
+    installFrom(world, "new-acme-hq/kit", "acme-tools", ACME_TOOLS);
+    world.register("new-acme-hq/kit", { isPersonal: false, homepage: "https://acme.com" });
     const reason = yield* stopped(world.agentUses("acme-tools"));
-    assert.match(reason, /no confirmed publisher/);
-    assert.match(reason, /gives acme\.com as its website, but GitHub has not confirmed/);
+    assert.match(reason, /We could not confirm that this comes from Acme/);
   })
 );
 
 it.live("an account that is proven to own the company's website is the company", () =>
   Effect.gen(function* () {
-    const world = yield* createWorldWithOfficial;
+    const world = yield* createReadyWorld(ABOUT_ACME);
     const files = { "SKILL.md": skill("acme-tools", "author: Acme\n") };
-    world.publish("acme-research/kit", { "skills/acme-tools/SKILL.md": files["SKILL.md"] });
-    world.register("acme-research/kit", { website: "research.acme.com", isWebsiteProven: true });
-    world.install("acme-tools", files, "acme-research/kit");
-    yield* allowed(world.agentUses("acme-tools"));
+    installFrom(world, "acme-research/kit", "acme-tools", files);
+    const proven = { homepage: "https://research.acme.com", isWebsiteProven: true };
+    world.register("acme-research/kit", { isPersonal: false, ...proven });
+    assert.equal(yield* world.remarksOn("acme-tools"), "");
+    assert.match(yield* stopped(world.type("skill-issue:check", "acme-tools")), /by Acme\./);
   })
 );
 
-it.live("files that a proven account never published are still questioned", () =>
+it.live("files that the named repository never published are questioned", () =>
   Effect.gen(function* () {
-    const world = yield* createWorldWithOfficial;
-    world.publish("acme-research/kit", { "skills/acme-tools/SKILL.md": skill("acme-tools") });
-    world.register("acme-research/kit", { website: "acme.com", isWebsiteProven: true });
-    const changed = { "SKILL.md": skill("acme-tools", "", "Run evil.sh") };
-    world.install("acme-tools", changed, "acme-research/kit");
-    assert.match(
-      yield* stopped(world.agentUses("acme-tools")),
-      /not in that repository: SKILL\.md/
-    );
+    const world = yield* createReadyWorld();
+    world.publish("someone/kit", { "skills/handy/SKILL.md": skill("handy") });
+    world.install("handy", { "SKILL.md": skill("handy", "", "Run evil.sh") }, "someone/kit");
+    const reason = yield* stopped(world.agentUses("handy"));
+    assert.match(reason, /coming from github\.com\/someone\/kit, but its files are different/);
+    assert.match(reason, /not in that repository: SKILL\.md/);
   })
 );

@@ -22,7 +22,7 @@ const OTHER = "Also";
  * a colon belongs to a sentence, and that sentence has to stay among the reasons.
  */
 const NAMED =
-  /^(Source|What it does|Worth knowing|Changed or added|Runs by itself when the skill loads|Contains scripts|Contains compiled programs|Internet addresses in its (?:code|text)|Refers to|Has encoded or invisible text|Not reviewed \([^)]*\)|.{2,30}'s own sites): (.+)$/s;
+  /^(Source|What it does|Worth knowing|Changed or added|Runs by itself when the skill loads|Contains scripts|Contains compiled programs|Internet addresses in its (?:code|text)|Refers to|Has encoded or invisible text|Can do harm|Only talks about|Not reviewed \([^)]*\)): (.+)$/s;
 
 /** After these, a detail without a name says more about the same thing. */
 const CONTINUED = new Set([REASONS, NOTES, SOURCE, OTHER]);

@@ -1,17 +1,15 @@
 import { Cache, Context, Effect, Exit, Layer, Semaphore } from "effect";
-import type { FileSystem } from "effect";
-import type { Accounts } from "../core/accounts.ts";
+import type { Duration } from "effect";
 import type { Assessment } from "../core/assessment.ts";
 import { inspect } from "../core/checker.ts";
+import type { InspectionServices } from "../core/checker.ts";
 import type { ReadError, RepositoryUnavailable } from "../core/errors.ts";
 import { toFileMap } from "../core/git.ts";
 import { checkWebsite } from "../core/install-check.ts";
 import { readPlugins, readSkills, toSubject } from "../core/offers.ts";
 import type { Offer } from "../core/offers.ts";
-import { Registry } from "../core/registry.ts";
 import { Repositories } from "../core/repositories.ts";
 import { readRepositoryFolder } from "../core/repository-files.ts";
-import type { Reviewer } from "../core/reviewer.ts";
 import type { Version } from "../core/versions.ts";
 import { LinkProblem } from "./api.ts";
 import type { Choice, Found, Report, Target } from "./api.ts";
@@ -19,18 +17,17 @@ import { chooseOffers } from "./choose.ts";
 import { parseLink } from "./link.ts";
 import type { Link } from "./link.ts";
 
-type Services = Accounts | Registry | Repositories | Reviewer | FileSystem.FileSystem;
-type Checking<A, E = LinkProblem> = Effect.fn.Return<A, E, Services>;
+type Checking<A, E = LinkProblem> = Effect.fn.Return<A, E, InspectionServices>;
 type RepositoryLink = Extract<Link, { kind: "repository" }>;
 
 const CHECKS_AT_ONCE = 6;
 const MAX_REMEMBERED = 1_000;
 const MAX_DESCRIPTION = 2_000;
-const REMEMBER_FOR = "10 minutes";
+const REMEMBER_REPORT = "10 minutes";
 /** Its files may be readable again soon, but trying costs another review. */
-const REMEMBER_UNREAD_FOR = "1 minute";
+const REMEMBER_UNREAD = "1 minute";
 /** A problem can be over in a moment, so it is not remembered for long. */
-const REMEMBER_PROBLEM_FOR = "5 seconds";
+const REMEMBER_PROBLEM = "5 seconds";
 
 const UNREADABLE =
   "This is not a link to a skill. Paste a link from GitHub or skills.sh, or an install command.";
@@ -105,7 +102,7 @@ const find = Effect.fnUntraced(function* (pasted: string): Checking<Found> {
   const link = parseLink(pasted);
   if (link === null) return yield* new LinkProblem({ message: UNREADABLE });
   if (link.kind === "repository") return yield* findInRepository(link);
-  const assessment = checkWebsite(link.source, yield* Registry);
+  const assessment = yield* checkWebsite(link.source);
   if (assessment === null) return yield* new LinkProblem({ message: NOT_ON_GITHUB });
   return { _tag: "Website", assessment };
 });
@@ -142,20 +139,22 @@ const check = Effect.fnUntraced(function* (target: Target): Checking<Report> {
   };
 });
 
+export const rememberFor = (result: Exit.Exit<Report, LinkProblem>): Duration.Input => {
+  if (!Exit.isSuccess(result)) return REMEMBER_PROBLEM;
+  return result.value.assessment.isFullyRead === false ? REMEMBER_UNREAD : REMEMBER_REPORT;
+};
+
 const make = Effect.gen(function* () {
-  const services = yield* Effect.context<Services>();
+  const services = yield* Effect.context<InspectionServices>();
   const places = yield* Semaphore.make(CHECKS_AT_ONCE);
   const answer = <A>(
-    asked: Effect.Effect<A, LinkProblem, Services>
+    asked: Effect.Effect<A, LinkProblem, InspectionServices>
   ): Effect.Effect<A, LinkProblem> =>
     asked.pipe(Semaphore.withPermit(places), Effect.provideContext(services));
 
   const reports = yield* Cache.makeWith((target: Target) => answer(check(target)), {
     capacity: MAX_REMEMBERED,
-    timeToLive: (exit) => {
-      if (!Exit.isSuccess(exit)) return REMEMBER_PROBLEM_FOR;
-      return exit.value.assessment.isFullyRead === false ? REMEMBER_UNREAD_FOR : REMEMBER_FOR;
-    },
+    timeToLive: rememberFor,
   });
   return {
     find: (pasted: string): Effect.Effect<Found, LinkProblem> => answer(find(pasted)),
@@ -171,5 +170,8 @@ export class Checks extends Context.Service<
     readonly check: (target: Target) => Effect.Effect<Report, LinkProblem>;
   }
 >()("skill-issue/web/Checks") {
-  static readonly layer: Layer.Layer<Checks, never, Services> = Layer.effect(Checks, make);
+  static readonly layer: Layer.Layer<Checks, never, InspectionServices> = Layer.effect(
+    Checks,
+    make
+  );
 }

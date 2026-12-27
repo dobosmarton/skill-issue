@@ -14,8 +14,8 @@ export type Offer = Readonly<{
   kind: "skill" | "plugin";
   folder: string;
   name: string;
-  /** Other names to look up among official skills. */
-  aliases: readonly string[];
+  /** The names under which it can be listed in a directory of skills. None for a plugin. */
+  skillNames: readonly string[];
   /** What it says about itself. A plugin also speaks through each of its skills. */
   self: readonly SelfDescription[];
 }>;
@@ -65,7 +65,7 @@ export const readSkills = Effect.fnUntraced(function* (
       kind: "skill",
       folder,
       name: name ?? calledAfter,
-      aliases: [calledAfter],
+      skillNames: [name ?? calledAfter, calledAfter],
       self: [{ name: name ?? calledAfter, description, author }],
     };
   });
@@ -90,7 +90,7 @@ export const readPlugins = Effect.fnUntraced(function* (
       kind: "plugin",
       folder,
       name: described.name,
-      aliases: [],
+      skillNames: [],
       self: [described, ...own.flatMap((skill) => skill.self)],
     };
   });
@@ -98,13 +98,13 @@ export const readPlugins = Effect.fnUntraced(function* (
 
 /** `files` are those in the offer's own folder. */
 export const toSubject = (
-  { name, aliases, self, folder }: Offer,
+  { name, skillNames, self, folder }: Offer,
   files: FileMap,
   slug: string,
   commit: string | null
 ): Subject => ({
   name,
-  aliases,
+  skillNames,
   self,
   files,
   origin: { repo: slug, folder, commit, label: slug },

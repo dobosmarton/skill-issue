@@ -1,5 +1,5 @@
 /** Builds the website into dist/website: the server, and the page that it serves. */
-import { rmSync } from "node:fs";
+import { copyFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { build } from "esbuild";
 import { build as buildPage } from "vite";
@@ -23,4 +23,7 @@ await build({
     js: 'import { createRequire as requireFrom } from "node:module"; const require = requireFrom(import.meta.url);',
   },
 });
+for (const file of ["majestic.txt.gz", "MAJESTIC.md"]) {
+  copyFileSync(join(root, "data", file), join(outdir, file));
+}
 await buildPage({ configFile: join(root, "vite.config.ts"), logLevel: "warn" });

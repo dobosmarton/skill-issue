@@ -4,39 +4,41 @@ import type { Answer } from "./find-answer.ts";
 
 type Words = Readonly<{ title: string; advice: string }>;
 
+const describeVerified = ({ publisher, isReviewed }: Assessment): Words => ({
+  title: publisher === undefined ? "Does what it says" : `Published by ${publisher}`,
+  advice: isReviewed
+    ? "We reviewed what it does, and found nothing serious that its description leaves out."
+    : "What it does could not be reviewed just now.",
+});
+
+const describeUnknown = ({ isFullyRead }: Assessment): Words =>
+  isFullyRead === false
+    ? {
+        title: "We could not fully read this skill",
+        advice: "Try again in a minute. If it stays like this, read its files yourself first.",
+      }
+    : {
+        title: "Take a closer look",
+        advice: "Install it only if you trust its author and agree with what it does.",
+      };
+
 export const wordsFor = (assessment: Assessment): Words => {
-  const { verdict, publisher, notPublishedBy, isReviewed, isFullyRead } = assessment;
-  if (verdict === "blocked") {
-    return {
-      title: "Don’t install this",
-      advice: "Only go ahead if you know its author and can explain this.",
-    };
+  switch (assessment.verdict) {
+    case "verified":
+      return describeVerified(assessment);
+    case "unknown":
+      return describeUnknown(assessment);
+    case "blocked":
+      return {
+        title: "Don’t install this",
+        advice: "Only go ahead if you know its author and can explain this.",
+      };
   }
-  if (verdict === "verified") {
-    return {
-      title: `Published by ${publisher ?? "a known company"}`,
-      advice: isReviewed
-        ? "We also reviewed what it does, and found nothing serious that its description leaves out."
-        : "What it does could not be reviewed just now.",
-    };
-  }
-  if (isFullyRead === false) {
-    return {
-      title: "We could not fully read this skill",
-      advice: "Try again in a minute. If it stays like this, read its files yourself first.",
-    };
-  }
-  const advice = "Install it only if you trust its author and agree with what it does.";
-  if (notPublishedBy !== undefined) return { title: `Not published by ${notPublishedBy}`, advice };
-  return publisher
-    ? { title: "Take a closer look", advice: "Install it only if you agree with this." }
-    : { title: "Unknown publisher", advice: `No company we know published it. ${advice}` };
 };
 
-/** Otherwise the title already says the same. */
-export const needsHeadline = ({ verdict, publisher, isFullyRead }: Assessment): boolean =>
-  verdict === "blocked" ||
-  (verdict === "unknown" && (publisher !== undefined || isFullyRead === false));
+/** A title that names the publisher already says the same, and so does a mark. */
+export const needsHeadline = ({ verdict, publisher, mark }: Assessment): boolean =>
+  verdict !== "verified" || (publisher === undefined && mark === undefined);
 
 export const titleOf = (answer: Answer): string => {
   switch (answer.kind) {

@@ -2,17 +2,22 @@ import { Effect, Option } from "effect";
 import type { FileSystem } from "effect";
 import type { Accounts } from "./accounts.ts";
 import { Approvals } from "./approvals.ts";
-import { assess } from "./assess.ts";
 import type { Assessment, Origin, Subject, Verdict } from "./assessment.ts";
-import { addBehaviour } from "./behaviour.ts";
-import { findClaims } from "./claims.ts";
-import type { SelfDescription } from "./claims.ts";
+import { study } from "./behaviour.ts";
+import { findClaims, findMentions } from "./claims.ts";
+import type { Mention, SelfDescription } from "./claims.ts";
 import type { FileSource } from "./contents.ts";
 import type { ReadError } from "./errors.ts";
-import { publisherOfRepo, Registry } from "./registry.ts";
+import { AccountProof } from "./proof/account-proof.ts";
+import { KnownWebsites } from "./proof/known-websites.ts";
+import { trace } from "./provenance.ts";
+import type { Provenance } from "./provenance.ts";
 import type { Repositories } from "./repositories.ts";
 import type { Reviewer } from "./reviewer.ts";
+import type { SkillDirectory } from "./skill-directory.ts";
 import { readSkillFiles } from "./skill-files.ts";
+import { conclude } from "./verdict/conclude.ts";
+import type { Named } from "./verdict/evidence.ts";
 
 /**
  * The thing that gets checked and approved as a whole. A plugin is one unit, because its skills
@@ -36,33 +41,63 @@ export type CheckResult = Readonly<{
   assessment: Assessment | null;
 }>;
 
-export type CheckServices =
-  Accounts | Approvals | Registry | Repositories | Reviewer | FileSystem.FileSystem;
+/** What an inspection needs. */
+export type InspectionServices =
+  | Accounts
+  | AccountProof
+  | KnownWebsites
+  | Repositories
+  | Reviewer
+  | SkillDirectory
+  | FileSystem.FileSystem;
+export type CheckServices = InspectionServices | Approvals;
 type Checking<A> = Effect.fn.Return<A, ReadError, CheckServices>;
 
 type Inspection = Readonly<{ fingerprint: string; assessment: Assessment }>;
 
 /** What setup decided about something that was installed before skill-issue. */
-export type Baseline = Readonly<{ label: string; isAccepted: boolean; isFromCompany: boolean }>;
+export type Baseline = Readonly<{ label: string; isAccepted: boolean }>;
 
 const SETUP_CONCURRENCY = 4;
+/** Every one of them means more questions to others. The ones that a skill claims come first. */
+const MAX_COMPANIES = 3;
 const APPROVED: CheckResult = { verdict: "approved", assessment: null };
+
+const lookUp = (
+  mentions: readonly Mention[],
+  { source }: Provenance
+): Effect.Effect<readonly Named[], never, AccountProof> =>
+  Effect.forEach(
+    mentions.slice(0, MAX_COMPANIES),
+    (mention) =>
+      AccountProof.pipe(
+        Effect.flatMap((proof) => proof.relate(mention.company, source?.owner?.account ?? null)),
+        Effect.map((finding): Named => ({ ...mention, finding }))
+      ),
+    { concurrency: "unbounded" }
+  );
 
 /** Finds out who published a skill, and what it does. */
 export const inspect = Effect.fnUntraced(function* (
   subject: Subject,
-  source: FileSource
-): Effect.fn.Return<Assessment, ReadError, Exclude<CheckServices, Approvals>> {
-  const published = yield* assess(subject);
-  return yield* addBehaviour(published, { name: subject.name, source, self: subject.self });
+  files: FileSource
+): Effect.fn.Return<Assessment, ReadError, InspectionServices> {
+  const [provenance, behaviour] = yield* Effect.all([trace(subject), study(subject, files)], {
+    concurrency: "unbounded",
+  });
+  const recognised = behaviour.reviews.map(({ company }) => company).filter(Boolean);
+  const named = yield* lookUp(findMentions(subject.self, recognised), provenance);
+  const { hosts, links } = behaviour.facts;
+  const wellKnownHosts = yield* (yield* KnownWebsites).among([...hosts, ...links]);
+  return conclude({ subject, provenance, named, behaviour }, wellKnownHosts);
 });
 
 /** Inspects an installed unit. Earlier approvals are not considered. */
 export const inspectUnit = Effect.fnUntraced(function* (unit: Unit): Checking<Inspection> {
   const { files, source, fingerprint } = yield* readSkillFiles(unit.path);
   const self = yield* unit.self;
-  const aliases = unit.kind === "plugin" ? [] : self.map((description) => description.name);
-  const subject = { name: unit.label, aliases, self, files, origin: unit.origin };
+  const skillNames = unit.kind === "plugin" ? [] : self.map((description) => description.name);
+  const subject = { name: unit.label, skillNames, self, files, origin: unit.origin };
   return { fingerprint, assessment: yield* inspect(subject, source) };
 });
 
@@ -88,20 +123,18 @@ export const checkUnit = Effect.fnUntraced(function* (unit: Unit): Checking<Chec
 });
 
 const acceptUnit = Effect.fnUntraced(function* (unit: Unit): Checking<Baseline> {
-  const registry = yield* Registry;
-  const publisher = publisherOfRepo(registry, unit.origin.repo);
-  const claims = (yield* unit.self).flatMap((self) => findClaims(registry, self));
-  const isAccepted = claims.every((claim) => claim.publisher === publisher);
+  const isAccepted = (yield* unit.self).every((self) => findClaims(self).length === 0);
   if (isAccepted) {
     const { fingerprint } = yield* readSkillFiles(unit.path);
     yield* (yield* Approvals).approve(fingerprint, unit.label, "existing");
   }
-  return { label: unit.label, isAccepted, isFromCompany: publisher !== null };
+  return { label: unit.label, isAccepted };
 });
 
 /**
- * Accepts what was installed before skill-issue, except anything that names a company its source
- * does not support. Those stay unapproved and get a full check the first time they are used.
+ * Accepts what was installed before skill-issue, except anything that says it is from a company.
+ * Those stay unapproved and get a full check the first time they are used. Nobody is asked about
+ * them now, because the first session should not wait for that.
  */
 export const acceptInstalled = Effect.fnUntraced(function* (
   units: readonly Unit[]

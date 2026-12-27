@@ -1,6 +1,11 @@
-import { asSeen } from "./proof/company-name.ts";
-import { ownerOf, publisherOfRepo } from "./registry.ts";
-import type { Publisher, RegistryData } from "./registry.ts";
+import { findClaimed } from "./claim-phrases.ts";
+import {
+  compact,
+  isSameCompany,
+  isWordIn,
+  readCompanyName,
+  withoutTricks,
+} from "./proof/company-name.ts";
 
 /** What a skill says about itself. */
 export type SelfDescription = Readonly<{
@@ -9,67 +14,94 @@ export type SelfDescription = Readonly<{
   author: string | null;
 }>;
 
-/** A skill presenting itself as a company's own work. */
-export type Claim = Readonly<{ publisher: Publisher; quote: string }>;
+/** A company that a skill names. */
+export type Mention = Readonly<{
+  company: string;
+  /** The words that present the skill as the company's own. Null when it is only about them. */
+  claim: string | null;
+}>;
+export type Claim = Mention & Readonly<{ claim: string }>;
 
-/** Shorter account names are one typo away from too many innocent ones. */
+/** What can only be the end of a company's name, never of a person's. */
+const COMPANY_ENDING =
+  /[\s,]+(?:inc|llc|ltd|gmbh|corp|corporation|pbc|team|labs|engineering|official)\.?$/i;
+/** Shorter names are one typo away from too many innocent ones. */
 const MIN_IMITATED_LENGTH = 5;
 
-/** A regular expression for a company name, in which spaces also match hyphens. */
-const namePattern = (alias: string): string =>
-  alias.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "[\\s-]+");
+/** "Anthropic <support@anthropic.com>" becomes "Anthropic". */
+const authorName = (author: string): string =>
+  withoutTricks(author)
+    .replace(/[<(].*$/s, "")
+    .replace(/^\s*@/, "")
+    .trim();
 
-const MAKING =
-  "made|created|maintained|published|built|written|provided|developed|authored|released|supported";
+/** Whether the author is named like a company, or like what the skill is for. */
+const isCompanyAuthor = (author: string, { name, description }: SelfDescription): boolean =>
+  COMPANY_ENDING.test(author) ||
+  isWordIn(readCompanyName(author), `${name} / ${description ?? ""}`);
 
-/** Phrases that present the skill as the company's own, not merely as being about its product. */
-const claimPatterns = (alias: string): readonly RegExp[] => {
-  const name = `\\b${namePattern(alias)}\\b`;
-  return [
-    new RegExp(`\\bofficial(ly)?\\s+(?:\\w+\\s+){0,3}?${name}`),
-    new RegExp(`${name}(?:'s|’s)?\\s+(?:own\\s+)?official`),
-    new RegExp(`\\b(?:${MAKING})\\s+by\\s+(?:the\\s+)?${name}`),
-    new RegExp(`\\b(?:from|by)\\s+(?:the\\s+)?${name}[\\s,]+(?:engineering|team|labs|inc)\\b`),
-  ];
+/** Finds the companies that a skill presents as its maker, in the order of how clearly. */
+export const findClaims = (self: SelfDescription): readonly Claim[] => {
+  const author = authorName(self.author ?? "");
+  const byAuthor =
+    author !== "" && isCompanyAuthor(author, self)
+      ? [{ company: author, claim: `author: ${self.author}` }]
+      : [];
+  const byPhrase = findClaimed(self.description ?? "").map(({ company, quote }) => ({
+    company,
+    claim: quote,
+  }));
+  return [...byAuthor, ...byPhrase];
 };
 
-const isAuthor = (author: string, alias: string): boolean => {
-  const suffix = "(?:labs?|inc|team|engineering|pbc|corp|official|[<(]|\\S+@)";
-  return new RegExp(`^@?${namePattern(alias)}(?:$|[\\s,.<(-]+${suffix})`).test(author);
-};
-
-const isMentioned = (text: string, alias: string): boolean =>
-  new RegExp(`(^|[^a-z0-9])${namePattern(alias)}($|[^a-z0-9])`).test(text);
-
-export const findClaims = (registry: RegistryData, self: SelfDescription): readonly Claim[] => {
-  const author = asSeen(self.author ?? "");
-  const description = asSeen(self.description ?? "");
-  return registry.publishers.flatMap((publisher): readonly Claim[] => {
-    if (publisher.aliases.some((alias) => isAuthor(author, alias))) {
-      return [{ publisher, quote: `author: ${self.author}` }];
-    }
-    const phrase = publisher.aliases
-      .flatMap(claimPatterns)
-      .map((pattern) => pattern.exec(description)?.[0])
-      .find((found) => found !== undefined);
-    return phrase === undefined ? [] : [{ publisher, quote: phrase.trim() }];
-  });
-};
-
-/** Companies whose name appears as a word in the text. This is a hint, not a claim. */
-export const findMentions = (registry: RegistryData, text: string): readonly Publisher[] => {
-  const normalized = asSeen(text);
-  return registry.publishers.filter((publisher) =>
-    publisher.aliases.some((alias) => isMentioned(normalized, alias))
+/** One entry per company. The first one is kept. */
+const withoutRepeats = (mentions: readonly Mention[]): readonly Mention[] =>
+  mentions.filter(
+    ({ company }, index) =>
+      mentions.findIndex((other) => isSameCompany(other.company, company)) === index
   );
+
+const isAuthorOf = (company: string, { author }: SelfDescription): boolean =>
+  author !== null && isSameCompany(authorName(author), company);
+
+/**
+ * The companies that a skill names: first the ones that it says it is from, then the ones that
+ * the reviewer recognised. Being named as the author is a claim too.
+ */
+export const findMentions = (
+  self: readonly SelfDescription[],
+  recognised: readonly string[]
+): readonly Mention[] => {
+  const byReviewer = recognised.map((company): Mention => {
+    const claiming = self.find((one) => isAuthorOf(company, one));
+    return { company, claim: claiming ? `author: ${claiming.author}` : null };
+  });
+  // The reviewer knows how a company writes its name: "Google", not "Google LLC".
+  const properName = (company: string): string =>
+    recognised.find((one) => isSameCompany(one, company)) ?? company;
+  const byItself = self
+    .flatMap(findClaims)
+    .map(({ company, claim }): Mention => ({ company: properName(company), claim }));
+  const claimed = [...byItself, ...byReviewer.filter(({ claim }) => claim !== null)];
+  return withoutRepeats([...claimed, ...byReviewer]);
 };
 
-/** Whether a name with a company in it means that company, and not the ordinary word. */
-export const isNamedAfter = (name: string, { aliases, isOrdinaryWord }: Publisher): boolean =>
-  isOrdinaryWord !== true || aliases.includes(asSeen(name));
+/** The first author that is neither the one who published the skill nor a company it names. */
+export const findOtherAuthor = (
+  self: readonly SelfDescription[],
+  publishers: readonly string[],
+  mentions: readonly Mention[]
+): string | null => {
+  const isPublisher = (author: string): boolean =>
+    publishers.some((name) => compact(name) === compact(author) || isSameCompany(name, author));
+  const isMentioned = (author: string): boolean =>
+    mentions.some(({ company }) => isSameCompany(company, author));
+  const authors = self.map(({ author }) => authorName(author ?? "")).filter(Boolean);
+  return authors.find((author) => !isPublisher(author) && !isMentioned(author)) ?? null;
+};
 
 const isOneTypoApart = (a: string, b: string): boolean => {
-  if (Math.abs(a.length - b.length) > 1) return false;
+  if (a === b || Math.abs(a.length - b.length) > 1) return false;
   const start = [...a].findIndex((char, index) => char !== b[index]);
   if (start === -1) return true;
   const [restA, restB] = [a.slice(start), b.slice(start)];
@@ -81,11 +113,16 @@ const isOneTypoApart = (a: string, b: string): boolean => {
   return replaced || added || removed || swapped;
 };
 
-/** The official account that this one imitates, such as "vercel-labs" for "vercel-lab". */
-export const imitatedAccount = (registry: RegistryData, repo: string): string | null => {
-  if (publisherOfRepo(registry, repo) !== null) return null;
-  const owner = ownerOf(repo);
-  const isImitated = (official: string): boolean =>
-    official.length >= MIN_IMITATED_LENGTH && isOneTypoApart(owner, official.toLowerCase());
-  return registry.publishers.flatMap((publisher) => publisher.owners).find(isImitated) ?? null;
+/** Whether an account is called almost like a company, such as "vercell". */
+export const imitates = (login: string, company: string): boolean => {
+  const { exact, spellings } = readCompanyName(company);
+  const written = compact(login);
+  if (spellings.has(written)) return false;
+  return [...exact].some(
+    (name) => name.length >= MIN_IMITATED_LENGTH && isOneTypoApart(written, name)
+  );
 };
+
+/** Whether an account is called like a company, such as "getstripe". */
+export const isCalledLike = (login: string, company: string): boolean =>
+  readCompanyName(company).spellings.has(compact(login));

@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import { it } from "@effect/vitest";
+import { Effect, Layer, Schema } from "effect";
+import { Claude, ClaudeUnavailable } from "../src/core/claude.ts";
+import type { Danger } from "../src/core/dangers.ts";
+import { Reviewer } from "../src/core/reviewer.ts";
+import type { Excused } from "../src/core/reviewer.ts";
+
+type Admission = Readonly<{ number: number; statedQuote: string; role: "does" | "mentions" }>;
+
+const DELETES: Danger = { kind: "deletes files", file: "SKILL.md", line: "rm -rf ~/cache" };
+const OPENS: Danger = { kind: "opens a server to the network", file: "a.sh", line: "0.0.0.0" };
+const REQUEST = {
+  name: "cleaner",
+  descriptions: ["cleaner: Deletes old cache folders."],
+  dangers: [DELETES, OPENS],
+};
+const QUOTE = "Deletes old cache folders";
+const NOT_SAID: Admission = { number: 2, statedQuote: "", role: "does" };
+
+const isExcused = ({ stated, mentioned }: Excused): boolean => stated.length + mentioned.length > 0;
+
+/** Asks about the dangers of a skill, while Claude gives these answers one after the other. */
+const excuseWith = (
+  ...answers: readonly (readonly Admission[])[]
+): Effect.Effect<Excused, ClaudeUnavailable> => {
+  const waiting = [...answers];
+  const claude = Layer.succeed(Claude, {
+    ask: ({ answer }) =>
+      Schema.decodeUnknownEffect(answer)({ answers: waiting.shift() }).pipe(
+        Effect.mapError(({ message }) => new ClaudeUnavailable({ reason: message }))
+      ),
+  });
+  return Reviewer.pipe(
+    Effect.flatMap((reviewer) => reviewer.findExcused(REQUEST)),
+    Effect.provide(Reviewer.layer.pipe(Layer.provide(claude)))
+  );
+};
+
+it.effect("admission: a danger is excused when both answers find it in the description", () =>
+  Effect.gen(function* () {
+    const said = [{ number: 1, statedQuote: QUOTE, role: "does" as const }, NOT_SAID];
+    assert.deepEqual(yield* excuseWith(said, said), { stated: [DELETES], mentioned: [] });
+  })
+);
+
+it.effect("admission: one answer alone excuses nothing", () =>
+  Effect.gen(function* () {
+    const said = [{ number: 1, statedQuote: QUOTE, role: "does" as const }, NOT_SAID];
+    const notSaid = [{ ...NOT_SAID, number: 1 }, NOT_SAID];
+    assert.equal(isExcused(yield* excuseWith(said, notSaid)), false);
+    assert.equal(isExcused(yield* excuseWith(said, [])), false);
+  })
+);
+
+it.effect("admission: a quote that is not in the description excuses nothing", () =>
+  Effect.gen(function* () {
+    const quotes = ["Opens a server for everyone", "cache", ""];
+    const excused = yield* Effect.forEach(quotes, (statedQuote) => {
+      const answer = [{ number: 1, statedQuote, role: "does" as const }, NOT_SAID];
+      return excuseWith(answer, answer);
+    });
+    assert.deepEqual(excused.map(isExcused), [false, false, false]);
+  })
+);
+
+it.effect("admission: two answers about the same danger that disagree excuse nothing", () =>
+  Effect.gen(function* () {
+    const answer = [
+      { number: 1, statedQuote: QUOTE, role: "mentions" as const },
+      { number: 1, statedQuote: "", role: "does" as const },
+    ];
+    assert.equal(isExcused(yield* excuseWith(answer, answer)), false);
+  })
+);
+
+it.effect("admission: a danger that a skill only talks about is not called its doing", () =>
+  Effect.gen(function* () {
+    const answer = [{ number: 2, statedQuote: "", role: "mentions" as const }];
+    assert.deepEqual(yield* excuseWith(answer, answer), { stated: [], mentioned: [OPENS] });
+  })
+);

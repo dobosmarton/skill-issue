@@ -1,8 +1,8 @@
 import type { Offer } from "../core/offers.ts";
 import { isInside } from "../core/skill-path.ts";
 
-const isNamed = ({ name, aliases }: Offer, names: readonly string[]): boolean =>
-  [name, ...aliases].some((one) => names.includes(one));
+const isNamed = ({ name, skillNames }: Offer, names: readonly string[]): boolean =>
+  [name, ...skillNames].some((one) => names.includes(one));
 
 /** The smallest skill or plugin around a file, such as the skill that a script belongs to. */
 const findAround = (offers: readonly Offer[], path: string): readonly Offer[] => {

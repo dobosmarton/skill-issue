@@ -7,6 +7,7 @@ import { it } from "@effect/vitest";
 import { Effect, Layer, Schema } from "effect";
 import { KeyValueStore, Persistence } from "effect/persistence";
 import { TestClock } from "effect/testing";
+import { forgetExpired } from "../src/core/proof/forget-expired.ts";
 import { remembered } from "../src/core/proof/remembered.ts";
 import { Unanswered } from "../src/core/proof/unanswered.ts";
 
@@ -61,5 +62,20 @@ it.effect("memory: a damaged file is replaced", () =>
     assert.equal(yield* askIn(folder, () => answers), "answer 2");
     assert.equal(yield* askIn(folder, () => answers), "answer 3");
     assert.equal(yield* askIn(folder, () => answers), "answer 3");
+  })
+);
+
+it.effect("memory: answers are only deleted when they no longer count", () =>
+  Effect.gen(function* () {
+    const folder = newFolder();
+    writeFileSync(join(folder, "not-an-answer"), "something else");
+    yield* askIn(folder, () => Effect.succeed("answer"));
+    const cleanUp = forgetExpired(folder).pipe(Effect.provide(NodeServices.layer));
+    yield* TestClock.adjust("6 days");
+    yield* cleanUp;
+    assert.equal(readdirSync(folder).length, 2);
+    yield* TestClock.adjust("2 days");
+    yield* cleanUp;
+    assert.deepEqual(readdirSync(folder), ["not-an-answer"]);
   })
 );

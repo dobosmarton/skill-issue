@@ -46,6 +46,10 @@ export type HookOutput = Readonly<{
 
 export const PASS: HookOutput = {};
 
+/** Lets the action go on, and tells the user something about it. */
+export const passWith = (remarks: readonly string[]): HookOutput =>
+  remarks.length === 0 ? PASS : { systemMessage: `skill-issue: ${remarks.join(" ")}` };
+
 /** Stops something the agent wants to do. The agent reads the reason. */
 export const denyTool = (reason: string): HookOutput => ({
   hookSpecificOutput: {

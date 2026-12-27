@@ -43,11 +43,11 @@ const isReal = Effect.fnUntraced(function* (
 });
 
 /** Asks each list for the websites with the company's name, and for the account's own website. */
-export const rank = Effect.fnUntraced(function* ({
-  company,
-  account,
-}: Question): Effect.fn.Return<readonly Ranking[], Unanswered, HostNames | WebsiteLists> {
-  const own = websiteOf(plainHostOf(account.homepage));
+export const rank = Effect.fnUntraced(function* (
+  company: CompanyName,
+  homepage: string | null
+): Effect.fn.Return<readonly Ranking[], Unanswered, HostNames | WebsiteLists> {
+  const own = websiteOf(plainHostOf(homepage));
   const labels = new Set([...company.spellings, ...(own === null ? [] : [labelOf(own)])]);
   const lists = yield* (yield* WebsiteLists).find({ labels, whole: company.exact });
   return yield* Effect.forEach(

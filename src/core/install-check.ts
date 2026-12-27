@@ -1,89 +1,101 @@
-import { Effect } from "effect";
-import type { Accounts } from "./accounts.ts";
-import { assess } from "./assess.ts";
+import { Array as Arr, Effect } from "effect";
+import { Accounts } from "./accounts.ts";
+import type { Account } from "./accounts.ts";
 import type { Assessment } from "./assessment.ts";
-import { findClaims, findMentions } from "./claims.ts";
+import { findClaims } from "./claims.ts";
+import type { Claim } from "./claims.ts";
 import type { RepositoryUnavailable } from "./errors.ts";
 import { toFileMap } from "./git.ts";
 import type { InstallRequest } from "./install-command.ts";
-import { readSkills, toSubject } from "./offers.ts";
+import { readSkills } from "./offers.ts";
 import type { Offer } from "./offers.ts";
-import { publisherOfHost, publisherOfRepo, Registry } from "./registry.ts";
-import type { RegistryData } from "./registry.ts";
+import { AccountProof, isDisproved } from "./proof/account-proof.ts";
+import { isSameCompany } from "./proof/company-name.ts";
+import { KnownWebsites } from "./proof/known-websites.ts";
 import { Repositories } from "./repositories.ts";
 import type { Repository } from "./repository.ts";
-import type { FileMap } from "./skill-files.ts";
 import { hostOf, toSlug } from "./source.ts";
+import { describeFalseClaim } from "./verdict/name-problems.ts";
 
-type Services = Accounts | Registry | Repositories;
+type Services = Accounts | AccountProof | KnownWebsites | Repositories;
+type OfferClaim = Readonly<{ skill: string; claim: Claim }>;
 
-const CHECK_CONCURRENCY = 3;
-/** Sites where anyone can publish. Their names do not say who published something. */
-const CODE_HOSTS = new Set(["github.com", "gitlab.com"]);
 const LOCAL_PATH = /^[./~]/;
+/** Each one means more questions to others, and the user is waiting. */
+const MAX_COMPANIES = 5;
 
-/** Finds websites that carry a company's name but are not the company's. */
-export const checkWebsite = (source: string, registry: RegistryData): Assessment | null => {
+/** Finds websites that offer skills under a company's name, but are not the company's. */
+export const checkWebsite = Effect.fnUntraced(function* (
+  source: string
+): Effect.fn.Return<Assessment | null, never, KnownWebsites> {
   const host = LOCAL_PATH.test(source) ? null : hostOf(source);
-  if (host === null || CODE_HOSTS.has(host) || publisherOfHost(registry, host)) return null;
-  const [named] = findMentions(registry, host.replace(/\./g, " "));
-  if (!named) return null;
+  const original = host === null ? null : yield* (yield* KnownWebsites).imitatedBy(host);
+  if (original === null) return null;
   return {
     verdict: "blocked",
-    headline: `${host} uses the name ${named.name}, but it is not one of ${named.name}'s websites.`,
-    details: [`${named.name}'s own sites: ${named.domains.join(", ")}.`],
+    headline: `${host} offers skills under the name of ${original}, but it is another website.`,
+    details: ["Anyone can buy a website with a company's name in it."],
   };
-};
+});
 
-const filesInFolder = (files: FileMap, folder: string): FileMap => {
-  if (folder === "") return files;
-  const inside = [...files].filter(([path]) => path.startsWith(`${folder}/`));
-  return new Map(inside.map(([path, blob]) => [path.slice(folder.length + 1), blob]));
-};
+/** One claim for each company that the offered skills say they are from. */
+const findOfferClaims = (offers: readonly Offer[]): readonly OfferClaim[] =>
+  Arr.dedupeWith(
+    offers.flatMap(({ name, self }) =>
+      self.flatMap(findClaims).map((claim) => ({ skill: name, claim }))
+    ),
+    (one, other) => isSameCompany(one.claim.company, other.claim.company)
+  );
 
-const namesOf = ({ name, aliases }: Offer): readonly string[] => [name, ...aliases];
-
-/** Most skills claim nothing and share no official name; those skip the slow comparison. */
-const needsComparison = (offer: Offer, registry: RegistryData): boolean =>
-  namesOf(offer).some((name) => registry.officialSkills.has(name.toLowerCase())) ||
-  offer.self.some((self) => findClaims(registry, self).length > 0);
+/** Only a claim that is certainly false stops an installation. */
+const disprove = Effect.fnUntraced(function* (
+  { skill, claim }: OfferClaim,
+  account: Account
+): Effect.fn.Return<Assessment | null, never, AccountProof> {
+  if (isSameCompany(account.login, claim.company)) return null;
+  const finding = yield* (yield* AccountProof).relate(claim.company, account);
+  if (!isDisproved(finding)) return null;
+  const { verdict, headline, details } = describeFalseClaim(skill, claim);
+  const source = `It comes from the GitHub account ${account.login}.`;
+  return { verdict, headline, details: [...details, source] };
+});
 
 /** Finds the first impostor among the skills an install command would add from a repository. */
 const checkRepository = Effect.fnUntraced(function* (
   repository: Repository,
-  slug: string,
   wanted: readonly string[]
-): Effect.fn.Return<Assessment | null, RepositoryUnavailable, Services> {
-  const registry = yield* Registry;
+): Effect.fn.Return<Assessment | null, RepositoryUnavailable, Accounts | AccountProof> {
   const files = toFileMap(yield* repository.entries(""));
-  const isWanted = (offer: Offer): boolean =>
-    wanted.length === 0 || namesOf(offer).some((name) => wanted.includes(name));
-  const offered = yield* readSkills(repository, files);
-  const suspicious = offered.filter((skill) => isWanted(skill) && needsComparison(skill, registry));
+  const isWanted = ({ name, skillNames }: Offer): boolean =>
+    wanted.length === 0 || [name, ...skillNames].some((one) => wanted.includes(one));
+  const claims = findOfferClaims((yield* readSkills(repository, files)).filter(isWanted));
+  if (claims.length === 0) return null;
+  const owner = yield* (yield* Accounts)
+    .ownerOf(repository.slug)
+    .pipe(Effect.orElseSucceed(() => null));
+  if (owner === null) return null;
   const results = yield* Effect.forEach(
-    suspicious,
-    (skill) => assess(toSubject(skill, filesInFolder(files, skill.folder), slug, null)),
-    { concurrency: CHECK_CONCURRENCY }
+    claims.slice(0, MAX_COMPANIES),
+    (claim) => disprove(claim, owner.account),
+    { concurrency: "unbounded" }
   );
-  return results.find((result) => result.verdict === "blocked") ?? null;
+  return results.find((result) => result !== null) ?? null;
 });
 
 /**
- * Checks a source before anything is downloaded into a skills folder. Unknown publishers and
- * unreachable sources pass here: the skill still has to be approved before it can run, so the
- * user is asked only once.
+ * Checks a source before anything is downloaded into a skills folder. Only a false claim to be
+ * from a company stops it. Everything else passes here: the skill gets a full check before it can
+ * run, so the user is asked only once.
  */
 export const checkInstall = Effect.fnUntraced(function* ({
   source,
   skills,
 }: InstallRequest): Effect.fn.Return<Assessment | null, never, Services> {
-  const registry = yield* Registry;
   const slug = toSlug(source);
-  if (slug === null) return checkWebsite(source, registry);
-  if (publisherOfRepo(registry, slug) !== null) return null;
+  if (slug === null) return yield* checkWebsite(source);
   const repositories = yield* Repositories;
   return yield* repositories.open(slug).pipe(
-    Effect.flatMap((repository) => checkRepository(repository, slug, skills)),
+    Effect.flatMap((repository) => checkRepository(repository, skills)),
     Effect.orElseSucceed(() => null)
   );
 });

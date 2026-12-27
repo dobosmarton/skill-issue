@@ -9,6 +9,12 @@
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/dist/hook.js\"",
             "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/dist/prepare.js\"",
+            "timeout": 120,
+            "async": true
           }
         ]
       }
