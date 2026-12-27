@@ -104,6 +104,7 @@ npm run website            # builds the website into dist/website and starts it
 npm run lint:fix           # fixes what oxlint can fix by itself
 npm run format             # formats everything with Prettier
 npm run build-index        # refresh the list of official skills
+npm run build-website-list # refresh the list of well-known websites
 npm run verify-publishers  # needs the gh CLI
 claude --plugin-dir ./plugin  # try it
 ```
@@ -117,6 +118,7 @@ Coding agents look up how Effect is really used in a copy of its source, `repos/
 - `checker.ts` checks and approves installed skills; `install-check.ts` checks a source before it is installed.
 - `assess.ts` finds out who published a skill, and `mismatch.ts` explains why a skill matches nobody. To add a reason, add one function to its `EXPLANATIONS` list. `accounts.ts` asks GitHub who owns a repository.
 - `behaviour.ts` finds out what a skill does, from the facts (`facts.ts`) and a review (`reviewer.ts`).
+- `proof/` finds out whether a GitHub account belongs to a company, without a list of companies. **Neither the plugin nor the website uses it yet**; it will replace `data/publishers.json`. `survey.ts` finds the websites with the company's name, `sources.ts` looks for ties between them and the account, and `rule.ts` decides. To add a source, add one function to `SOURCES`. The cases it is tested on are in [`test/data`](test/data/README.md).
 - `Registry`, `Accounts`, `Repositories`, `Approvals` and `Reviewer` are Effect services that can be swapped.
 
 `src/claude-code/` connects the engine to Claude Code: `respond.ts` answers its hooks, `installed-skills.ts` finds the skills on this computer, and `claude-reviewer.ts` asks Claude for a review.
@@ -128,3 +130,5 @@ Coding agents look up how Effect is really used in a copy of its source, `repos/
 ## License
 
 [MIT](LICENSE). The plugin contains [Effect](https://effect.website), which has [its own MIT license](plugin/dist/EFFECT-LICENSE).
+
+`data/majestic.txt.gz` holds the first 200,000 websites of the [Majestic Million](https://majestic.com/reports/majestic-million) by Majestic, under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Only their names and order were kept.

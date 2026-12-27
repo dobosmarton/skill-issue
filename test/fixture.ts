@@ -190,8 +190,9 @@ export const createWorld = (
     publish: (slug, files) => commitTo(join(github, slug), files),
     register: (slug, account): void => {
       const login = slug.split("/")[0] ?? slug;
-      const unproven = { isPersonal: false, website: null, isWebsiteProven: false };
-      accounts.set(slug, { login, ...unproven, ...account });
+      const unknown = { name: null, homepage: null, website: null };
+      const unproven = { isPersonal: false, isWebsiteProven: false };
+      accounts.set(slug, { login, ...unknown, ...unproven, ...account });
     },
     install: (name, files, source): void => {
       writeFiles(join(configDir, "skills", name), files);

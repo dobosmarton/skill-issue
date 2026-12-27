@@ -7,7 +7,11 @@ import { hostOf, isSlug } from "./source.ts";
 /** The owner of a repository, as GitHub knows it. */
 export type Account = Readonly<{
   login: string;
+  /** The name on its profile. Anyone can fill in any name. */
+  name: string | null;
   isPersonal: boolean;
+  /** The address on its profile, exactly as it was filled in. */
+  homepage: string | null;
   /** Anyone can fill in any website, so without proof this is only what the account says. */
   website: string | null;
   isWebsiteProven: boolean;
@@ -38,10 +42,13 @@ const RETRY_AFTER = "1 minute";
 /** Everyone can have a page there, so it says nothing about who someone is. */
 const SHARED_HOST = /(^|\.)github\.(com|io)$/;
 
+const NO_PROFILE = { name: null, homepage: null, website: null, isWebsiteProven: false };
+
 const RepositoryAnswer = Schema.Struct({
   owner: Schema.Struct({ login: Schema.String, type: Schema.String }),
 });
 const OrganisationAnswer = Schema.Struct({
+  name: Schema.optionalKey(Schema.NullOr(Schema.String)),
   blog: Schema.optionalKey(Schema.NullOr(Schema.String)),
   /** GitHub sets this only while the website on the profile is one that was proven. */
   is_verified: Schema.optionalKey(Schema.Boolean),
@@ -63,14 +70,18 @@ const findOwner = Effect.fnUntraced(
       .get(`/repos/${slug}`)
       .pipe(Effect.flatMap(HttpClientResponse.schemaBodyJson(RepositoryAnswer)));
     const { login, type } = owner;
-    if (type !== "Organization") {
-      return { login, isPersonal: true, website: null, isWebsiteProven: false };
-    }
+    if (type !== "Organization") return { ...NO_PROFILE, login, isPersonal: true };
     const organisation = yield* client
       .get(`/orgs/${login}`)
       .pipe(Effect.flatMap(HttpClientResponse.schemaBodyJson(OrganisationAnswer)));
-    const isWebsiteProven = organisation.is_verified === true;
-    return { login, isPersonal: false, website: websiteOf(organisation), isWebsiteProven };
+    return {
+      login,
+      name: organisation.name ?? null,
+      isPersonal: false,
+      homepage: organisation.blog || null,
+      website: websiteOf(organisation),
+      isWebsiteProven: organisation.is_verified === true,
+    };
   },
   Effect.timeout(TIMEOUT),
   Effect.mapError(unavailable)

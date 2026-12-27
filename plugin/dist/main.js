@@ -8660,13 +8660,13 @@ var make11 = (values3) => {
   };
   return o;
 };
-var makeRestrictions = (field, min8, max8, normalize6 = (value3) => value3) => (values3) => {
+var makeRestrictions = (field, min8, max8, normalize5 = (value3) => value3) => (values3) => {
   const restrictions2 = [];
   for (const value3 of values3) {
     if (!Number.isInteger(value3) || value3 < min8 || value3 > max8) {
       throw new RangeError(`${field} must contain only integers between ${min8} and ${max8}`);
     }
-    restrictions2.push(normalize6(value3));
+    restrictions2.push(normalize5(value3));
   }
   return new Set(sort(restrictions2, Order3));
 };
@@ -9040,9 +9040,9 @@ var parseSegment = (input, options3) => {
   const fields = input.split(",");
   const first = splitStep(fields[0]);
   const wildcard2 = first[0] === "*";
-  const normalize6 = options3.normalize ?? ((value3) => value3);
+  const normalize5 = options3.normalize ?? ((value3) => value3);
   const add5 = wildcard2 && (first[1] === void 0 || first[1] === 1) ? constVoid : (value3) => {
-    values3.add(normalize6(value3));
+    values3.add(normalize5(value3));
   };
   for (let index2 = 0; index2 < fields.length; index2++) {
     const field = fields[index2];
@@ -19226,15 +19226,15 @@ var TemplateLiteral = class extends ASTNodeImpl {
   }
 };
 function templateLiteralParser(parts2) {
-  const normalize6 = memoize((encoded2) => {
+  const normalize5 = memoize((encoded2) => {
     if (encoded2._tag !== "Union") return encoded2;
-    const types2 = mapOrSame(encoded2.types, normalize6);
+    const types2 = mapOrSame(encoded2.types, normalize5);
     return (encoded2.options?.mode ?? "anyOf") === "anyOf" && types2 === encoded2.types ? encoded2 : new Union(types2, encoded2.options === void 0 ? void 0 : {
       ...encoded2.options,
       mode: "anyOf"
     }, encoded2.annotations, encoded2.checks, void 0, encoded2.context);
   });
-  const template2 = new TemplateLiteral(parts2.map((part) => normalize6(toEncoded(part))));
+  const template2 = new TemplateLiteral(parts2.map((part) => normalize5(toEncoded(part))));
   const tuple2 = new Arrays(false, parts2.map(partFromString), []);
   return decodeTo(template2, tuple2, templateLiteralTransformation(template2));
 }
@@ -39789,10 +39789,12 @@ var MAX_REMEMBERED = 1e3;
 var REMEMBER_FOR = "1 hour";
 var RETRY_AFTER = "1 minute";
 var SHARED_HOST = /(^|\.)github\.(com|io)$/;
+var NO_PROFILE = { name: null, homepage: null, website: null, isWebsiteProven: false };
 var RepositoryAnswer = Schema_exports.Struct({
   owner: Schema_exports.Struct({ login: Schema_exports.String, type: Schema_exports.String })
 });
 var OrganisationAnswer = Schema_exports.Struct({
+  name: Schema_exports.optionalKey(Schema_exports.NullOr(Schema_exports.String)),
   blog: Schema_exports.optionalKey(Schema_exports.NullOr(Schema_exports.String)),
   /** GitHub sets this only while the website on the profile is one that was proven. */
   is_verified: Schema_exports.optionalKey(Schema_exports.Boolean)
@@ -39807,12 +39809,16 @@ var findOwner = Effect_exports.fnUntraced(
     if (!isSlug(slug)) return yield* new AccountUnavailable({ reason: "not a repository name" });
     const { owner } = yield* client.get(`/repos/${slug}`).pipe(Effect_exports.flatMap(HttpClientResponse_exports.schemaBodyJson(RepositoryAnswer)));
     const { login, type } = owner;
-    if (type !== "Organization") {
-      return { login, isPersonal: true, website: null, isWebsiteProven: false };
-    }
+    if (type !== "Organization") return { ...NO_PROFILE, login, isPersonal: true };
     const organisation = yield* client.get(`/orgs/${login}`).pipe(Effect_exports.flatMap(HttpClientResponse_exports.schemaBodyJson(OrganisationAnswer)));
-    const isWebsiteProven = organisation.is_verified === true;
-    return { login, isPersonal: false, website: websiteOf(organisation), isWebsiteProven };
+    return {
+      login,
+      name: organisation.name ?? null,
+      isPersonal: false,
+      homepage: organisation.blog || null,
+      website: websiteOf(organisation),
+      isWebsiteProven: organisation.is_verified === true
+    };
   },
   Effect_exports.timeout(TIMEOUT),
   Effect_exports.mapError(unavailable)
@@ -40863,15 +40869,26 @@ var defaultPlaces = () => ({
   managedDir: MANAGED_DIRS[process.platform] ?? "/etc/claude-code"
 });
 
-// src/core/claims.ts
-var MIN_IMITATED_LENGTH = 5;
+// src/core/proof/company-name.ts
 var INVISIBLE = /[\u00AD\u200B-\u200F\u2060\uFEFF]/g;
 var FOREIGN_LETTERS = "\u0430\u0441\u0435\u04BB\u0456\u0458\u04CF\u043E\u0440\u0455\u0443\u0445\u03BD\u03BF\u03B1\u03B9";
 var LATIN_LETTERS = "acehijlopsyxvoai";
 var LOOKALIKES = new Map(
   [...FOREIGN_LETTERS].map((letter, index2) => [letter, LATIN_LETTERS[index2]])
 );
-var normalize5 = (text2) => [...text2.normalize("NFKC").replace(INVISIBLE, "").toLowerCase()].map((char) => LOOKALIKES.get(char) ?? char).join("");
+var NOT_PART_OF_A_NAME = new Set(
+  "the official inc llc ltd gmbh corp corporation pbc co company team engineering".split(" ")
+);
+var BEFORE = ["", ..."get use try go join with the run".split(" ")];
+var AFTER = [
+  "",
+  ..."hq lang js ml ai io app dev labs lab inc co org tech cloud data db project".split(" "),
+  ..."software team platform api".split(" ")
+];
+var asSeen = (text2) => [...text2.normalize("NFKC").replace(INVISIBLE, "").toLowerCase()].map((char) => LOOKALIKES.get(char) ?? char).join("");
+
+// src/core/claims.ts
+var MIN_IMITATED_LENGTH = 5;
 var namePattern = (alias) => alias.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "[\\s-]+");
 var MAKING = "made|created|maintained|published|built|written|provided|developed|authored|released|supported";
 var claimPatterns = (alias) => {
@@ -40889,8 +40906,8 @@ var isAuthor = (author, alias) => {
 };
 var isMentioned = (text2, alias) => new RegExp(`(^|[^a-z0-9])${namePattern(alias)}($|[^a-z0-9])`).test(text2);
 var findClaims = (registry, self) => {
-  const author = normalize5(self.author ?? "");
-  const description = normalize5(self.description ?? "");
+  const author = asSeen(self.author ?? "");
+  const description = asSeen(self.description ?? "");
   return registry.publishers.flatMap((publisher) => {
     if (publisher.aliases.some((alias) => isAuthor(author, alias))) {
       return [{ publisher, quote: `author: ${self.author}` }];
@@ -40900,12 +40917,12 @@ var findClaims = (registry, self) => {
   });
 };
 var findMentions = (registry, text2) => {
-  const normalized = normalize5(text2);
+  const normalized = asSeen(text2);
   return registry.publishers.filter(
     (publisher) => publisher.aliases.some((alias) => isMentioned(normalized, alias))
   );
 };
-var isNamedAfter = (name, { aliases, isOrdinaryWord }) => isOrdinaryWord !== true || aliases.includes(normalize5(name));
+var isNamedAfter = (name, { aliases, isOrdinaryWord }) => isOrdinaryWord !== true || aliases.includes(asSeen(name));
 var isOneTypoApart = (a, b) => {
   if (Math.abs(a.length - b.length) > 1) return false;
   const start = [...a].findIndex((char, index2) => char !== b[index2]);

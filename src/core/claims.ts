@@ -1,3 +1,4 @@
+import { asSeen } from "./proof/company-name.ts";
 import { ownerOf, publisherOfRepo } from "./registry.ts";
 import type { Publisher, RegistryData } from "./registry.ts";
 
@@ -13,18 +14,6 @@ export type Claim = Readonly<{ publisher: Publisher; quote: string }>;
 
 /** Shorter account names are one typo away from too many innocent ones. */
 const MIN_IMITATED_LENGTH = 5;
-const INVISIBLE = /[\u00AD\u200B-\u200F\u2060\uFEFF]/g;
-const FOREIGN_LETTERS = "асеһіјӏорѕухνοαι";
-const LATIN_LETTERS = "acehijlopsyxvoai";
-const LOOKALIKES: ReadonlyMap<string, string | undefined> = new Map(
-  [...FOREIGN_LETTERS].map((letter, index) => [letter, LATIN_LETTERS[index]])
-);
-
-/** Makes "Vеrcel" with a Cyrillic "е" read as "vercel". */
-const normalize = (text: string): string =>
-  [...text.normalize("NFKC").replace(INVISIBLE, "").toLowerCase()]
-    .map((char) => LOOKALIKES.get(char) ?? char)
-    .join("");
 
 /** A regular expression for a company name, in which spaces also match hyphens. */
 const namePattern = (alias: string): string =>
@@ -53,8 +42,8 @@ const isMentioned = (text: string, alias: string): boolean =>
   new RegExp(`(^|[^a-z0-9])${namePattern(alias)}($|[^a-z0-9])`).test(text);
 
 export const findClaims = (registry: RegistryData, self: SelfDescription): readonly Claim[] => {
-  const author = normalize(self.author ?? "");
-  const description = normalize(self.description ?? "");
+  const author = asSeen(self.author ?? "");
+  const description = asSeen(self.description ?? "");
   return registry.publishers.flatMap((publisher): readonly Claim[] => {
     if (publisher.aliases.some((alias) => isAuthor(author, alias))) {
       return [{ publisher, quote: `author: ${self.author}` }];
@@ -69,7 +58,7 @@ export const findClaims = (registry: RegistryData, self: SelfDescription): reado
 
 /** Companies whose name appears as a word in the text. This is a hint, not a claim. */
 export const findMentions = (registry: RegistryData, text: string): readonly Publisher[] => {
-  const normalized = normalize(text);
+  const normalized = asSeen(text);
   return registry.publishers.filter((publisher) =>
     publisher.aliases.some((alias) => isMentioned(normalized, alias))
   );
@@ -77,7 +66,7 @@ export const findMentions = (registry: RegistryData, text: string): readonly Pub
 
 /** Whether a name with a company in it means that company, and not the ordinary word. */
 export const isNamedAfter = (name: string, { aliases, isOrdinaryWord }: Publisher): boolean =>
-  isOrdinaryWord !== true || aliases.includes(normalize(name));
+  isOrdinaryWord !== true || aliases.includes(asSeen(name));
 
 const isOneTypoApart = (a: string, b: string): boolean => {
   if (Math.abs(a.length - b.length) > 1) return false;

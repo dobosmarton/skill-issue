@@ -67,6 +67,15 @@ it.effect("accounts: no website, or one that everyone can have, says nothing", (
   })
 );
 
+it.effect("accounts: the profile is passed on the way it was filled in", () =>
+  Effect.gen(function* () {
+    const full = yield* ownerIn(organisation({ name: "Acme, Inc.", blog: "https://acme.com/oss" }));
+    assert.deepEqual([full.name, full.homepage], ["Acme, Inc.", "https://acme.com/oss"]);
+    const empty = yield* ownerIn(organisation({ name: null, blog: "" }));
+    assert.deepEqual([empty.name, empty.homepage], [null, null]);
+  })
+);
+
 it.effect("accounts: a missing repository or a strange name is not an answer", () =>
   Effect.gen(function* () {
     assert.equal((yield* Effect.flip(ownerIn({}))).name, "AccountUnavailable");

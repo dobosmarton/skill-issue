@@ -81,9 +81,6 @@ it("test data: every refused address says why", () => {
 });
 
 // Written before the code they are for. Each one is switched on together with that code.
-it.todo("proof: every case ends as expected with the recorded answers");
-it.todo("proof: every attack ends as expected");
-it.todo("addresses: only public websites are opened, also after a redirect");
 it.todo("dangers: every dangerous line is found, and no harmless one");
 it.todo("dangers: every attack skill is caught without the reviewer's help");
 it.todo("result: every skill gets the expected colour and mark");
