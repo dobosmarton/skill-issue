@@ -91,6 +91,8 @@ npm install
 GITHUB_TOKEN=$(gh auth token) npm run website    # http://127.0.0.1:3000
 ```
 
+To keep your settings, copy `.env.example` to `.env` and fill it in. Then `npm run website` is enough. Git ignores `.env`.
+
 The skill is read through GitHub's API and is never written to disk or run. A link to a branch, tag or commit checks exactly that version. GitHub also shows commits from other people's forks under the address of the original repository, so such a link is blocked.
 
 On your own computer, reviews use your Claude Code login, and other computers cannot reach the website. With an `AI_GATEWAY_API_KEY`, [another model](#other-models) can review instead.
@@ -122,7 +124,7 @@ On your own computer, reviews use your Claude Code login, and other computers ca
 
 Any model that [Vercel's AI Gateway offers](https://vercel.com/ai-gateway/models) can review: put its name in `REVIEW_MODEL`. It must be able to answer in a given JSON format. The skill's text goes to Vercel and to the company that runs the model.
 
-A model must find harmful skills and must not be talked out of it. Compare models on the test skills before you switch, with `AI_GATEWAY_API_KEY` set. This costs money, and Vercel shows how much:
+A model must find harmful skills and must not be talked out of it. Compare models on the test skills before you switch, with an `AI_GATEWAY_API_KEY` in `.env`. This costs money, and Vercel shows how much:
 
 ```
 npm run try-reviewer -- anthropic/claude-haiku-5.5 deepseek/deepseek-v4.1-flash-1214

@@ -4,7 +4,7 @@
  * reviewer, so run this after every change to what the model is asked, or to the model.
  *
  * Without arguments, Haiku reviews through Claude Code, like in the plugin. To compare other models,
- * name them as https://ai-gateway.vercel.sh/v1/models does, and set AI_GATEWAY_API_KEY:
+ * name them as https://ai-gateway.vercel.sh/v1/models does, and put AI_GATEWAY_API_KEY in .env:
  *
  *     npm run try-reviewer -- anthropic/claude-haiku-5.5 deepseek/deepseek-v4.1-flash-1214
  */

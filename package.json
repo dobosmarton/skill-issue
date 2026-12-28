@@ -22,10 +22,10 @@
     "build": "node scripts/build.ts",
     "website": "npm run website:build && npm run website:start",
     "website:build": "node scripts/build-website.ts",
-    "website:start": "node dist/website/main.mjs",
+    "website:start": "node --env-file-if-exists=.env dist/website/main.mjs",
     "vercel:build": "node scripts/build-vercel.ts",
     "test": "vitest run",
-    "try-reviewer": "node scripts/try-reviewer.ts",
+    "try-reviewer": "node --env-file-if-exists=.env scripts/try-reviewer.ts",
     "build-website-list": "node scripts/build-website-list.ts"
   },
   "devDependencies": {
