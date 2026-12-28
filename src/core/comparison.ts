@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import type { Subject } from "./assessment.ts";
+import type { Match } from "./closest-version.ts";
 import { Repositories } from "./repositories.ts";
-import type { Match } from "./repository.ts";
 
 /** A skill's files next to the ones in a repository. */
 export type Comparison =

@@ -127,7 +127,8 @@ const listSkill = Effect.fnUntraced(function* (root: string): Listed {
   return entries.toSorted((a, b) => (a.path < b.path ? -1 : 1));
 });
 
-const gitBlobId = (content: Buffer): string =>
+/** The id that git gives a file, which follows from its content. */
+export const gitBlobId = (content: Buffer): string =>
   createHash("sha1").update(`blob ${content.length}\0`).update(content).digest("hex");
 
 const hashEntry = Effect.fnUntraced(function* (

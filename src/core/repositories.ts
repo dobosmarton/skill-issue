@@ -2,7 +2,9 @@ import { join } from "node:path";
 import { Cache, Clock, Context, DateTime, Effect, Exit, FileSystem, Layer, Option } from "effect";
 import type { PlatformError } from "effect/PlatformError";
 import type { ChildProcessSpawner } from "effect/process/ChildProcessSpawner";
+import { clonedRepository } from "./cloned-repository.ts";
 import { RepositoryUnavailable } from "./errors.ts";
+import type { FromRepository } from "./errors.ts";
 import { gitFor, NETWORK_RETRY } from "./git.ts";
 import type { RunGit } from "./git.ts";
 import { openRepository } from "./repository.ts";
@@ -95,9 +97,28 @@ const openRemote = Effect.fnUntraced(function* (
   else if ((yield* Clock.currentTimeMillis) - updatedAt >= FRESH_MS) yield* refresh(remote);
 
   const git = inClone(remote);
-  return openRepository(remote.slug, (args, input) =>
-    git(args, input).pipe(Effect.provideContext(services))
+  return openRepository(
+    clonedRepository(remote.slug, (args, input) =>
+      git(args, input).pipe(Effect.provideContext(services))
+    )
   );
+});
+
+/** Keeps repositories open for a while, so that a check asks for each of them only once. */
+export const keepOpen = Effect.fnUntraced(function* (
+  open: (slug: string) => FromRepository<Repository>
+): Effect.fn.Return<Repositories["Service"]> {
+  const openValid = (slug: string): FromRepository<Repository> =>
+    isSlug(slug)
+      ? open(slug)
+      : Effect.fail(
+          new RepositoryUnavailable({ slug, reason: "it is not a valid repository name" })
+        );
+  const cache = yield* Cache.makeWith(openValid, {
+    capacity: MAX_OPEN,
+    timeToLive: (exit) => (Exit.isSuccess(exit) ? FRESH_MS : RETRY_AFTER_MS),
+  });
+  return { open: (slug) => Cache.get(cache, slug.toLowerCase()) };
 });
 
 const make = Effect.fnUntraced(function* ({
@@ -108,28 +129,20 @@ const make = Effect.fnUntraced(function* ({
   const services = yield* Effect.context<Services>();
   yield* fs.makeDirectory(cacheDir, { recursive: true });
 
-  const lookup = (slug: string): Effect.Effect<Repository, RepositoryUnavailable> => {
-    if (!isSlug(slug)) {
-      const reason = "it is not a valid repository name";
-      return Effect.fail(new RepositoryUnavailable({ slug, reason }));
-    }
+  return yield* keepOpen((slug) => {
     const url = urlFor(slug);
     const dir = join(cacheDir, `${slug.replace("/", "__")}.git`);
     const remote: Remote = { slug, url, cacheDir, dir, git: gitFor(slug, url) };
     return openRemote(remote).pipe(Effect.provideContext(services));
-  };
-  const cache = yield* Cache.makeWith(lookup, {
-    capacity: MAX_OPEN,
-    timeToLive: (exit) => (Exit.isSuccess(exit) ? FRESH_MS : RETRY_AFTER_MS),
   });
-  return { open: (slug) => Cache.get(cache, slug.toLowerCase()) };
 });
 
-/** Public GitHub repositories, kept as small local clones that hold history but no file contents. */
+/** Public GitHub repositories. */
 export class Repositories extends Context.Service<
   Repositories,
-  { readonly open: (slug: string) => Effect.Effect<Repository, RepositoryUnavailable> }
+  { readonly open: (slug: string) => FromRepository<Repository> }
 >()("skill-issue/core/Repositories") {
+  /** Keeps them as small local clones that hold history but no file contents. */
   static readonly layer = (
     options: RepositoryOptions
   ): Layer.Layer<Repositories, PlatformError, Services> =>

@@ -1,6 +1,7 @@
 import { Effect, Schedule, Stream } from "effect";
 import { ChildProcess } from "effect/process";
 import type { ChildProcessSpawner } from "effect/process/ChildProcessSpawner";
+import { fileVersion } from "./closest-version.ts";
 import { RepositoryUnavailable } from "./errors.ts";
 import type { FileMap } from "./skill-files.ts";
 
@@ -63,7 +64,7 @@ export const gitFor = (slug: string, url: string): RunGit<ChildProcessSpawner> =
     })
   );
 
-const pathInside = (folder: string, path: string): string =>
+export const pathInside = (folder: string, path: string): string =>
   folder === "" ? path : path.slice(folder.length + 1);
 
 /** Parses `git cat-file --batch` output: a "<id> blob <size>" line, the content, a newline. */
@@ -99,7 +100,8 @@ export type TreeEntry = Readonly<{
   kind: "file" | "link" | "submodule";
 }>;
 
-const kindOf = (mode: string): TreeEntry["kind"] => {
+/** What git's number for a kind of file stands for. */
+export const kindOf = (mode: string): TreeEntry["kind"] => {
   if (mode === "120000") return "link";
   return mode === "160000" ? "submodule" : "file";
 };
@@ -114,10 +116,7 @@ export const parseTree = (output: string, folder: string): readonly TreeEntry[] 
 export const toFileMap = (entries: readonly TreeEntry[]): FileMap =>
   new Map(entries.filter(({ kind }) => kind !== "submodule").map(({ path, id }) => [path, id]));
 
-/** One file version, as it appears in the set returned by `parseHistory`. */
-export const fileVersion = (path: string, blob: string): string => `${blob} ${path}`;
-
-/** Parses `git log --raw -z` output into every file version ever published. */
+/** Parses `git log --raw -z` output into every `fileVersion` ever published. */
 export const parseHistory = (output: string, folder: string): ReadonlySet<string> => {
   const fields = output.split("\0");
   const versions = fields.flatMap((field, index) => {

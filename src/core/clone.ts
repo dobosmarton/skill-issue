@@ -1,12 +1,10 @@
 import { Effect } from "effect";
 import { RepositoryUnavailable } from "./errors.ts";
+import type { FromRepository, ReadingRepository } from "./errors.ts";
 import type { RunGit } from "./git.ts";
 
 /** A local clone, and git bound to it. */
 export type Clone = Readonly<{ slug: string; git: RunGit }>;
-
-export type FromRepository<A> = Effect.Effect<A, RepositoryUnavailable>;
-export type ReadingRepository<A> = Effect.fn.Return<A, RepositoryUnavailable>;
 
 /** Git failing on a clone we already have means the answer would be wrong, not empty. */
 export const read = Effect.fnUntraced(function* (
