@@ -1,9 +1,0 @@
-# Only what the website is built from.
-*
-!package.json
-!package-lock.json
-!tsconfig.json
-!vite.config.ts
-!data
-!scripts
-!src

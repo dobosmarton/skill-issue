@@ -8,7 +8,7 @@ import type { Scope } from "effect";
 import { Claude } from "../src/core/claude.ts";
 import type { ClaudeUnavailable } from "../src/core/claude.ts";
 import { claudeApi } from "../src/web/claude-api.ts";
-import { limiter } from "./website-fixture.ts";
+import { memoryLimiter } from "../src/web/visitor-limits.ts";
 
 type Reply = Readonly<{ stop_reason: string; text: string }>;
 type PretendApi = Readonly<{ baseURL: string; requests: string[] }>;
@@ -54,7 +54,7 @@ const startPretendApi = (reply: Reply): Effect.Effect<PretendApi, never, Scope.S
   );
 
 const claudeAt = (baseURL: string, questionsPerDay = 5): Layer.Layer<Claude> =>
-  claudeApi({ apiKey: "test", questionsPerDay, baseURL }).pipe(Layer.provide(limiter));
+  claudeApi({ apiKey: "test", questionsPerDay, baseURL }).pipe(Layer.provide(memoryLimiter));
 
 const ask: Effect.Effect<string, ClaudeUnavailable, Claude> = Claude.pipe(
   Effect.flatMap((claude) => claude.ask(QUESTION)),

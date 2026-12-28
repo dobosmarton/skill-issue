@@ -1,7 +1,8 @@
 # plugin/dist is build output, but it is committed on purpose: it is what users run.
 
-# The built website, and the repositories it has downloaded
+# The built website, and what it has looked up
 /dist/
+/.vercel/
 /.website-data/
 
 # Installed packages

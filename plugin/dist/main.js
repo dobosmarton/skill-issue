@@ -42391,8 +42391,9 @@ var ADDRESS3 = "https://tranco-list.eu/top-1m.csv.zip";
 var DOWNLOAD_TIMEOUT = "30 seconds";
 var DOWNLOAD_EVERY = "30 days";
 var MIN_LENGTH2 = 5e5;
-var download = Effect_exports.fnUntraced(
-  function* (client, file2) {
+var downloadTranco = Effect_exports.fnUntraced(
+  function* (file2) {
+    const client = (yield* HttpClient_exports.HttpClient).pipe(HttpClient_exports.filterStatusOk);
     const response = yield* client.get(ADDRESS3);
     const archive = Buffer.from(yield* response.arrayBuffer);
     const csv = yield* Effect_exports.tryPromise({ try: () => firstFileInZip(archive), catch: toError2 });
@@ -42405,14 +42406,13 @@ var download = Effect_exports.fnUntraced(
   Effect_exports.timeout(DOWNLOAD_TIMEOUT),
   Effect_exports.mapError(unansweredBy(SOURCE5))
 );
+var readTranco = (file2) => readList(file2).pipe(Effect_exports.mapError(unansweredBy(SOURCE5)));
 var keepTranco = Effect_exports.fnUntraced(function* (dir) {
-  const fs = yield* FileSystem_exports.FileSystem;
-  const client = (yield* HttpClient_exports.HttpClient).pipe(HttpClient_exports.filterStatusOk);
-  const provideFiles = Effect_exports.provideService(FileSystem_exports.FileSystem, fs);
-  yield* fs.makeDirectory(dir, { recursive: true });
+  const services = yield* Effect_exports.context();
+  yield* (yield* FileSystem_exports.FileSystem).makeDirectory(dir, { recursive: true });
   const file2 = join6(dir, "tranco.txt.gz");
-  const read4 = readList(file2).pipe(Effect_exports.mapError(unansweredBy(SOURCE5)), provideFiles);
-  const refresh3 = download(client, file2).pipe(provideFiles);
+  const read4 = readTranco(file2).pipe(Effect_exports.provideContext(services));
+  const refresh3 = downloadTranco(file2).pipe(Effect_exports.provideContext(services));
   const refreshMonthly = yield* remembered(SOURCE5, Schema_exports.Void, () => refresh3, DOWNLOAD_EVERY);
   return Effect_exports.gen(function* () {
     const refreshed = yield* Effect_exports.result(refreshMonthly(ADDRESS3));
@@ -42443,6 +42443,7 @@ var findIn = (list, { labels: labels2, whole }) => {
 };
 var make63 = Effect_exports.fnUntraced(function* ({
   majesticFile,
+  trancoFile,
   dir
 }) {
   const services = yield* Effect_exports.context();
@@ -42450,7 +42451,7 @@ var make63 = Effect_exports.fnUntraced(function* ({
     Effect_exports.mapError(unansweredBy("Majestic")),
     Effect_exports.provideContext(services)
   );
-  const tranco = yield* keepTranco(dir);
+  const tranco = trancoFile === void 0 ? yield* keepTranco(dir) : readTranco(trancoFile).pipe(Effect_exports.provideContext(services));
   const lists = yield* Effect_exports.all([majestic, tranco], { concurrency: "unbounded" }).pipe(
     Effect_exports.cachedWithTTL((exit3) => Exit_exports.isSuccess(exit3) ? RELOAD_AFTER : RETRY_AFTER5)
   );
@@ -42669,11 +42670,11 @@ var SkillDirectory = class _SkillDirectory extends Context_exports.Service()("sk
 var answersIn = (dir) => join7(dir, "answers");
 var outsideWorld = ({
   dir,
-  majesticFile,
-  githubToken
+  githubToken,
+  ...files
 }) => {
   const accounts = Accounts.layer(githubToken === void 0 ? {} : { token: githubToken });
-  const lists = WebsiteLists.layer({ dir: join7(dir, "lists"), majesticFile });
+  const lists = WebsiteLists.layer({ dir: join7(dir, "lists"), ...files });
   const proof = AccountProof.layer.pipe(
     Layer_exports.provide(Layer_exports.mergeAll(HostNames.layer, McpRegistry.layer, WebPages.layer))
   );
@@ -42945,14 +42946,14 @@ var readTree = (clone2, commit, folder) => {
     Effect_exports.map((output) => parseTree(output, folder))
   );
 };
-var download2 = Effect_exports.fnUntraced(function* ({ slug, git }, blobs) {
+var download = Effect_exports.fnUntraced(function* ({ slug, git }, blobs) {
   const { ok } = yield* git(FETCH_BLOBS.split(" "), blobs.join("\n"));
   if (!ok) return yield* new RepositoryUnavailable({ slug, reason: "its files are unavailable" });
 }, Effect_exports.retry(NETWORK_RETRY));
 var readFiles = Effect_exports.fnUntraced(function* (clone2, wanted) {
   const { git } = clone2;
   const blobs = [...new Set(wanted)];
-  yield* Effect_exports.forEach(Array_exports.chunksOf(blobs, FETCH_BATCH), (batch) => download2(clone2, batch), {
+  yield* Effect_exports.forEach(Array_exports.chunksOf(blobs, FETCH_BATCH), (batch) => download(clone2, batch), {
     discard: true
   }).pipe(Effect_exports.ignore);
   const listed = yield* git(["cat-file", "--batch-check"], blobs.join("\n"));

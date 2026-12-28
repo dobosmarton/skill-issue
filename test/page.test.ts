@@ -5,6 +5,7 @@ import type { Choice, Found, Report } from "../src/web/api.ts";
 import { findAnswer } from "../src/web/page/find-answer.ts";
 import type { Answer } from "../src/web/page/find-answer.ts";
 import { readPlace } from "../src/web/page/place.ts";
+import { askFind } from "../src/web/page/questions.ts";
 import { countKinds, needsHeadline, titleOf, wordsFor } from "../src/web/page/words.ts";
 
 const unknown: Assessment = {
@@ -60,6 +61,13 @@ it("page: a link to several skills lets the visitor choose", async () => {
 it("page: a link that cannot be checked shows the server's explanation", async () => {
   vi.stubGlobal("fetch", async () => Response.json({ message: "Not a link." }, { status: 422 }));
   assert.equal((await askedFor("?link=hello")).at(-1), "Not checked");
+});
+
+it("page: a visitor whom the firewall stops is told to wait", async () => {
+  vi.stubGlobal("fetch", async () => new Response("Too Many Requests", { status: 429 }));
+  await assert.rejects(askFind("someone/skills", new AbortController().signal), {
+    message: "That was a lot of checks. Wait ten minutes and try again.",
+  });
 });
 
 it("page: a question that was left behind shows no problem", async () => {

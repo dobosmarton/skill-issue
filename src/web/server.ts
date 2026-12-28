@@ -6,60 +6,22 @@ import type { PlatformError } from "effect/PlatformError";
 import { HttpRouter, HttpServerResponse, HttpStaticServer } from "effect/http";
 import type { HttpServer } from "effect/http";
 import type { ServeError } from "effect/http/HttpServerError";
-import { HttpApiBuilder } from "effect/http-api";
-import { RateLimiter } from "effect/persistence";
-import { Api } from "./api.ts";
-import { Checks } from "./checks.ts";
-import { findVisitor, takeTurn } from "./visitor-limits.ts";
+import type { RateLimiter } from "effect/persistence";
+import type { Checks } from "./checks.ts";
+import { apiRoutes } from "./routes.ts";
+import { SECURITY_HEADERS } from "./security-headers.ts";
 
-export type Address = Readonly<{ host: string; port: number }>;
-
-/** The page loads nothing from other sites, and other sites cannot show it in a frame. */
-const SECURITY_HEADERS = {
-  "Content-Security-Policy": [
-    "default-src 'none'",
-    ...["script-src", "style-src", "font-src", "img-src", "connect-src", "form-action"].map(
-      (kind) => `${kind} 'self'`
-    ),
-    "base-uri 'none'",
-    "frame-ancestors 'none'",
-  ].join("; "),
-  "X-Content-Type-Options": "nosniff",
-  "Referrer-Policy": "no-referrer",
-  "Cross-Origin-Opener-Policy": "same-origin",
-  "Strict-Transport-Security": "max-age=31536000",
-};
-
-export const apiHandlers = HttpApiBuilder.group(
-  Api,
-  "checks",
-  Effect.fnUntraced(function* (handlers) {
-    const checks = yield* Checks;
-    const limiter = yield* RateLimiter.RateLimiter;
-    return handlers.handleAll({
-      health: () => Effect.void,
-      find: ({ query, request }) =>
-        takeTurn(limiter, "find", request).pipe(
-          Effect.andThen(checks.find(query.link)),
-          Effect.tapDefect(Effect.logError)
-        ),
-      check: ({ query, request }) =>
-        takeTurn(limiter, "check", request).pipe(
-          Effect.andThen(checks.check(query)),
-          Effect.tapDefect(Effect.logError)
-        ),
-    });
-  })
-);
+/** Other computers cannot reach it, because it may use the Claude Code of whoever starts it. */
+const THIS_COMPUTER = "127.0.0.1";
 
 const securityHeaders = HttpRouter.middleware(
   (app) => Effect.map(app, HttpServerResponse.setHeaders(SECURITY_HEADERS)),
   { global: true }
 );
 
-/** The API and the page. `pageDir` holds the built page. */
+/** The website on your own computer. `pageDir` holds the built page. */
 export const website = (
-  { host, port }: Address,
+  port: number,
   pageDir: string
 ): Layer.Layer<
   HttpServer.HttpServer | NodeServices.NodeServices,
@@ -67,12 +29,12 @@ export const website = (
   Checks | RateLimiter.RateLimiter
 > => {
   const routes = Layer.mergeAll(
-    HttpApiBuilder.layer(Api).pipe(Layer.provide(apiHandlers)),
+    apiRoutes,
     HttpStaticServer.layer({ root: pageDir, cacheControl: "no-cache" }),
     securityHeaders
   );
   // Requests are not logged, because they say what people are looking at.
-  return HttpRouter.serve(routes, { disableLogger: true, middleware: findVisitor }).pipe(
-    Layer.provideMerge(NodeHttpServer.layer(createServer, { host, port }))
+  return HttpRouter.serve(routes, { disableLogger: true }).pipe(
+    Layer.provideMerge(NodeHttpServer.layer(createServer, { host: THIS_COMPUTER, port }))
   );
 };

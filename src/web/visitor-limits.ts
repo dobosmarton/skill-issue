@@ -1,5 +1,4 @@
-import { Effect, Option, Result } from "effect";
-import { HttpMiddleware } from "effect/http";
+import { Effect, Layer, Option, Result } from "effect";
 import type { HttpServerRequest } from "effect/http";
 import { IpNetwork, NetAddress } from "effect/net";
 import { RateLimiter } from "effect/persistence";
@@ -11,19 +10,6 @@ const LIMITS = { find: 40, check: 30 };
 
 /** One visitor usually has this whole range of IPv6 addresses. */
 const IPV6_VISITOR_BITS = 64;
-
-/** Addresses that hosting providers use between their proxy and the server. */
-const SHARED_IPV4 = IpNetwork.fromStringUnsafe("100.64.0.0/10");
-const PRIVATE_IPV6 = IpNetwork.fromStringUnsafe("fc00::/7");
-
-const isInternal = (address: NetAddress.IpAddress): boolean =>
-  NetAddress.isLoopback(address) ||
-  NetAddress.isLinkLocal(address) ||
-  (NetAddress.isIpv4Address(address) && NetAddress.isPrivate(address)) ||
-  [SHARED_IPV4, PRIVATE_IPV6].some((range) => IpNetwork.contains(range, address));
-
-/** Finds the visitor's own address when a proxy stands in between. */
-export const findVisitor = HttpMiddleware.xForwardedHeaders({ trustedProxies: isInternal });
 
 export const toVisitor = (address: string): string =>
   NetAddress.ipFromString(address).pipe(
@@ -52,3 +38,6 @@ export const takeTurn = (
     )
   );
 };
+
+/** Counts in memory, so every running copy of the website counts for itself. */
+export const memoryLimiter = RateLimiter.layer.pipe(Layer.provide(RateLimiter.layerStoreMemory));

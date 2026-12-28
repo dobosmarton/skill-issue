@@ -19,9 +19,13 @@ const DOWNLOAD_EVERY = "30 days";
 /** A shorter list is a broken download. */
 const MIN_LENGTH = 500_000;
 
-/** The archive holds lines such as "1,google.com", from 1 up without gaps. */
-const download = Effect.fnUntraced(
-  function* (client: HttpClient.HttpClient, file: string) {
+/**
+ * Saves the current list in this file. The archive holds lines such as "1,google.com", from 1 up
+ * without gaps.
+ */
+export const downloadTranco = Effect.fnUntraced(
+  function* (file: string) {
+    const client = (yield* HttpClient.HttpClient).pipe(HttpClient.filterStatusOk);
     const response = yield* client.get(ADDRESS);
     const archive = Buffer.from(yield* response.arrayBuffer);
     const csv = yield* Effect.tryPromise({ try: () => firstFileInZip(archive), catch: toError });
@@ -38,6 +42,9 @@ const download = Effect.fnUntraced(
   Effect.mapError(unansweredBy(SOURCE))
 );
 
+export const readTranco = (file: string): Effect.Effect<List, Unanswered, FileSystem.FileSystem> =>
+  readList(file).pipe(Effect.mapError(unansweredBy(SOURCE)));
+
 /**
  * Keeps the Tranco list in this folder, and downloads it again once a month. An older list is
  * better than none, so a failed download only matters when there is none.
@@ -49,13 +56,11 @@ export const keepTranco = Effect.fnUntraced(function* (
   PlatformError,
   FileSystem.FileSystem | HttpClient.HttpClient | Persistence.Persistence | Scope.Scope
 > {
-  const fs = yield* FileSystem.FileSystem;
-  const client = (yield* HttpClient.HttpClient).pipe(HttpClient.filterStatusOk);
-  const provideFiles = Effect.provideService(FileSystem.FileSystem, fs);
-  yield* fs.makeDirectory(dir, { recursive: true });
+  const services = yield* Effect.context<FileSystem.FileSystem | HttpClient.HttpClient>();
+  yield* (yield* FileSystem.FileSystem).makeDirectory(dir, { recursive: true });
   const file = join(dir, "tranco.txt.gz");
-  const read = readList(file).pipe(Effect.mapError(unansweredBy(SOURCE)), provideFiles);
-  const refresh = download(client, file).pipe(provideFiles);
+  const read = readTranco(file).pipe(Effect.provideContext(services));
+  const refresh = downloadTranco(file).pipe(Effect.provideContext(services));
   const refreshMonthly = yield* remembered(SOURCE, Schema.Void, () => refresh, DOWNLOAD_EVERY);
   return Effect.gen(function* () {
     const refreshed = yield* Effect.result(refreshMonthly(ADDRESS));

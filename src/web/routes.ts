@@ -1,0 +1,45 @@
+import { Duration, Effect, Layer } from "effect";
+import { HttpEffect, HttpServerResponse } from "effect/http";
+import type { HttpServerRequest } from "effect/http";
+import { HttpApiBuilder } from "effect/http-api";
+import { RateLimiter } from "effect/persistence";
+import { Api } from "./api.ts";
+import type { Report } from "./api.ts";
+import { Checks, rememberReport } from "./checks.ts";
+import { takeTurn } from "./visitor-limits.ts";
+
+/** Only Vercel's network reads this header, and it takes it out of the answer. */
+const SHARED_CACHE = "Vercel-CDN-Cache-Control";
+
+/** Lets Vercel answer everyone else who asks for the same report. */
+const share = (report: Report): Effect.Effect<void, never, HttpServerRequest.HttpServerRequest> => {
+  const seconds = Duration.toSeconds(rememberReport(report));
+  return HttpEffect.appendPreResponseHandler((_request, response) =>
+    Effect.succeed(HttpServerResponse.setHeader(response, SHARED_CACHE, `max-age=${seconds}`))
+  );
+};
+
+export const apiHandlers = HttpApiBuilder.group(
+  Api,
+  "checks",
+  Effect.fnUntraced(function* (handlers) {
+    const checks = yield* Checks;
+    const limiter = yield* RateLimiter.RateLimiter;
+    return handlers.handleAll({
+      health: () => Effect.void,
+      find: ({ query, request }) =>
+        takeTurn(limiter, "find", request).pipe(
+          Effect.andThen(checks.find(query.link)),
+          Effect.tapDefect(Effect.logError)
+        ),
+      check: ({ query, request }) =>
+        takeTurn(limiter, "check", request).pipe(
+          Effect.andThen(checks.check(query)),
+          Effect.tap(share),
+          Effect.tapDefect(Effect.logError)
+        ),
+    });
+  })
+);
+
+export const apiRoutes = HttpApiBuilder.layer(Api).pipe(Layer.provide(apiHandlers));

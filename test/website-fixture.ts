@@ -5,12 +5,12 @@ import { Effect, Layer } from "effect";
 import type { Scope } from "effect";
 import { HttpServer } from "effect/http";
 import { HttpApiTest } from "effect/http-api";
-import { RateLimiter } from "effect/persistence";
 import type { Assessment } from "../src/core/assessment.ts";
 import { Api } from "../src/web/api.ts";
 import type { Choice, Report } from "../src/web/api.ts";
 import { Checks } from "../src/web/checks.ts";
-import { apiHandlers } from "../src/web/server.ts";
+import { apiHandlers } from "../src/web/routes.ts";
+import { memoryLimiter } from "../src/web/visitor-limits.ts";
 import { git, writeFiles } from "./fixture.ts";
 import type { Files, World } from "./fixture.ts";
 
@@ -28,15 +28,13 @@ export type Website = Readonly<{
   problem: (link: string) => Asking<string>;
 }>;
 
-export const limiter = RateLimiter.layer.pipe(Layer.provide(RateLimiter.layerStoreMemory));
-
 export const openWebsite = Effect.fnUntraced(function* (
   world: World
 ): Effect.fn.Return<Website, Error, Scope.Scope> {
   const handlers = apiHandlers.pipe(
     Layer.provide(Checks.layer),
     Layer.provide(world.services),
-    Layer.provide(limiter)
+    Layer.provide(memoryLimiter)
   );
   const context = yield* Layer.build(Layer.mergeAll(handlers, HttpServer.layerServices));
   const client = yield* HttpApiTest.groups(Api, ["checks"]).pipe(Effect.provideContext(context));

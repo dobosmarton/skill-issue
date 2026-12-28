@@ -20,7 +20,8 @@ import type { Link } from "./link.ts";
 type Checking<A, E = LinkProblem> = Effect.fn.Return<A, E, InspectionServices>;
 type RepositoryLink = Extract<Link, { kind: "repository" }>;
 
-const CHECKS_AT_ONCE = 6;
+/** A check mostly waits for others. The limit is there for the memory that its files take. */
+const CHECKS_AT_ONCE = 20;
 const MAX_REMEMBERED = 1_000;
 const MAX_DESCRIPTION = 2_000;
 const REMEMBER_REPORT = "10 minutes";
@@ -139,10 +140,14 @@ const check = Effect.fnUntraced(function* (target: Target): Checking<Report> {
   };
 });
 
-export const rememberFor = (result: Exit.Exit<Report, LinkProblem>): Duration.Input => {
-  if (!Exit.isSuccess(result)) return REMEMBER_PROBLEM;
-  return result.value.assessment.isFullyRead === false ? REMEMBER_UNREAD : REMEMBER_REPORT;
-};
+/** How long everyone who asks for the same version gets the same report. */
+export const rememberReport = ({ assessment }: Report): Duration.Input =>
+  assessment.isFullyRead === false ? REMEMBER_UNREAD : REMEMBER_REPORT;
+
+export const rememberFor: (result: Exit.Exit<Report, LinkProblem>) => Duration.Input = Exit.match({
+  onFailure: () => REMEMBER_PROBLEM,
+  onSuccess: rememberReport,
+});
 
 const make = Effect.gen(function* () {
   const services = yield* Effect.context<InspectionServices>();

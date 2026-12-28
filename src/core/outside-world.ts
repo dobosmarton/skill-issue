@@ -18,6 +18,8 @@ type Options = Readonly<{
   dir: string;
   /** The list of well-known websites that comes with the tool. */
   majesticFile: string;
+  /** The second list. Without this file, it is downloaded once a month. */
+  trancoFile?: string;
   /** Without one, GitHub answers 60 questions an hour. */
   githubToken?: string;
 }>;
@@ -30,11 +32,11 @@ export const answersIn = (dir: string): string => join(dir, "answers");
 /** Who is asked what: every source on the internet, with a memory on disk for its answers. */
 export const outsideWorld = ({
   dir,
-  majesticFile,
   githubToken,
+  ...files
 }: Options): Layer.Layer<OutsideWorld, PlatformError, FileSystem.FileSystem | Path.Path> => {
   const accounts = Accounts.layer(githubToken === undefined ? {} : { token: githubToken });
-  const lists = WebsiteLists.layer({ dir: join(dir, "lists"), majesticFile });
+  const lists = WebsiteLists.layer({ dir: join(dir, "lists"), ...files });
   const proof = AccountProof.layer.pipe(
     Layer.provide(Layer.mergeAll(HostNames.layer, McpRegistry.layer, WebPages.layer))
   );

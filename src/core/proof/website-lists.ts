@@ -7,7 +7,7 @@ import { compact } from "./company-name.ts";
 import { readList } from "./list-file.ts";
 import type { List } from "./list-file.ts";
 import type { Positions } from "./rule.ts";
-import { keepTranco } from "./tranco.ts";
+import { keepTranco, readTranco } from "./tranco.ts";
 import { unansweredBy } from "./unanswered.ts";
 import type { Unanswered } from "./unanswered.ts";
 
@@ -22,7 +22,9 @@ export type Wanted = Readonly<{
 type Options = Readonly<{
   /** The Majestic list, which comes with the tool. */
   majesticFile: string;
-  /** Where the downloaded Tranco list is kept. */
+  /** The Tranco list, where it comes with the tool as well. */
+  trancoFile?: string;
+  /** Otherwise it is downloaded, and kept here. */
   dir: string;
 }>;
 type Services = FileSystem.FileSystem | HttpClient.HttpClient | Persistence.Persistence;
@@ -51,6 +53,7 @@ const findIn = (list: List, { labels, whole }: Wanted): Positions => {
 
 const make = Effect.fnUntraced(function* ({
   majesticFile,
+  trancoFile,
   dir,
 }: Options): Effect.fn.Return<WebsiteLists["Service"], PlatformError, Services | Scope.Scope> {
   const services = yield* Effect.context<FileSystem.FileSystem>();
@@ -58,7 +61,10 @@ const make = Effect.fnUntraced(function* ({
     Effect.mapError(unansweredBy("Majestic")),
     Effect.provideContext(services)
   );
-  const tranco = yield* keepTranco(dir);
+  const tranco =
+    trancoFile === undefined
+      ? yield* keepTranco(dir)
+      : readTranco(trancoFile).pipe(Effect.provideContext(services));
   const lists = yield* Effect.all([majestic, tranco], { concurrency: "unbounded" }).pipe(
     Effect.cachedWithTTL((exit) => (Exit.isSuccess(exit) ? RELOAD_AFTER : RETRY_AFTER))
   );

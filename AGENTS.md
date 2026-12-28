@@ -11,7 +11,7 @@ Run `npm run build` after every change in `src/` or `data/`, and `npm run check`
 - Add a component with `npx shadcn@latest add <name>`, then move the packages it adds to `devDependencies`: everything is bundled.
 - Do not reformat `components/ui/`, so that `npx shadcn@latest add <name> --diff` stays readable. The only change there is in `alert.tsx`: the variants `verified`, `unknown` and `blocked`.
 - A colour is always a verdict. Take it from the theme in `style.css`, never from Tailwind's own colours.
-- The security policy in `src/web/server.ts` blocks inline styles, inline scripts and everything from other sites.
+- The security policy in `src/web/security-headers.ts` blocks inline styles, inline scripts and everything from other sites.
 
 ## Reference repositories
 

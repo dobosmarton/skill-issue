@@ -38,13 +38,14 @@ const trancoWith = (first: string): Buffer =>
 
 const findStripe = (
   folder: string,
-  respond: Respond
+  respond: Respond,
+  files: Readonly<{ trancoFile?: string }> = {}
 ): Effect.Effect<readonly Positions[], Unanswered> => {
   const majesticFile = join(folder, "majestic.txt.gz");
   writeFileSync(majesticFile, gzipSync("google.com\nstripe.com\nget-stripe.com\nfly.io\n"));
-  const files = KeyValueStore.layerFileSystem(join(folder, "answers"));
+  const answers = KeyValueStore.layerFileSystem(join(folder, "answers"));
   const outside = Layer.mergeAll(pretendInternet(respond), Persistence.layerKvs).pipe(
-    Layer.provide(files),
+    Layer.provide(answers),
     Layer.provideMerge(NodeServices.layer)
   );
   return WebsiteLists.pipe(
@@ -52,7 +53,7 @@ const findStripe = (
       lists.find({ labels: new Set(["stripe", "getstripe"]), whole: new Set(["flyio"]) })
     ),
     Effect.provide(
-      WebsiteLists.layer({ majesticFile, dir: join(folder, "lists") }).pipe(
+      WebsiteLists.layer({ majesticFile, dir: join(folder, "lists"), ...files }).pipe(
         Layer.provide(outside),
         Layer.orDie
       )
@@ -104,6 +105,17 @@ it.effect("lists: Tranco is downloaded once a month, and an old list is better t
     const [, tranco] = yield* findStripe(folder, offline);
     assert.equal(tranco?.get("stripe.com"), 1);
     assert.equal(downloads, 3);
+  })
+);
+
+it.effect("lists: a Tranco list that comes with the tool is not downloaded", () =>
+  Effect.gen(function* () {
+    const folder = newFolder();
+    const trancoFile = join(folder, "tranco.txt.gz");
+    writeFileSync(trancoFile, gzipSync("google.com\nstripe.dev\n"));
+    const offline: Respond = () => assert.fail("nothing should be downloaded");
+    const [, tranco] = yield* findStripe(folder, offline, { trancoFile });
+    assert.equal(tranco?.get("stripe.dev"), 2);
   })
 );
 
