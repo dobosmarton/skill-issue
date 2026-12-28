@@ -5,11 +5,13 @@ import { AiModel } from "../src/core/ai-model.ts";
 import type { AiModelUnavailable } from "../src/core/ai-model.ts";
 import { aiGateway } from "../src/web/ai-gateway.ts";
 import { limitQuestions } from "../src/web/question-limit.ts";
+import { gatewayToken } from "../src/web/vercel/gateway-token.ts";
 import { memoryLimiter } from "../src/web/visitor-limits.ts";
 import { bodyOf, pretendInternet } from "./pretend-internet.ts";
 
 type Reply = Readonly<{ status?: number; finishReason?: string; content?: string | null }>;
 type Sent = Readonly<{ address: string; key: string | undefined; body: string }>;
+type Key = Effect.Effect<Redacted.Redacted, AiModelUnavailable>;
 type PretendGateway = Readonly<{ model: Layer.Layer<AiModel>; requests: readonly Sent[] }>;
 
 const MODEL = "somebody/open-model";
@@ -36,14 +38,17 @@ const toResponse = ({ status = 200, finishReason = "stop", content = ANSWER }: R
   );
 
 /** A gateway that gives these replies one after the other, the last one again and again. */
-const pretendGateway = (...replies: readonly Reply[]): PretendGateway => {
+const pretendGateway = (...replies: readonly Reply[]): PretendGateway =>
+  gatewayWithKey(Effect.succeed(Redacted.make(KEY)), replies);
+
+const gatewayWithKey = (key: Key, replies: readonly Reply[]): PretendGateway => {
   const requests: Sent[] = [];
   const internet = pretendInternet((request, { href }) => {
     const reply = replies[requests.length] ?? replies.at(-1) ?? {};
     requests.push({ address: href, key: request.headers["authorization"], body: bodyOf(request) });
     return toResponse(reply);
   });
-  const gateway = aiGateway({ apiKey: Redacted.make(KEY), model: MODEL });
+  const gateway = aiGateway({ key, model: MODEL });
   return { model: gateway.pipe(Layer.provide(internet)), requests };
 };
 
@@ -98,6 +103,36 @@ it.live("AI gateway: a busy model is asked once more", () =>
     const { model, requests } = pretendGateway({ status: 503 }, {});
     assert.equal(yield* ask.pipe(Effect.provide(model)), "Website");
     assert.equal(requests.length, 2);
+  })
+);
+
+const visitWith = (headers: Record<string, string>): Request =>
+  new Request("https://skill-issue.example/api/check", { headers });
+
+it.effect("AI gateway: on Vercel, every question carries the newest token", () =>
+  Effect.gen(function* () {
+    const token = gatewayToken();
+    const { model, requests } = gatewayWithKey(token.newest, [{}]);
+    yield* Effect.gen(function* () {
+      token.takeFrom(visitWith({ "x-vercel-oidc-token": "first" }));
+      yield* ask;
+      token.takeFrom(visitWith({ "x-vercel-oidc-token": "second" }));
+      token.takeFrom(visitWith({}));
+      yield* ask;
+    }).pipe(Effect.provide(model));
+    assert.deepEqual(
+      requests.map(({ key }) => key),
+      ["Bearer first", "Bearer second"]
+    );
+  })
+);
+
+it.effect("AI gateway: without a token from Vercel, nothing is asked", () =>
+  Effect.gen(function* () {
+    const { model, requests } = gatewayWithKey(gatewayToken().newest, [{}]);
+    const { _tag } = yield* ask.pipe(Effect.provide(model), Effect.flip);
+    assert.equal(_tag, "AiModelUnavailable");
+    assert.equal(requests.length, 0);
   })
 );
 

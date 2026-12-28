@@ -101,16 +101,16 @@ On your own computer, reviews use your Claude Code login, and other computers ca
 
 [Vercel](https://vercel.com) can build a website for everyone from this repository without further settings. It serves the page, and one function answers what the page asks.
 
-1. Create a key for Vercel's [AI Gateway](https://vercel.com/docs/ai-gateway) and give it a monthly budget. This is the only firm limit on what the reviews can cost.
+1. Give the project a monthly budget in Vercel's [AI Gateway](https://vercel.com/docs/ai-gateway/observability-and-spend/budgets). This is the only firm limit on what the reviews can cost. It needs no key, because Vercel signs its own projects in.
 2. Create a GitHub token without any permissions. It only reads public repositories.
-3. Enter both in the Vercel project, as secrets. Without them, the deployment fails: a website for everyone never uses somebody's Claude Code login.
+3. Enter it in the Vercel project as the secret `GITHUB_TOKEN`. Without it, the deployment fails.
 4. Add a rate limit in Vercel's firewall for paths that start with `/api/`, such as 60 requests in 10 minutes for each IP address.
 
 | Setting              | Default                      | Meaning                                                                                                                         |
 | -------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `GITHUB_TOKEN`       | required                     | Reads repositories, about 300 checks an hour                                                                                    |
-| `AI_GATEWAY_API_KEY` | required on Vercel           | Asks the model that reviews. On your own computer, Claude Code is asked without it                                              |
-| `REVIEW_MODEL`       | `anthropic/claude-haiku-5.5` | The model that reviews, only used with an `AI_GATEWAY_API_KEY`                                                                  |
+| `AI_GATEWAY_API_KEY` | not used on Vercel           | Asks the model that reviews. Without it, Claude Code is asked                                                                   |
+| `REVIEW_MODEL`       | `anthropic/claude-haiku-5.5` | The model that reviews. On your own computer, it is only used with an `AI_GATEWAY_API_KEY`                                      |
 | `QUESTIONS_PER_DAY`  | 300                          | How often the model may be asked. A check asks 1 to 3 questions, more for a large plugin. After that, there are no more reviews |
 | `PORT`               | 3000, not used on Vercel     | Where the website on your own computer listens                                                                                  |
 

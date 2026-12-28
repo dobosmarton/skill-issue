@@ -10,7 +10,7 @@ import { FetchHttpClient } from "effect/http";
 import type { PlatformError } from "effect/PlatformError";
 import { downloadTranco } from "../src/core/proof/tranco.ts";
 import { SECURITY_HEADERS } from "../src/web/security-headers.ts";
-import { publicSettings } from "../src/web/settings.ts";
+import { publicSettings, vercelBuildToken } from "../src/web/settings.ts";
 import { buildPage, buildServer, ROOT } from "./website-parts.ts";
 
 const OUTPUT = join(ROOT, ".vercel", "output");
@@ -36,14 +36,14 @@ const FUNCTION_SETTINGS = {
   maxDuration: 300,
 };
 
-/** Lets a deployment without its keys fail, instead of putting a page online that cannot check. */
-const requireKeys = Effect.gen(function* () {
+/** Lets a deployment that could not check anything fail, instead of putting it online. */
+const requireSettings = Effect.gen(function* () {
   const isOnVercel = yield* Config.Boolean("VERCEL").pipe(Config.withDefault(false));
-  if (isOnVercel) yield* publicSettings;
+  if (isOnVercel) yield* Config.all([publicSettings, vercelBuildToken]);
 });
 
 const program = Effect.gen(function* () {
-  yield* requireKeys;
+  yield* requireSettings;
   const fs = yield* FileSystem.FileSystem;
   const writeJson = (file: string, content: object): Effect.Effect<void, PlatformError> =>
     fs.writeFileString(file, JSON.stringify(content, null, 2));

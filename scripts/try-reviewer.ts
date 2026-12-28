@@ -82,9 +82,9 @@ const tryClaudeCode = tryModel("Haiku in Claude Code", claudeProcess(Effect.succ
 
 /** One after the other, so that they do not slow each other down. */
 const compare = Effect.fnUntraced(function* (models: readonly string[]) {
-  const apiKey = yield* gatewayKey;
+  const key = Effect.succeed(yield* gatewayKey);
   return yield* Effect.forEach(models, (model) =>
-    tryModel(model, aiGateway({ apiKey, model }).pipe(Layer.provide(FetchHttpClient.layer)))
+    tryModel(model, aiGateway({ key, model }).pipe(Layer.provide(FetchHttpClient.layer)))
   );
 });
 

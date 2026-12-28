@@ -11,8 +11,11 @@ const shared = {
   questionsPerDay: Config.Int("QUESTIONS_PER_DAY").pipe(Config.withDefault(300)),
 };
 
-/** A website for everyone has its own key. It must never use the Claude Code of its owner. */
-export const publicSettings = Config.all({ ...shared, gatewayKey });
+/** A website for everyone. Vercel signs it in to the AI Gateway, so it has no key for that. */
+export const publicSettings = Config.all(shared);
+
+/** Only there while Vercel builds. The running website gets a new one with every request. */
+export const vercelBuildToken = Config.Redacted("VERCEL_OIDC_TOKEN");
 
 export const localSettings = Config.all({
   ...shared,

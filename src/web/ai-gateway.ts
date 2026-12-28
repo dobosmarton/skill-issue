@@ -1,12 +1,13 @@
-import { OpenAiClient } from "@effect/ai-openai-compat";
+import { OpenAiClient, OpenAiConfig } from "@effect/ai-openai-compat";
 import { Effect, Layer, Schedule, Schema } from "effect";
 import type { Redacted } from "effect";
-import { HttpClient } from "effect/http";
+import { HttpClient, HttpClientRequest } from "effect/http";
 import { AiModel, AiModelUnavailable, unavailable } from "../core/ai-model.ts";
 import type { AnyAnswer, Question } from "../core/ai-model.ts";
 
 type Options = Readonly<{
-  apiKey: Redacted.Redacted;
+  /** Looked up for every question, because what Vercel gives its own functions expires. */
+  key: Effect.Effect<Redacted.Redacted, AiModelUnavailable>;
   /** As https://ai-gateway.vercel.sh/v1/models names it, such as "anthropic/claude-haiku-5.5". */
   model: string;
 }>;
@@ -52,32 +53,37 @@ const readAnswer = <S extends AnyAnswer>(
 
 const askGateway = <S extends AnyAnswer>(
   client: OpenAiClient.Service,
-  model: string,
+  { key, model }: Options,
   question: Question<S>
 ): Effect.Effect<S["Type"], AiModelUnavailable> =>
-  client.createResponse(requestFor(model, question)).pipe(
-    Effect.timeout(TIMEOUT),
-    Effect.mapError(unavailable),
+  key.pipe(
+    Effect.flatMap((current) =>
+      client
+        .createResponse(requestFor(model, question))
+        .pipe(
+          OpenAiConfig.withClientTransform(
+            HttpClient.mapRequest(HttpClientRequest.bearerToken(current))
+          ),
+          Effect.timeout(TIMEOUT),
+          Effect.mapError(unavailable)
+        )
+    ),
     Effect.flatMap(([response]) => readAnswer(question.answer, response)),
     Effect.tapError(({ reason }) => Effect.logWarning(`No answer from ${model}: ${reason}`))
   );
 
 /** Asks any model that Vercel's AI Gateway offers. Like in the plugin, it gets no tools. */
-export const aiGateway = ({
-  apiKey,
-  model,
-}: Options): Layer.Layer<AiModel, never, HttpClient.HttpClient> =>
+export const aiGateway = (options: Options): Layer.Layer<AiModel, never, HttpClient.HttpClient> =>
   Layer.effect(
     AiModel,
     Effect.gen(function* () {
       const client = yield* OpenAiClient.OpenAiClient;
-      yield* Effect.logInfo(`Reviews are written by ${model}`);
-      return AiModel.of({ ask: (question) => askGateway(client, model, question) });
+      yield* Effect.logInfo(`Reviews are written by ${options.model}`);
+      return AiModel.of({ ask: (question) => askGateway(client, options, question) });
     })
   ).pipe(
     Layer.provide(
       OpenAiClient.layer({
-        apiKey,
         apiUrl: ADDRESS,
         transformClient: HttpClient.retryTransient(RETRY),
       })

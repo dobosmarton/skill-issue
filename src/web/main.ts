@@ -35,7 +35,9 @@ const chooseModel = ({
 > =>
   Option.match(gatewayKey, {
     onSome: (apiKey) =>
-      limitQuestions(questionsPerDay).pipe(Layer.provide(aiGateway({ apiKey, model }))),
+      limitQuestions(questionsPerDay).pipe(
+        Layer.provide(aiGateway({ key: Effect.succeed(apiKey), model }))
+      ),
     onNone: () =>
       claudeProcess(runningClaude(process.env["CLAUDE_PID"])).pipe(
         Layer.tap(() =>
