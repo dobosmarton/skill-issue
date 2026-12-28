@@ -6,10 +6,18 @@ class Problem extends Error {}
 
 const NO_CONNECTION = "This website could not be reached. Check your connection and try again.";
 const OUR_FAULT = "The check failed because of a problem on our side. Try again in a minute.";
+const MAYBE_A_BOT =
+  "This website could not tell that you are not a bot. Reload the page and try again.";
+const REFUSED_STATUS = 403;
 /** The firewall answers with this as well, but without an explanation that a visitor could read. */
 const TOO_MANY_STATUS = 429;
 
+/** When the page is loaded again, the firewall lets a real browser prove itself. */
+const isTakenForBot = ({ status, headers }: Response): boolean =>
+  status === REFUSED_STATUS || headers.get("x-vercel-mitigated") === "challenge";
+
 const readProblem = async (response: Response): Promise<Problem> => {
+  if (isTakenForBot(response)) return new Problem(MAYBE_A_BOT);
   const body: { message?: string } = await response.json().catch(() => ({}));
   const isTooMany = response.status === TOO_MANY_STATUS;
   return new Problem(body.message ?? (isTooMany ? TOO_MANY_CHECKS : OUR_FAULT));

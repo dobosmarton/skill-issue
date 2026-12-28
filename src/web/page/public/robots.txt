@@ -1,0 +1,5 @@
+# Every report is written on request and costs something, so only the start page can be searched.
+User-agent: *
+Allow: /$
+Allow: /assets/
+Disallow: /

@@ -168,6 +168,16 @@ it.each<Readonly<{ what: string; reply: Reply; says: RegExp }>>([
     reply: new Response("Too Many Requests", { status: 429 }),
     says: /Wait ten minutes/,
   },
+  {
+    what: "to load the page again when the firewall takes it for a bot",
+    reply: new Response("Forbidden", { status: 403 }),
+    says: /Reload the page/,
+  },
+  {
+    what: "to load the page again when the firewall wants proof",
+    reply: new Response("", { status: 429, headers: { "x-vercel-mitigated": "challenge" } }),
+    says: /Reload the page/,
+  },
   { what: "when there is no connection", reply: new Error("offline"), says: /Check your connec/ },
   { what: "when an answer is unreadable", reply: new Response("<html>"), says: /on our side/ },
 ])("page: a visitor is told $what", async ({ reply, says }) => {

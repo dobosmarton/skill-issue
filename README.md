@@ -104,7 +104,10 @@ On your own computer, reviews use your Claude Code login, and other computers ca
 1. Give the project a monthly budget in Vercel's [AI Gateway](https://vercel.com/docs/ai-gateway/observability-and-spend/budgets). This is the only firm limit on what the reviews can cost. It needs no key, because Vercel signs its own projects in.
 2. Create a GitHub token without any permissions. It only reads public repositories.
 3. Enter it in the Vercel project as the secret `GITHUB_TOKEN`. Without it, the deployment fails.
-4. Add a rate limit in Vercel's firewall for paths that start with `/api/`, such as 60 requests in 10 minutes for each IP address.
+4. Keep bots out with Vercel's firewall. All of this is part of the free plan:
+   - A rate limit for paths that start with `/api/`, such as 60 requests in 10 minutes for each IP address.
+   - A rule that denies paths that start with `/api` when the header `Sec-Fetch-Site` is missing or is not `same-origin`. Then only the page can ask, and not a script or another website.
+   - Bot Protection set to "Challenge", and AI Bots set to "Deny".
 
 | Setting              | Default                      | Meaning                                                                                                                         |
 | -------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
