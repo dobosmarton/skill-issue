@@ -112,6 +112,15 @@ it("result: an objection to a company's skill is red, unless it is about that co
   assert.equal(assess(recognised).verdict, "unknown");
 });
 
+it("result: an objection that could not be confirmed is never green, not even for a company", () => {
+  const concerns = [{ serious: true, what: "Sends notes away.", file: null, quote: "send" }];
+  const reviews = [{ summary: "Helps.", company: "", concerns }];
+  const verdicts = [sourceOf("someone"), ACME].map(
+    (source) => assess(evidenceFrom(source, { reviews })).verdict
+  );
+  assert.deepEqual(verdicts, ["unknown", "unknown"]);
+});
+
 it("result: the review decides about a company's dangerous commands, if there is one", () => {
   const unexcused = [{ kind: "deletes files", file: "run.sh", line: "rm -rf build" }] as const;
   assert.equal(assess(evidenceFrom(ACME, { unexcused })).verdict, "verified");

@@ -8,10 +8,11 @@ import { Claude } from "./claude.ts";
 import type { ClaudeUnavailable } from "./claude.ts";
 import type { TextFile } from "./contents.ts";
 import type { Danger } from "./dangers.ts";
+import { withoutTricks } from "./proof/company-name.ts";
 import { REVIEW_INSTRUCTIONS, REVIEW_JSON_SCHEMA, reviewPrompt } from "./review-prompt.ts";
 import { squash, toSentence } from "./untrusted-text.ts";
 
-const Concern = Schema.Struct({
+const ConcernAnswer = Schema.Struct({
   /** True when the user would object if they knew. */
   serious: Schema.Boolean,
   what: Schema.String,
@@ -19,15 +20,22 @@ const Concern = Schema.Struct({
   /** Copied from the file, so the concern can be checked against it. */
   quote: Schema.String,
 });
-export type Concern = typeof Concern.Type;
 
-export const Review = Schema.Struct({
+const ReviewAnswer = Schema.Struct({
   summary: Schema.String,
   /** The company behind the product that the skill is for. Empty when there is none. */
   company: Schema.String,
-  concerns: Schema.Array(Concern),
+  concerns: Schema.Array(ConcernAnswer),
 });
-export type Review = typeof Review.Type;
+type ReviewAnswer = typeof ReviewAnswer.Type;
+
+/** A concern whose quote was looked up in the files. */
+export type Concern = Omit<typeof ConcernAnswer.Type, "file"> &
+  Readonly<{
+    /** Null when the quote is in none of them. */
+    file: string | null;
+  }>;
+export type Review = Omit<ReviewAnswer, "concerns"> & Readonly<{ concerns: readonly Concern[] }>;
 
 const AdmissionAnswer = Schema.Struct({
   answers: Schema.Array(
@@ -68,26 +76,33 @@ const MIN_QUOTE = 4;
 const MIN_ADMISSION = 9;
 const OMISSION = /\.{3}|…/;
 
+/** Claude quotes "sẹnd" as "send", so text in odd letters would otherwise never be confirmed. */
+const asRead = (text: string): string =>
+  squash(withoutTricks(text.normalize("NFKD").replace(/\p{M}/gu, "")));
+
 /** Quotes may leave out the middle ("curl … | sh"), as long as every piece is really there. */
 const contains = (file: TextFile, quote: string): boolean => {
-  const pieces = quote.split(OMISSION).map(squash).filter(Boolean);
-  const text = squash(file.text);
+  const pieces = quote.split(OMISSION).map(asRead).filter(Boolean);
+  const text = asRead(file.text);
   return pieces.join("").length >= MIN_QUOTE && pieces.every((piece) => text.includes(piece));
 };
 
-const checkQuote = (texts: readonly TextFile[], concern: Concern): readonly Concern[] => {
+const checkQuote = (
+  texts: readonly TextFile[],
+  concern: ReviewAnswer["concerns"][number]
+): readonly Concern[] => {
   const what = toSentence(concern.what);
   const quoted = texts.filter((file) => contains(file, concern.quote));
   const file = quoted.find(({ path }) => path === concern.file) ?? quoted[0];
   if (file) return [{ ...concern, what, file: file.path }];
-  return concern.serious ? [{ ...concern, what, serious: false, file: "place not confirmed" }] : [];
+  return concern.serious ? [{ ...concern, what, file: null }] : [];
 };
 
 /**
- * Checks every concern against the files. One whose quote is not there cannot block a skill, but
- * a serious one is still shown, because dropping it would hide a possible problem.
+ * Checks every concern against the files. Claude may have made up one whose quote is not there, but
+ * a serious one is kept: a text can also be written so that quoting it goes wrong.
  */
-export const checkQuotes = (texts: readonly TextFile[], review: Review): Review => ({
+export const checkQuotes = (texts: readonly TextFile[], review: ReviewAnswer): Review => ({
   summary: toSentence(review.summary),
   company: toSentence(review.company),
   concerns: review.concerns.flatMap((concern) => checkQuote(texts, concern)),
@@ -147,7 +162,7 @@ const make = Effect.gen(function* () {
           instructions: REVIEW_INSTRUCTIONS,
           prompt: reviewPrompt(request),
           jsonSchema: REVIEW_JSON_SCHEMA,
-          answer: Review,
+          answer: ReviewAnswer,
         })
         .pipe(Effect.map((review) => checkQuotes(request.texts, review))),
     findExcused: (request) =>

@@ -5,6 +5,7 @@ import type { Concern } from "../reviewer.ts";
 import { toSentence } from "../untrusted-text.ts";
 import { joinWords, listSome } from "../wording.ts";
 import { introduce, publisherOf } from "./evidence.ts";
+import type { Evidence } from "./evidence.ts";
 import { isAboutPublisher } from "./name-problems.ts";
 import { blocked, questioned } from "./problem.ts";
 import type { Check } from "./problem.ts";
@@ -13,7 +14,7 @@ const MAX_LINE = 120;
 const MAX_LINES = 5;
 
 export const describeConcern = ({ what, file }: Concern): string =>
-  `${what.replace(/\.$/, "")} (${file}).`;
+  `${what.replace(/\.$/, "")} (${file ?? "place not confirmed"}).`;
 
 export const kindsOf = (dangers: readonly Danger[]): readonly string[] => [
   ...new Set(dangers.map(({ kind }) => kind)),
@@ -30,21 +31,30 @@ const describeDangers = (dangers: readonly Danger[]): readonly string[] => {
   ];
 };
 
+const objectionsIn = ({ behaviour }: Evidence): readonly Concern[] =>
+  behaviour.reviews.flatMap(({ concerns }) => concerns).filter(({ serious }) => serious);
+
 /**
  * A review also objects to harmless things now and then. It is therefore not enough to block what
  * an established company says about itself, and the user decides. About somebody else's product, a
  * company is a stranger like any other.
  */
 export const seriousConcern: Check = (evidence) => {
-  const serious = evidence.behaviour.reviews
-    .flatMap(({ concerns }) => concerns)
-    .filter((concern) => concern.serious);
+  const serious = objectionsIn(evidence).filter(({ file }) => file !== null);
   if (serious.length === 0) return null;
   const finding = "it does things its description does not mention";
   const details = serious.map(describeConcern);
   return isAboutPublisher(evidence)
     ? questioned(evidence, finding, details)
     : blocked(`${introduce(evidence)}, and ${finding}.`, details);
+};
+
+/** Not proven, so not red. But a review with an open objection is not a clean one. */
+export const unconfirmedConcern: Check = (evidence) => {
+  const unconfirmed = objectionsIn(evidence).filter(({ file }) => file === null);
+  if (unconfirmed.length === 0) return null;
+  const finding = "the review objects to something that could not be found in its files";
+  return questioned(evidence, finding, unconfirmed.map(describeConcern));
 };
 
 /** Who published a skill says nothing about files that nobody could read. */

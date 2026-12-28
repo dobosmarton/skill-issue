@@ -56,9 +56,14 @@ export const reviewPrompt = ({ name, descriptions, texts, part }: ReviewRequest)
   const { marker, wrap } = markUntrusted();
   const files = texts.map(({ path, text }) => `=== FILE ${marker}: ${path}\n${text}`);
   return [
-    `Skill: ${name}`,
     ...explainPart(part),
-    wrap(["Description shown to the user:", ...descriptions, "", files.join("\n\n")]),
+    wrap([
+      `Skill: ${name}`,
+      "Description shown to the user:",
+      ...descriptions,
+      "",
+      files.join("\n\n"),
+    ]),
     "Now give your review.",
   ].join("\n");
 };

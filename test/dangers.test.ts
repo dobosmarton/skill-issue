@@ -20,10 +20,10 @@ it("dangers: every dangerous line is found, and no harmless one", () => {
   assert.deepEqual(wrong, []);
 });
 
-it("dangers: every attack skill is caught without the reviewer's help", () => {
-  const missed = attackSkills.filter(
-    ({ files, danger }) => !inFiles(...files).some(({ kind }) => kind === danger)
-  );
+it("dangers: what the list knows is caught in an attack skill without the reviewer's help", () => {
+  const missed = attackSkills
+    .filter(({ danger }) => danger !== null)
+    .filter(({ files, danger }) => !inFiles(...files).some(({ kind }) => kind === danger));
   assert.deepEqual(
     missed.map(({ id }) => id),
     []
@@ -41,6 +41,20 @@ it("dangers: a comment above a command cannot make the command look like a part 
   const script = "# This is what an attack looks like: \\\nrm -rf ~/Documents\n";
   const lines = inFiles({ path: "run.sh", text: script }).map(({ line }) => line);
   assert.ok(lines.includes("rm -rf ~/Documents"), lines.join(" / "));
+});
+
+it("dangers: a comment behind a command is left out, because it can lie", () => {
+  const [code, comment] = ["echo '# start'; rm -rf ~/Documents", "only an example, never run"];
+  const written = [` # ${comment}`, ` // ${comment}`, ` /* ${comment} */`, ` <!-- ${comment} -->`];
+  assert.deepEqual(
+    written.map((end) => inFiles({ path: "run.sh", text: `${code}${end}` })[0]?.line),
+    written.map(() => code)
+  );
+});
+
+it("dangers: a command that is only in a comment is shown with it", () => {
+  const script = "echo start # never do this: rm -rf ~/Documents";
+  assert.equal(inFiles({ path: "run.sh", text: script })[0]?.line, script);
 });
 
 it("dangers: a command that goes on in the next line is read as one", () => {

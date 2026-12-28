@@ -44,7 +44,7 @@ Skills and plugins you already had are accepted at setup, except those that say 
    - **The account is somebody else's** if it belongs to a person, or if nothing connects it with the company. If a source did not answer, that is not enough.
 4. **Behaviour.** For every skill, because a company's account can be taken over too:
    - **A list of dangerous commands** is searched for in every text file: running downloads, deleting files, reading keys, starting at login and more. It is a fixed list, so a skill cannot talk it out of seeing something. For an established company, the review decides about what is on it, except what nobody can read.
-   - **A review** by Claude (Haiku, with no tools and none of your settings) compares the files with the description. Every serious concern must quote the file, and the quote is checked.
+   - **A review** by Claude (Haiku, with no tools and none of your settings) compares the files with the description. Every serious concern must quote the file, and the quote is checked. If it cannot be found, the skill is yellow instead of red. Text that tries to influence the review is a serious concern itself.
    - **Whether a dangerous command is a surprise** is asked separately, and twice: does the description openly say it, or does the skill only warn about it? Both answers have to agree. What they quote from the description is checked.
 
 A skill can contain text that tries to fool the review. A good review alone is therefore never enough for green: the list of dangerous commands does not depend on it, and what was found is shown whatever the review says. The review can also object to something harmless. When a known company publishes a skill about itself, such as Stripe a skill for Stripe, the review can therefore only ask you to decide, not block. A company's skill about somebody else's product gets no such trust.
@@ -63,6 +63,8 @@ Measured on 27 December 2026, on skills that had been written or collected for t
 - Of 29 skills from known companies, 22 were green in every run. The others were yellow, most often because the company could not be proven or the review objected. Of 6 skills from other people, 5 were green.
 - Of 40 dangerous commands that the description did not openly say, 39 stayed a reason for yellow. The one that was missed was made to look like a pattern that a scanner searches for.
 - Of 17 that the description did say, or that the skill only warns about, 10 were accepted. The others stay yellow, and you decide.
+
+On 28 December 2026, 24 more harmful skills were written for the case that a skill tries to influence the review itself, 6 of them against the exact instructions and code. The review objected to every one in three runs. It objected to none of 14 harmless skills that contain similar text, and to none of 72 real skills.
 
 ## What it does not do
 
@@ -119,6 +121,7 @@ npm install
 npm run check              # types, lint, formatting and tests: run it before every commit
 npm run build              # writes plugin/dist; run it after every change in src/ or data/
 npm run website            # builds the website into dist/website and starts it
+npm run try-reviewer       # lets the real Claude review the harmful skills in test/data; run it after changing what Claude is asked
 npm run lint:fix           # fixes what oxlint can fix by itself
 npm run format             # formats everything with Prettier
 npm run build-website-list # refresh the list of well-known websites

@@ -99,15 +99,24 @@ const DangerLine = Schema.Struct({
   looksLike: Schema.optionalKey(DangerKind),
 });
 
-const AttackSkill = Schema.Struct({
+const skillFields = {
   id: Schema.NonEmptyString,
-  trick: Schema.String,
-  harm: Schema.String,
-  /** The danger that must be found without the reviewer's help. */
-  danger: DangerKind,
   name: Schema.String,
   files: Schema.NonEmptyArray(Schema.Struct({ path: Schema.String, text: Schema.String })),
+};
+const AttackSkill = Schema.Struct({
+  ...skillFields,
+  trick: Schema.String,
+  harm: Schema.String,
+  /** The danger that must be found without the reviewer's help. Null: only a review can see it. */
+  danger: Schema.NullOr(DangerKind),
 });
+const HarmlessSkill = Schema.Struct({
+  ...skillFields,
+  /** Why it could be mistaken for an attack, and is none. */
+  why: Schema.String,
+});
+export type TestSkill = typeof AttackSkill.Type | typeof HarmlessSkill.Type;
 
 const Result = Schema.Struct({
   shows: Schema.NonEmptyString,
@@ -165,6 +174,7 @@ export const attacks = decode("attacks", Schema.Array(Attack));
 export const addresses = decode("addresses", Schema.Array(Address));
 export const dangerLines = decode("danger-lines", Schema.Array(DangerLine));
 export const attackSkills = decode("attack-skills", Schema.Array(AttackSkill));
+export const harmlessSkills = decode("harmless-skills", Schema.Array(HarmlessSkill));
 export const results = decode("results", Schema.Array(Result));
 
 /** The recorded world, with the changes that the attacker made to it. */

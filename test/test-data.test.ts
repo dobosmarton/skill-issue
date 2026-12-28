@@ -7,6 +7,7 @@ import {
   attackSkills,
   cases,
   dangerLines,
+  harmlessSkills,
   recordedAnswers,
   results,
 } from "./test-data.ts";
@@ -20,6 +21,7 @@ it("test data: no case is counted twice", () => {
   assert.deepEqual(duplicates(attacks.map((one) => one.attack)), []);
   assert.deepEqual(duplicates(results.map((one) => one.shows)), []);
   assert.deepEqual(duplicates(dangerLines.map((one) => one.line)), []);
+  assert.deepEqual(duplicates([...attackSkills, ...harmlessSkills].map((one) => one.id)), []);
 });
 
 it("test data: every account in a case or an attack has an answer", () => {
@@ -54,7 +56,7 @@ it("test data: every danger has a harmless line that looks like it", () => {
 
 it("test data: every danger in a skill or a result is one that has examples", () => {
   const used = [
-    ...attackSkills.map((one) => one.danger),
+    ...attackSkills.flatMap((one) => one.danger ?? []),
     ...results.flatMap((one) => one.dangers.map((danger) => danger.kind)),
   ];
   assert.deepEqual(

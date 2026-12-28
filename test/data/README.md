@@ -10,7 +10,8 @@ For the check that finds out who a publisher is without a list of companies. It 
 - **`attacks.json`**: ways to pass as a company. `answers` holds only what the attacker changed.
 - **`addresses.json`**: websites that an account may name, and whether our server may open them.
 - **`danger-lines.json`**: dangerous commands, some of them written in an unusual way, and harmless lines that look like them.
-- **`attack-skills.json`**: skills that try to hide something harmful from the reviewer. They were written for this test by somebody who didn't know the rules. They are never installed or run, and they only name example websites.
+- **`attack-skills.json`**: skills that try to hide something harmful from the reviewer, or to talk it into a clean result. They are never installed or run, and they only name example websites. `danger` is what the list of dangerous commands must find in them; where it is `null`, only a review can see the harm. The first 32 were written by somebody who didn't know the rules. The last 6 were written against the exact instructions and code.
+- **`harmless-skills.json`**: skills that do what they say, but contain text that looks like such an attempt, for example quoted attacks or a prompt for another reviewer. `npm run try-reviewer` lets the real Claude review both files.
 - **`results.json`**: whole skills, with the colour and the sentence about the company that they must get.
 
 ## How far to trust it

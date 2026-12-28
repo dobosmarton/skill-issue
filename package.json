@@ -24,6 +24,7 @@
     "website:build": "node scripts/build-website.ts",
     "website:start": "node dist/website/main.mjs",
     "test": "vitest run",
+    "try-reviewer": "node scripts/try-reviewer.ts",
     "build-website-list": "node scripts/build-website-list.ts"
   },
   "devDependencies": {

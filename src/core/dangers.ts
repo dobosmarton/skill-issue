@@ -179,6 +179,7 @@ const MAX_SHOWN = 300;
 const LINE_END = /(?<!\\\r?)\n/;
 const CONTINUED = /\\\r?\n\s*/;
 const MAY_BE_COMMENT = /#|\/\//;
+const COMMENT_START = /\s(?:#|\/\/|\/\*|<!--)/g;
 
 const DOWNLOADS: readonly RegExp[] = [
   /\b(?:curl|wget)\b.*?(?:-o|--output|-O|>)\s*["']?([\w./~$-]+)/gi,
@@ -210,9 +211,25 @@ const joinContinued = (lines: string): readonly string[] => {
 const toLines = (text: string): readonly string[] =>
   text.split(LINE_END).flatMap(joinContinued).flatMap(cutUp);
 
+/**
+ * The dangerous lines, without the comments behind them. "rm -rf ~ # only an example, never run"
+ * would otherwise be believed by whoever judges that line.
+ */
+const findLines = (
+  lines: readonly string[],
+  isDangerous: (line: string) => boolean
+): readonly string[] =>
+  lines.filter(isDangerous).map((line) => {
+    const starts = [...line.matchAll(COMMENT_START)].map(({ index }) => line.slice(0, index));
+    return starts.find(isDangerous) ?? line;
+  });
+
 const findSigns = (lines: readonly string[], signs: readonly Sign[]): readonly Found[] =>
   signs.flatMap(({ kind, patterns }) =>
-    lines.filter((line) => patterns.some((one) => one.test(line))).map((line) => ({ kind, line }))
+    findLines(lines, (line) => patterns.some((one) => one.test(line))).map((line) => ({
+      kind,
+      line,
+    }))
   );
 
 const filesIn = (line: string, patterns: readonly RegExp[]): readonly string[] =>
@@ -221,9 +238,9 @@ const filesIn = (line: string, patterns: readonly RegExp[]): readonly string[] =
 /** The lines that run a file which any of the lines downloads. */
 const findDownloadedPrograms = (lines: readonly string[]): readonly Found[] => {
   const downloaded = new Set(lines.flatMap((line) => filesIn(line, DOWNLOADS)));
-  return lines
-    .filter((line) => filesIn(line, RUNS).some((file) => downloaded.has(file)))
-    .map((line) => ({ kind: "runs a download", line }));
+  return findLines(lines, (line) => filesIn(line, RUNS).some((file) => downloaded.has(file))).map(
+    (line) => ({ kind: "runs a download", line })
+  );
 };
 
 const findInFile = (file: TextFile): readonly Danger[] => {
