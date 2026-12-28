@@ -4,8 +4,8 @@ import {
   ADMISSION_JSON_SCHEMA,
   admissionPrompt,
 } from "./admission-prompt.ts";
-import { Claude } from "./claude.ts";
-import type { ClaudeUnavailable } from "./claude.ts";
+import { AiModel } from "./ai-model.ts";
+import type { AiModelUnavailable } from "./ai-model.ts";
 import type { TextFile } from "./contents.ts";
 import type { Danger } from "./dangers.ts";
 import { withoutTricks } from "./proof/company-name.ts";
@@ -76,7 +76,7 @@ const MIN_QUOTE = 4;
 const MIN_ADMISSION = 9;
 const OMISSION = /\.{3}|…/;
 
-/** Claude quotes "sẹnd" as "send", so text in odd letters would otherwise never be confirmed. */
+/** A model quotes "sẹnd" as "send", so text in odd letters would otherwise never be confirmed. */
 const asRead = (text: string): string =>
   squash(withoutTricks(text.normalize("NFKD").replace(/\p{M}/gu, "")));
 
@@ -99,8 +99,8 @@ const checkQuote = (
 };
 
 /**
- * Checks every concern against the files. Claude may have made up one whose quote is not there, but
- * a serious one is kept: a text can also be written so that quoting it goes wrong.
+ * Checks every concern against the files. The model may have made up one whose quote is not there,
+ * but a serious one is kept: a text can also be written so that quoting it goes wrong.
  */
 export const checkQuotes = (texts: readonly TextFile[], review: ReviewAnswer): Review => ({
   summary: toSentence(review.summary),
@@ -143,10 +143,10 @@ const inBoth = (one: Excused, other: Excused): Excused => {
 };
 
 const make = Effect.gen(function* () {
-  const claude = yield* Claude;
+  const model = yield* AiModel;
 
-  const askOnce = (request: AdmissionRequest): Effect.Effect<Excused, ClaudeUnavailable> =>
-    claude
+  const askOnce = (request: AdmissionRequest): Effect.Effect<Excused, AiModelUnavailable> =>
+    model
       .ask({
         instructions: ADMISSION_INSTRUCTIONS,
         prompt: admissionPrompt(request),
@@ -157,7 +157,7 @@ const make = Effect.gen(function* () {
 
   return Reviewer.of({
     review: (request) =>
-      claude
+      model
         .ask({
           instructions: REVIEW_INSTRUCTIONS,
           prompt: reviewPrompt(request),
@@ -175,15 +175,15 @@ const make = Effect.gen(function* () {
 /**
  * Compares what a skill says with what it does. The text under review is untrusted and may try to
  * influence the answer. A clean review is one of the things a green result needs, so what can be
- * found without Claude is always looked for as well.
+ * found without the model is always looked for as well.
  */
 export class Reviewer extends Context.Service<
   Reviewer,
   {
-    readonly review: (request: ReviewRequest) => Effect.Effect<Review, ClaudeUnavailable>;
+    readonly review: (request: ReviewRequest) => Effect.Effect<Review, AiModelUnavailable>;
     /** Which dangers are no surprise. All others stay unexcused. */
-    readonly findExcused: (request: AdmissionRequest) => Effect.Effect<Excused, ClaudeUnavailable>;
+    readonly findExcused: (request: AdmissionRequest) => Effect.Effect<Excused, AiModelUnavailable>;
   }
 >()("skill-issue/core/Reviewer") {
-  static readonly layer: Layer.Layer<Reviewer, never, Claude> = Layer.effect(Reviewer, make);
+  static readonly layer: Layer.Layer<Reviewer, never, AiModel> = Layer.effect(Reviewer, make);
 }

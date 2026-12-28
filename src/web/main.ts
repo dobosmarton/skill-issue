@@ -2,17 +2,20 @@
 import { join } from "node:path";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Effect, Layer, Option, Redacted, Schedule } from "effect";
-import type { FileSystem } from "effect";
+import { Effect, Layer, Option, Schedule } from "effect";
+import type { Config, FileSystem } from "effect";
+import { FetchHttpClient } from "effect/http";
+import type { HttpClient } from "effect/http";
 import type { ChildProcessSpawner } from "effect/process/ChildProcessSpawner";
 import type { RateLimiter } from "effect/persistence";
 import { claudeProcess } from "../claude-code/claude-process.ts";
 import { runningClaude } from "../claude-code/running-claude.ts";
-import type { Claude } from "../core/claude.ts";
+import type { AiModel } from "../core/ai-model.ts";
 import { prepare } from "../core/prepare.ts";
+import { aiGateway } from "./ai-gateway.ts";
 import { Checks } from "./checks.ts";
-import { claudeApi } from "./claude-api.ts";
 import { engine } from "./engine.ts";
+import { limitQuestions } from "./question-limit.ts";
 import { website } from "./server.ts";
 import { localSettings } from "./settings.ts";
 import { memoryLimiter } from "./visitor-limits.ts";
@@ -20,21 +23,23 @@ import { memoryLimiter } from "./visitor-limits.ts";
 const SOURCES_DIR = join(".website-data", "sources");
 const PREPARE_EVERY = "1 day";
 
-/** With an API key, Claude is asked through its API. Without one, through Claude Code. */
-const chooseClaude = (
-  claudeKey: Option.Option<Redacted.Redacted>,
-  questionsPerDay: number
-): Layer.Layer<
-  Claude,
+/** With a key, any model can review. Without one, Haiku does, through Claude Code. */
+const chooseModel = ({
+  gatewayKey,
+  model,
+  questionsPerDay,
+}: Config.Success<typeof localSettings>): Layer.Layer<
+  AiModel,
   never,
-  RateLimiter.RateLimiter | ChildProcessSpawner | FileSystem.FileSystem
+  RateLimiter.RateLimiter | HttpClient.HttpClient | ChildProcessSpawner | FileSystem.FileSystem
 > =>
-  Option.match(claudeKey, {
-    onSome: (key) => claudeApi({ apiKey: Redacted.value(key), questionsPerDay }),
+  Option.match(gatewayKey, {
+    onSome: (apiKey) =>
+      limitQuestions(questionsPerDay).pipe(Layer.provide(aiGateway({ apiKey, model }))),
     onNone: () =>
       claudeProcess(runningClaude(process.env["CLAUDE_PID"])).pipe(
         Layer.tap(() =>
-          Effect.logInfo("No ANTHROPIC_API_KEY, so reviews go through Claude Code on this computer")
+          Effect.logInfo("No AI_GATEWAY_API_KEY, so Haiku reviews through your Claude Code")
         )
       ),
   });
@@ -44,13 +49,14 @@ const upkeep = Layer.effectDiscard(
 );
 
 const app = Effect.gen(function* () {
-  const { port, claudeKey, questionsPerDay, githubToken } = yield* localSettings;
-  return website(port, join(import.meta.dirname, "page")).pipe(
+  const settings = yield* localSettings;
+  return website(settings.port, join(import.meta.dirname, "page")).pipe(
     Layer.provide(Checks.layer),
     Layer.provide(upkeep),
-    Layer.provide(engine({ githubToken, dir: SOURCES_DIR })),
-    Layer.provide(chooseClaude(claudeKey, questionsPerDay)),
+    Layer.provide(engine({ githubToken: settings.githubToken, dir: SOURCES_DIR })),
+    Layer.provide(chooseModel(settings)),
     Layer.provide(memoryLimiter),
+    Layer.provide(FetchHttpClient.layer),
     Layer.provide(NodeServices.layer)
   );
 }).pipe(Layer.unwrap);

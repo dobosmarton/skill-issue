@@ -111,7 +111,7 @@ const describeUnreviewed = (files: number): readonly string[] => {
   if (files === 0) return [];
   const them = files === 1 ? "it" : "them";
   return [
-    `Claude could not be reached to review ${count(files, "file")}, so only the facts above are known about ${them}.`,
+    `The AI model could not be reached to review ${count(files, "file")}, so only the facts above are known about ${them}.`,
   ];
 };
 

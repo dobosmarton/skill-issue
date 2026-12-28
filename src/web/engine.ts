@@ -1,9 +1,9 @@
 import { join } from "node:path";
-import { Layer, Redacted } from "effect";
-import type { FileSystem, Path } from "effect";
+import { Layer } from "effect";
+import type { FileSystem, Path, Redacted } from "effect";
 import { FetchHttpClient } from "effect/http";
 import type { PlatformError } from "effect/PlatformError";
-import type { Claude } from "../core/claude.ts";
+import type { AiModel } from "../core/ai-model.ts";
 import { outsideWorld } from "../core/outside-world.ts";
 import type { OutsideWorld } from "../core/outside-world.ts";
 import type { Repositories } from "../core/repositories.ts";
@@ -21,19 +21,16 @@ type Options = Readonly<{
 /** The list of well-known websites, which the build puts next to the code. */
 const MAJESTIC_FILE = join(import.meta.dirname, "majestic.txt.gz");
 
-/** The engine as the website uses it. The caller decides how Claude is asked. */
-export const engine = ({
-  githubToken,
-  ...places
-}: Options): Layer.Layer<
+/** The engine as the website uses it. The caller decides which model reviews. */
+export const engine = (
+  options: Options
+): Layer.Layer<
   OutsideWorld | Repositories | Reviewer,
   PlatformError,
-  Claude | FileSystem.FileSystem | Path.Path
-> => {
-  const token = Redacted.value(githubToken);
-  return Layer.mergeAll(
-    outsideWorld({ ...places, majesticFile: MAJESTIC_FILE, githubToken: token }),
-    githubRepositories({ token }).pipe(Layer.provide(FetchHttpClient.layer)),
+  AiModel | FileSystem.FileSystem | Path.Path
+> =>
+  Layer.mergeAll(
+    outsideWorld({ ...options, majesticFile: MAJESTIC_FILE }),
+    githubRepositories({ token: options.githubToken }).pipe(Layer.provide(FetchHttpClient.layer)),
     Reviewer.layer
   );
-};

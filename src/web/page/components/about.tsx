@@ -12,7 +12,7 @@ const LIMITS = [
 ];
 
 const ASKED = [
-  "Claude reads the skill’s text and compares it with its description.",
+  "An AI model reads the skill’s text and compares it with its description.",
   "GitHub and skills.sh tell who published it.",
   "To find out whether an account is a company’s own, we ask the MCP Registry and look at the company’s website. They never see the skill’s text.",
 ];

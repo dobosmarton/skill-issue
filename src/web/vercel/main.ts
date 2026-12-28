@@ -2,10 +2,12 @@
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Effect, Layer, Redacted } from "effect";
+import { Effect, Layer } from "effect";
+import { FetchHttpClient } from "effect/http";
+import { aiGateway } from "../ai-gateway.ts";
 import { Checks } from "../checks.ts";
-import { claudeApi } from "../claude-api.ts";
 import { engine } from "../engine.ts";
+import { limitQuestions } from "../question-limit.ts";
 import { publicSettings } from "../settings.ts";
 import { memoryLimiter } from "../visitor-limits.ts";
 import { vercelFunction } from "./function.ts";
@@ -16,12 +18,13 @@ const SOURCES_DIR = join(tmpdir(), "skill-issue");
 const TRANCO_FILE = join(import.meta.dirname, "tranco.txt.gz");
 
 const services = Effect.gen(function* () {
-  const { claudeKey, questionsPerDay, githubToken } = yield* publicSettings;
-  const claude = claudeApi({ apiKey: Redacted.value(claudeKey), questionsPerDay });
+  const { gatewayKey, model, questionsPerDay, githubToken } = yield* publicSettings;
   return Checks.layer.pipe(
     Layer.provide(engine({ githubToken, dir: SOURCES_DIR, trancoFile: TRANCO_FILE })),
-    Layer.provide(claude),
+    Layer.provide(limitQuestions(questionsPerDay)),
+    Layer.provide(aiGateway({ apiKey: gatewayKey, model })),
     Layer.provideMerge(memoryLimiter),
+    Layer.provide(FetchHttpClient.layer),
     Layer.provide(NodeServices.layer)
   );
 }).pipe(Layer.unwrap);

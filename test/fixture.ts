@@ -8,8 +8,8 @@ import type { HookInput, HookOutput } from "../src/claude-code/hook-messages.ts"
 import { servicesFor } from "../src/claude-code/main.ts";
 import { respond } from "../src/claude-code/respond.ts";
 import type { Account } from "../src/core/accounts.ts";
+import { AiModelUnavailable } from "../src/core/ai-model.ts";
 import type { InspectionServices } from "../src/core/checker.ts";
-import { ClaudeUnavailable } from "../src/core/claude.ts";
 import type { DangerKind } from "../src/core/dangers.ts";
 import { Reviewer } from "../src/core/reviewer.ts";
 import type { Review, ReviewRequest } from "../src/core/reviewer.ts";
@@ -106,7 +106,7 @@ const pretendReviewer = ({ review = HARMLESS, saidOpenly = [] }: Answers): Layer
       const answer = typeof review === "function" ? review(request) : review;
       return answer
         ? Effect.succeed(answer)
-        : Effect.fail(new ClaudeUnavailable({ reason: "offline" }));
+        : Effect.fail(new AiModelUnavailable({ reason: "offline" }));
     },
     findExcused: ({ dangers }) =>
       Effect.succeed({

@@ -25,8 +25,8 @@ const CHECKS_AT_ONCE = 20;
 const MAX_REMEMBERED = 1_000;
 const MAX_DESCRIPTION = 2_000;
 const REMEMBER_REPORT = "10 minutes";
-/** Its files may be readable again soon, but trying costs another review. */
-const REMEMBER_UNREAD = "1 minute";
+/** What is missing may be there again soon, but trying costs another review. */
+const REMEMBER_INCOMPLETE = "1 minute";
 /** A problem can be over in a moment, so it is not remembered for long. */
 const REMEMBER_PROBLEM = "5 seconds";
 
@@ -141,8 +141,10 @@ const check = Effect.fnUntraced(function* (target: Target): Checking<Report> {
 });
 
 /** How long everyone who asks for the same version gets the same report. */
-export const rememberReport = ({ assessment }: Report): Duration.Input =>
-  assessment.isFullyRead === false ? REMEMBER_UNREAD : REMEMBER_REPORT;
+export const rememberReport = ({ assessment }: Report): Duration.Input => {
+  const isIncomplete = assessment.isFullyRead === false || assessment.isReviewed === false;
+  return isIncomplete ? REMEMBER_INCOMPLETE : REMEMBER_REPORT;
+};
 
 export const rememberFor: (result: Exit.Exit<Report, LinkProblem>) => Duration.Input = Exit.match({
   onFailure: () => REMEMBER_PROBLEM,

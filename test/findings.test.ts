@@ -52,7 +52,7 @@ it("findings: what can do harm is kept apart from what is only talked about", ()
 });
 
 it("findings: a sentence is never added to a list of files", () => {
-  const unreachable = "Claude could not be reached to review 1 file.";
+  const unreachable = "The AI model could not be reached to review 1 file.";
   assert.deepEqual(sortDetails(["Contains scripts: a.sh.", unreachable]).others, [
     { name: "Contains scripts", facts: ["a.sh."] },
     { name: "Also", facts: [unreachable] },

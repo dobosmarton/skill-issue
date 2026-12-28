@@ -3,8 +3,8 @@ import { existsSync } from "node:fs";
 import { isUtf8 } from "node:buffer";
 import { join } from "node:path";
 import type { Layer } from "effect";
-import type { HttpClient, HttpClientRequest } from "effect/http";
-import { pretendInternet } from "./pretend-internet.ts";
+import type { HttpClient } from "effect/http";
+import { bodyOf, pretendInternet } from "./pretend-internet.ts";
 
 type Variables = Readonly<Record<string, string | null | undefined>>;
 type Question = Readonly<{ operationName: string; variables: Variables }>;
@@ -147,9 +147,6 @@ const listFiles = (dir: string, id: string, isDeep: boolean, longest: number): R
   return Response.json({ truncated: tree.length > longest, tree: tree.slice(0, longest) });
 };
 
-const readQuestion = ({ body }: HttpClientRequest.HttpClientRequest): Question =>
-  JSON.parse(body._tag === "Uint8Array" ? new TextDecoder().decode(body.body) : "{}");
-
 /** Answers like GitHub does, from repositories on this computer. */
 export const pretendGithub = (options: Options): Layer.Layer<HttpClient.HttpClient> =>
   pretendInternet((request, { host, pathname, searchParams }) => {
@@ -158,7 +155,7 @@ export const pretendGithub = (options: Options): Layer.Layer<HttpClient.HttpClie
       return new Response("", { status: 401 });
     }
     if (pathname === "/graphql") {
-      const question = readQuestion(request);
+      const question: Question = JSON.parse(bodyOf(request));
       return (
         options.intercept?.(question.operationName, question.variables) ??
         Response.json(answerQuestions(options, question))

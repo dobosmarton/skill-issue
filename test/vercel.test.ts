@@ -81,9 +81,9 @@ it("vercel: a problem is not shared", async () => {
 });
 
 it.effect.each([
-  { without: "a Claude key", env: { GITHUB_TOKEN: "pretend" } },
-  { without: "a GitHub token", env: { ANTHROPIC_API_KEY: "pretend" } },
-  { without: "a filled in key", env: { GITHUB_TOKEN: "pretend", ANTHROPIC_API_KEY: "" } },
+  { without: "a key for the AI model", env: { GITHUB_TOKEN: "pretend" } },
+  { without: "a GitHub token", env: { AI_GATEWAY_API_KEY: "pretend" } },
+  { without: "a filled in key", env: { GITHUB_TOKEN: "pretend", AI_GATEWAY_API_KEY: "" } },
 ])("vercel: the website does not start without $without", ({ env }) =>
   Effect.gen(function* () {
     const provider = ConfigProvider.fromEnv({ env });

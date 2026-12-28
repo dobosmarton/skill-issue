@@ -100,5 +100,5 @@ export const noDescription: Check = (evidence) => {
 
 export const noReview: Check = (evidence) => {
   if (evidence.behaviour.unreviewedFiles === 0 || publisherOf(evidence) !== null) return null;
-  return questioned(evidence, "Claude could not be reached to review what it does");
+  return questioned(evidence, "the AI model could not be reached to review what it does");
 };

@@ -44,7 +44,7 @@ export const Assessment = Schema.Struct({
   mark: Schema.optionalKey(Mark),
   /** Something dangerous that is no surprise, because the description says it. */
   admission: Schema.optionalKey(Schema.String),
-  /** Whether Claude reviewed what it does. Absent when that was not asked. */
+  /** Whether an AI model reviewed what it does. Absent when that was not asked. */
   isReviewed: Schema.optionalKey(Schema.Boolean),
   /** False when some of its files could not be read, so nobody knows all that it does. */
   isFullyRead: Schema.optionalKey(Schema.Boolean),

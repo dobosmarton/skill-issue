@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { it } from "@effect/vitest";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Redacted } from "effect";
 import type { RepositoryUnavailable } from "../src/core/errors.ts";
 import { toFileMap } from "../src/core/git.ts";
 import { Repositories } from "../src/core/repositories.ts";
@@ -22,7 +22,9 @@ const NOWHERE = "0123456789012345678901234567890123456789";
 const READERS: Readonly<Record<string, (world: World) => Layer.Layer<Repositories, Error>>> = {
   git: ({ services }) => services,
   "GitHub's API": ({ repositoryDir }) =>
-    githubRepositories({ token: "secret" }).pipe(Layer.provide(pretendGithub({ repositoryDir }))),
+    githubRepositories({ token: Redacted.make("secret") }).pipe(
+      Layer.provide(pretendGithub({ repositoryDir }))
+    ),
 };
 
 /** The plugin reads with git and the website through GitHub's API. Both must find the same. */

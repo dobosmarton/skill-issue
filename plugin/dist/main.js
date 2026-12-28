@@ -39084,7 +39084,7 @@ var Assessment = Schema_exports.Struct({
   mark: Schema_exports.optionalKey(Mark),
   /** Something dangerous that is no surprise, because the description says it. */
   admission: Schema_exports.optionalKey(Schema_exports.String),
-  /** Whether Claude reviewed what it does. Absent when that was not asked. */
+  /** Whether an AI model reviewed what it does. Absent when that was not asked. */
   isReviewed: Schema_exports.optionalKey(Schema_exports.Boolean),
   /** False when some of its files could not be read, so nobody knows all that it does. */
   isFullyRead: Schema_exports.optionalKey(Schema_exports.Boolean)
@@ -42391,21 +42391,20 @@ var ADDRESS3 = "https://tranco-list.eu/top-1m.csv.zip";
 var DOWNLOAD_TIMEOUT = "30 seconds";
 var DOWNLOAD_EVERY = "30 days";
 var MIN_LENGTH2 = 5e5;
-var downloadTranco = Effect_exports.fnUntraced(
-  function* (file2) {
-    const client = (yield* HttpClient_exports.HttpClient).pipe(HttpClient_exports.filterStatusOk);
-    const response = yield* client.get(ADDRESS3);
-    const archive = Buffer.from(yield* response.arrayBuffer);
-    const csv = yield* Effect_exports.tryPromise({ try: () => firstFileInZip(archive), catch: toError2 });
-    const websites = csv.toString("latin1").replace(/^\d+,|\r$/gm, "").split("\n");
-    if (websites.length < MIN_LENGTH2) {
-      return yield* Effect_exports.fail(new Error("the list is not complete"));
-    }
-    yield* saveList(file2, websites);
-  },
-  Effect_exports.timeout(DOWNLOAD_TIMEOUT),
-  Effect_exports.mapError(unansweredBy(SOURCE5))
-);
+var download = Effect_exports.gen(function* () {
+  const client = (yield* HttpClient_exports.HttpClient).pipe(HttpClient_exports.filterStatusOk);
+  const response = yield* client.get(ADDRESS3);
+  const archive = Buffer.from(yield* response.arrayBuffer);
+  const csv = yield* Effect_exports.tryPromise({ try: () => firstFileInZip(archive), catch: toError2 });
+  return csv.toString("latin1").replace(/^\d+,|\r$/gm, "").split("\n");
+}).pipe(Effect_exports.timeout(DOWNLOAD_TIMEOUT), Effect_exports.mapError(unansweredBy(SOURCE5)));
+var downloadTranco = Effect_exports.fnUntraced(function* (file2) {
+  const websites = yield* download;
+  if (websites.length < MIN_LENGTH2) {
+    return yield* new Unanswered({ source: SOURCE5, reason: "the list is not complete" });
+  }
+  yield* saveList(file2, websites).pipe(Effect_exports.mapError(unansweredBy(SOURCE5)));
+});
 var readTranco = (file2) => readList(file2).pipe(Effect_exports.mapError(unansweredBy(SOURCE5)));
 var keepTranco = Effect_exports.fnUntraced(function* (dir) {
   const services = yield* Effect_exports.context();
@@ -42946,14 +42945,14 @@ var readTree = (clone2, commit, folder) => {
     Effect_exports.map((output) => parseTree(output, folder))
   );
 };
-var download = Effect_exports.fnUntraced(function* ({ slug, git }, blobs) {
+var download2 = Effect_exports.fnUntraced(function* ({ slug, git }, blobs) {
   const { ok } = yield* git(FETCH_BLOBS.split(" "), blobs.join("\n"));
   if (!ok) return yield* new RepositoryUnavailable({ slug, reason: "its files are unavailable" });
 }, Effect_exports.retry(NETWORK_RETRY));
 var readFiles = Effect_exports.fnUntraced(function* (clone2, wanted) {
   const { git } = clone2;
   const blobs = [...new Set(wanted)];
-  yield* Effect_exports.forEach(Array_exports.chunksOf(blobs, FETCH_BATCH), (batch) => download(clone2, batch), {
+  yield* Effect_exports.forEach(Array_exports.chunksOf(blobs, FETCH_BATCH), (batch) => download2(clone2, batch), {
     discard: true
   }).pipe(Effect_exports.ignore);
   const listed = yield* git(["cat-file", "--batch-check"], blobs.join("\n"));
@@ -43155,13 +43154,14 @@ Line: ${toSentence(line2, MAX_LINE)}`
   ].join("\n");
 };
 
-// src/core/claude.ts
-var ClaudeUnavailable = class extends Schema_exports.TaggedError()(
-  "ClaudeUnavailable",
+// src/core/ai-model.ts
+var AiModelUnavailable = class extends Schema_exports.TaggedError()(
+  "AiModelUnavailable",
   { reason: Schema_exports.String }
 ) {
 };
-var Claude = class extends Context_exports.Service()("skill-issue/core/Claude") {
+var unavailable = ({ message }) => new AiModelUnavailable({ reason: message });
+var AiModel = class extends Context_exports.Service()("skill-issue/core/AiModel") {
 };
 
 // src/core/review-prompt.ts
@@ -43300,15 +43300,15 @@ var inBoth = (one, other) => {
   };
 };
 var make68 = Effect_exports.gen(function* () {
-  const claude = yield* Claude;
-  const askOnce = (request3) => claude.ask({
+  const model = yield* AiModel;
+  const askOnce = (request3) => model.ask({
     instructions: ADMISSION_INSTRUCTIONS,
     prompt: admissionPrompt(request3),
     jsonSchema: ADMISSION_JSON_SCHEMA,
     answer: AdmissionAnswer
   }).pipe(Effect_exports.map((answer2) => readExcused(request3, answer2)));
   return Reviewer.of({
-    review: (request3) => claude.ask({
+    review: (request3) => model.ask({
       instructions: REVIEW_INSTRUCTIONS,
       prompt: reviewPrompt(request3),
       jsonSchema: REVIEW_JSON_SCHEMA,
@@ -43333,7 +43333,6 @@ var OPTIONS = {
 };
 var ENVIRONMENT = { CLAUDE_CODE_EFFORT_LEVEL: "medium" };
 var TIMEOUT7 = "75 seconds";
-var unavailable = ({ message }) => new ClaudeUnavailable({ reason: message });
 var argumentsFor = ({ instructions, jsonSchema: jsonSchema2 }) => {
   const question = {
     "--system-prompt": instructions,
@@ -43360,7 +43359,7 @@ var runClaude = Effect_exports.fnUntraced(
     });
     const text2 = yield* claude.stdout.pipe(Stream_exports.decodeText(), Stream_exports.mkString);
     const { is_error, structured_output } = yield* Schema_exports.decodeUnknownEffect(ClaudeOutput)(text2);
-    if (is_error) return yield* new ClaudeUnavailable({ reason: "Claude gave no answer" });
+    if (is_error) return yield* new AiModelUnavailable({ reason: "Claude gave no answer" });
     return structured_output;
   },
   Effect_exports.scoped,
@@ -43373,15 +43372,15 @@ var askClaude = (command, question) => runClaude(command, question).pipe(
   )
 );
 var claudeProcess = (findCommand) => Layer_exports.effect(
-  Claude,
+  AiModel,
   Effect_exports.gen(function* () {
     const services = yield* Effect_exports.context();
-    return {
+    return AiModel.of({
       ask: (question) => findCommand.pipe(
         Effect_exports.flatMap((command) => askClaude(command, question)),
         Effect_exports.provideContext(services)
       )
-    };
+    });
   })
 );
 
@@ -44846,7 +44845,7 @@ var noDescription = (evidence) => {
 };
 var noReview = (evidence) => {
   if (evidence.behaviour.unreviewedFiles === 0 || publisherOf(evidence) !== null) return null;
-  return questioned(evidence, "Claude could not be reached to review what it does");
+  return questioned(evidence, "the AI model could not be reached to review what it does");
 };
 
 // src/core/verdict/details.ts
@@ -44920,7 +44919,7 @@ var describeUnreviewed = (files) => {
   if (files === 0) return [];
   const them = files === 1 ? "it" : "them";
   return [
-    `Claude could not be reached to review ${count(files, "file")}, so only the facts above are known about ${them}.`
+    `The AI model could not be reached to review ${count(files, "file")}, so only the facts above are known about ${them}.`
   ];
 };
 var describeEvidence = (evidence, wellKnownHosts) => {

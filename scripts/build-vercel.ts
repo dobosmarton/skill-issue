@@ -2,16 +2,16 @@
  * Builds the website for Vercel into .vercel/output, in the format that Vercel describes at
  * https://vercel.com/docs/build-output-api. Vercel runs this script for every deployment.
  */
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Config, Effect } from "effect";
+import { Config, Effect, FileSystem } from "effect";
 import { FetchHttpClient } from "effect/http";
+import type { PlatformError } from "effect/PlatformError";
 import { downloadTranco } from "../src/core/proof/tranco.ts";
 import { SECURITY_HEADERS } from "../src/web/security-headers.ts";
 import { publicSettings } from "../src/web/settings.ts";
-import { buildPage, bundleServer, copyMajestic, ROOT } from "./website-parts.ts";
+import { buildPage, buildServer, ROOT } from "./website-parts.ts";
 
 const OUTPUT = join(ROOT, ".vercel", "output");
 const FUNCTION = join(OUTPUT, "functions", "api.func");
@@ -36,32 +36,30 @@ const FUNCTION_SETTINGS = {
   maxDuration: 300,
 };
 
-const writeJson = (file: string, content: object): void =>
-  writeFileSync(file, JSON.stringify(content, null, 2));
-
 /** Lets a deployment without its keys fail, instead of putting a page online that cannot check. */
 const requireKeys = Effect.gen(function* () {
   const isOnVercel = yield* Config.Boolean("VERCEL").pipe(Config.withDefault(false));
   if (isOnVercel) yield* publicSettings;
 });
 
-const buildParts = Effect.promise(async () => {
-  await Promise.all([
-    bundleServer("src/web/vercel/main.ts", join(FUNCTION, "index.mjs")),
-    buildPage(join(OUTPUT, "static")),
-  ]);
-});
-
 const program = Effect.gen(function* () {
   yield* requireKeys;
-  rmSync(OUTPUT, { recursive: true, force: true });
-  mkdirSync(FUNCTION, { recursive: true });
-  yield* Effect.all([buildParts, downloadTranco(join(FUNCTION, "tranco.txt.gz"))], {
-    concurrency: "unbounded",
-  });
-  copyMajestic(FUNCTION);
-  writeJson(join(FUNCTION, ".vc-config.json"), FUNCTION_SETTINGS);
-  writeJson(join(OUTPUT, "config.json"), SITE);
+  const fs = yield* FileSystem.FileSystem;
+  const writeJson = (file: string, content: object): Effect.Effect<void, PlatformError> =>
+    fs.writeFileString(file, JSON.stringify(content, null, 2));
+
+  yield* fs.remove(OUTPUT, { recursive: true, force: true });
+  yield* fs.makeDirectory(FUNCTION, { recursive: true });
+  yield* Effect.all(
+    [
+      Effect.tryPromise(() => buildServer("src/web/vercel/main.ts", join(FUNCTION, "index.mjs"))),
+      Effect.tryPromise(() => buildPage(join(OUTPUT, "static"))),
+      downloadTranco(join(FUNCTION, "tranco.txt.gz")),
+      writeJson(join(FUNCTION, ".vc-config.json"), FUNCTION_SETTINGS),
+      writeJson(join(OUTPUT, "config.json"), SITE),
+    ],
+    { concurrency: "unbounded" }
+  );
 });
 
 NodeRuntime.runMain(

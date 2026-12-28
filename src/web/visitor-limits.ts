@@ -3,6 +3,7 @@ import type { HttpServerRequest } from "effect/http";
 import { IpNetwork, NetAddress } from "effect/net";
 import { RateLimiter } from "effect/persistence";
 import { TooManyChecks } from "./api.ts";
+import { TOO_MANY_CHECKS } from "./too-many-checks.ts";
 
 const WINDOW = "10 minutes";
 /** How often one visitor may ask. A check can cost a review, so it is allowed less often. */
@@ -29,15 +30,12 @@ export const takeTurn = (
 ): Effect.Effect<void, TooManyChecks> => {
   const visitor = toVisitor(Option.getOrElse(remoteAddress, () => "unknown"));
   const key = `${question} ${visitor}`;
-  return limiter.consume({ key, limit: LIMITS[question], window: WINDOW, onExceeded: "fail" }).pipe(
-    Effect.mapError(
-      () =>
-        new TooManyChecks({
-          message: "That was a lot of checks. Wait ten minutes and try again.",
-        })
-    )
-  );
+  return limiter
+    .consume({ key, limit: LIMITS[question], window: WINDOW, onExceeded: "fail" })
+    .pipe(Effect.mapError(() => new TooManyChecks({ message: TOO_MANY_CHECKS })));
 };
 
 /** Counts in memory, so every running copy of the website counts for itself. */
-export const memoryLimiter = RateLimiter.layer.pipe(Layer.provide(RateLimiter.layerStoreMemory));
+export const memoryLimiter: Layer.Layer<RateLimiter.RateLimiter> = RateLimiter.layer.pipe(
+  Layer.provide(RateLimiter.layerStoreMemory)
+);

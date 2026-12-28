@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { Layer } from "effect";
-import type { FileSystem, Path } from "effect";
+import type { FileSystem, Path, Redacted } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { KeyValueStore, Persistence } from "effect/persistence";
 import type { PlatformError } from "effect/PlatformError";
@@ -21,7 +21,7 @@ type Options = Readonly<{
   /** The second list. Without this file, it is downloaded once a month. */
   trancoFile?: string;
   /** Without one, GitHub answers 60 questions an hour. */
-  githubToken?: string;
+  githubToken?: Redacted.Redacted;
 }>;
 
 /** Everything that others are asked about publishers. */

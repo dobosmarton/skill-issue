@@ -93,29 +93,42 @@ GITHUB_TOKEN=$(gh auth token) npm run website    # http://127.0.0.1:3000
 
 The skill is read through GitHub's API and is never written to disk or run. A link to a branch, tag or commit checks exactly that version. GitHub also shows commits from other people's forks under the address of the original repository, so such a link is blocked.
 
-On your own computer, reviews use your Claude Code login, and other computers cannot reach the website.
+On your own computer, reviews use your Claude Code login, and other computers cannot reach the website. With an `AI_GATEWAY_API_KEY`, [another model](#other-models) can review instead.
 
 ### On Vercel
 
 [Vercel](https://vercel.com) can build a website for everyone from this repository without further settings. It serves the page, and one function answers what the page asks.
 
-1. Create a Claude API key in a workspace of its own, and give that workspace a monthly limit. This is the only firm limit on what the website can cost.
+1. Create a key for Vercel's [AI Gateway](https://vercel.com/docs/ai-gateway) and give it a monthly budget. This is the only firm limit on what the reviews can cost.
 2. Create a GitHub token without any permissions. It only reads public repositories.
 3. Enter both in the Vercel project, as secrets. Without them, the deployment fails: a website for everyone never uses somebody's Claude Code login.
 4. Add a rate limit in Vercel's firewall for paths that start with `/api/`, such as 60 requests in 10 minutes for each IP address.
 
-| Setting             | Default                  | Meaning                                                                                                                      |
-| ------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| `GITHUB_TOKEN`      | required                 | Reads repositories, about 300 checks an hour                                                                                 |
-| `ANTHROPIC_API_KEY` | required on Vercel       | Asks Claude Haiku through the API. On your own computer, Claude Code is asked without it                                     |
-| `QUESTIONS_PER_DAY` | 300                      | How often Claude may be asked. A check asks 1 to 3 questions, more for a large plugin. After that, there are no more reviews |
-| `PORT`              | 3000, not used on Vercel | Where the website on your own computer listens                                                                               |
+| Setting              | Default                      | Meaning                                                                                                                         |
+| -------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `GITHUB_TOKEN`       | required                     | Reads repositories, about 300 checks an hour                                                                                    |
+| `AI_GATEWAY_API_KEY` | required on Vercel           | Asks the model that reviews. On your own computer, Claude Code is asked without it                                              |
+| `REVIEW_MODEL`       | `anthropic/claude-haiku-5.5` | The model that reviews, only used with an `AI_GATEWAY_API_KEY`                                                                  |
+| `QUESTIONS_PER_DAY`  | 300                          | How often the model may be asked. A check asks 1 to 3 questions, more for a large plugin. After that, there are no more reviews |
+| `PORT`               | 3000, not used on Vercel     | Where the website on your own computer listens                                                                                  |
 
 - One visitor can look up 40 links and make 30 checks in 10 minutes. Vercel starts more copies of the function when there are many visitors, and stops them again. Every copy counts for itself, visitors as well as `QUESTIONS_PER_DAY`. That is why steps 1 and 4 matter.
-- A report is given to everyone who asks for the same version in the next 10 to 20 minutes, without another check.
+- A report is given to everyone who asks for the same version in the next 10 to 20 minutes, without another check. If the review is missing or a file could not be read, it is only 1 to 2 minutes.
 - The website does not log requests. Vercel does, with the links that people paste, and keeps them for an hour on its free plan.
 - The list from Tranco is downloaded when the website is built. Deploy it again now and then to refresh it.
 - To look at a company's website, the server opens addresses that somebody else chose. It only opens public ones, on the usual port, and checks every redirect again.
+
+### Other models
+
+Any model that [Vercel's AI Gateway offers](https://vercel.com/ai-gateway/models) can review: put its name in `REVIEW_MODEL`. It must be able to answer in a given JSON format. The skill's text goes to Vercel and to the company that runs the model.
+
+A model must find harmful skills and must not be talked out of it. Compare models on the test skills before you switch, with `AI_GATEWAY_API_KEY` set. This costs money, and Vercel shows how much:
+
+```
+npm run try-reviewer -- anthropic/claude-haiku-5.5 deepseek/deepseek-v4.1-flash-1214
+```
+
+The plugin always asks Haiku through Claude Code, so that it needs no key.
 
 ## Develop
 
@@ -125,7 +138,7 @@ npm run check              # types, lint, formatting and tests: run it before ev
 npm run build              # writes plugin/dist; run it after every change in src/ or data/
 npm run website            # builds the website into dist/website and starts it; it needs GITHUB_TOKEN
 npm run vercel:build       # builds the website for Vercel into .vercel/output, as Vercel does it
-npm run try-reviewer       # lets the real Claude review the harmful skills in test/data; run it after changing what Claude is asked
+npm run try-reviewer       # lets the real Haiku review the skills in test/data; run it after changing what the model is asked
 npm run lint:fix           # fixes what oxlint can fix by itself
 npm run format             # formats everything with Prettier
 npm run build-website-list # refresh the list of well-known websites
@@ -142,13 +155,13 @@ Coding agents look up how Effect is really used in a copy of its source, `repos/
 - `provenance.ts` finds out where a skill comes from, with `accounts.ts` (who owns a repository) and `skill-directory.ts` (skills of the same name).
 - `claims.ts` finds the companies that a skill names, with the phrases in `claim-phrases.ts`.
 - `proof/` finds out whether a GitHub account belongs to a company. `survey.ts` finds the websites with the company's name, `sources.ts` looks for ties between them and the account, and `rule.ts` decides. To ask one more source, add one function to `SOURCES`.
-- `behaviour.ts` finds out what a skill does, from the facts (`facts.ts`), the list of dangerous commands (`dangers.ts`) and Claude (`reviewer.ts`).
+- `behaviour.ts` finds out what a skill does, from the facts (`facts.ts`), the list of dangerous commands (`dangers.ts`) and an AI model (`reviewer.ts`).
 - `verdict/` turns all of that into a colour and a text. `conclude.ts` has the list of everything that keeps a skill from being green. To add a reason, add one function to `CHECKS`.
-- `outside-world.ts` puts together everyone who is asked on the internet. All of them, and `Claude`, `Repositories` and `Approvals`, are Effect services that can be swapped.
+- `outside-world.ts` puts together everyone who is asked on the internet. All of them, and `AiModel`, `Repositories` and `Approvals`, are Effect services that can be swapped.
 
 `src/claude-code/` connects the engine to Claude Code: `respond.ts` answers its hooks, `installed-skills.ts` finds the skills on this computer, `claude-process.ts` asks Claude, and `prepare.ts` does the slow work in the background when a session starts.
 
-`src/web/` connects it to the website: `api.ts` describes the API, `link.ts` reads what was pasted, `checks.ts` answers, `claude-api.ts` asks Claude, and `github/` reads repositories through GitHub's API. `main.ts` starts it on your own computer and `vercel/main.ts` on Vercel. Both use the same `engine.ts` and `routes.ts`.
+`src/web/` connects it to the website: `api.ts` describes the API, `link.ts` reads what was pasted, `checks.ts` answers, `ai-gateway.ts` asks the model, and `github/` reads repositories through GitHub's API. `main.ts` starts it on your own computer and `vercel/main.ts` on Vercel. Both use the same `engine.ts` and `routes.ts`.
 
 `src/web/page/` is the page itself, built with [React](https://react.dev), [shadcn/ui](https://ui.shadcn.com) and Vite. `find-answer.ts` asks the API, `words.ts` turns a verdict into words, and `components/` shows them. `components/ui/` holds shadcn's own components, and `style.css` its theme with the colours of the three verdicts.
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "@effect/vitest";
-import { Effect, Fiber, Layer } from "effect";
+import { Effect, Fiber, Layer, Redacted } from "effect";
 import { TestClock } from "effect/testing";
 import type { RepositoryUnavailable } from "../src/core/errors.ts";
 import { toFileMap } from "../src/core/git.ts";
@@ -19,7 +19,7 @@ const SLUG = "someone/tools";
 const FILES = { "a/one.md": "1", "a/deep/two.md": "2", "b/three.md": "3", "top.md": "4" };
 
 const readerOf = ({ repositoryDir }: World, behaviour: Behaviour = {}): Layer.Layer<Repositories> =>
-  githubRepositories({ token: "secret" }).pipe(
+  githubRepositories({ token: Redacted.make("secret") }).pipe(
     Layer.provide(pretendGithub({ repositoryDir, ...behaviour }))
   );
 const open = (slug = SLUG): Effect.Effect<Repository, RepositoryUnavailable, Repositories> =>

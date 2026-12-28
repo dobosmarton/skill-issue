@@ -6,8 +6,8 @@ import { NodeServices } from "@effect/platform-node";
 import { it } from "@effect/vitest";
 import { Effect, Layer, Schema } from "effect";
 import { claudeProcess } from "../src/claude-code/claude-process.ts";
-import { Claude } from "../src/core/claude.ts";
-import type { ClaudeUnavailable } from "../src/core/claude.ts";
+import { AiModel } from "../src/core/ai-model.ts";
+import type { AiModelUnavailable } from "../src/core/ai-model.ts";
 
 const QUESTION = {
   instructions: "Answer in one word.",
@@ -26,8 +26,8 @@ const pretendClaude = (output: string): string => {
 const answering = (word: string): string =>
   pretendClaude(`{ is_error: false, structured_output: { word: ${word} } }`);
 
-const askThrough = (command: string): Effect.Effect<string, ClaudeUnavailable> =>
-  Claude.pipe(
+const askThrough = (command: string): Effect.Effect<string, AiModelUnavailable> =>
+  AiModel.pipe(
     Effect.flatMap((claude) => claude.ask(QUESTION)),
     Effect.map(({ word }) => word),
     Effect.provide(claudeProcess(Effect.succeed(command)).pipe(Layer.provide(NodeServices.layer)))
@@ -73,6 +73,6 @@ it.live("Claude Code: an error, another shape or a missing program is no answer"
       "/nowhere/claude",
     ];
     const problems = yield* Effect.forEach(commands, (command) => Effect.flip(askThrough(command)));
-    assert.deepEqual(new Set(problems.map(({ _tag }) => _tag)), new Set(["ClaudeUnavailable"]));
+    assert.deepEqual(new Set(problems.map(({ _tag }) => _tag)), new Set(["AiModelUnavailable"]));
   })
 );

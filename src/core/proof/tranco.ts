@@ -8,8 +8,7 @@ import { readList, saveList } from "./list-file.ts";
 import type { List } from "./list-file.ts";
 import { toError } from "./node-error.ts";
 import { remembered } from "./remembered.ts";
-import { unansweredBy } from "./unanswered.ts";
-import type { Unanswered } from "./unanswered.ts";
+import { Unanswered, unansweredBy } from "./unanswered.ts";
 import { firstFileInZip } from "./zip.ts";
 
 const SOURCE = "Tranco";
@@ -19,28 +18,26 @@ const DOWNLOAD_EVERY = "30 days";
 /** A shorter list is a broken download. */
 const MIN_LENGTH = 500_000;
 
-/**
- * Saves the current list in this file. The archive holds lines such as "1,google.com", from 1 up
- * without gaps.
- */
-export const downloadTranco = Effect.fnUntraced(
-  function* (file: string) {
-    const client = (yield* HttpClient.HttpClient).pipe(HttpClient.filterStatusOk);
-    const response = yield* client.get(ADDRESS);
-    const archive = Buffer.from(yield* response.arrayBuffer);
-    const csv = yield* Effect.tryPromise({ try: () => firstFileInZip(archive), catch: toError });
-    const websites = csv
-      .toString("latin1")
-      .replace(/^\d+,|\r$/gm, "")
-      .split("\n");
-    if (websites.length < MIN_LENGTH) {
-      return yield* Effect.fail(new Error("the list is not complete"));
-    }
-    yield* saveList(file, websites);
-  },
-  Effect.timeout(DOWNLOAD_TIMEOUT),
-  Effect.mapError(unansweredBy(SOURCE))
-);
+/** The archive holds lines such as "1,google.com", from 1 up without gaps. */
+const download = Effect.gen(function* () {
+  const client = (yield* HttpClient.HttpClient).pipe(HttpClient.filterStatusOk);
+  const response = yield* client.get(ADDRESS);
+  const archive = Buffer.from(yield* response.arrayBuffer);
+  const csv = yield* Effect.tryPromise({ try: () => firstFileInZip(archive), catch: toError });
+  return csv
+    .toString("latin1")
+    .replace(/^\d+,|\r$/gm, "")
+    .split("\n");
+}).pipe(Effect.timeout(DOWNLOAD_TIMEOUT), Effect.mapError(unansweredBy(SOURCE)));
+
+/** Saves the current list in this file. */
+export const downloadTranco = Effect.fnUntraced(function* (file: string) {
+  const websites = yield* download;
+  if (websites.length < MIN_LENGTH) {
+    return yield* new Unanswered({ source: SOURCE, reason: "the list is not complete" });
+  }
+  yield* saveList(file, websites).pipe(Effect.mapError(unansweredBy(SOURCE)));
+});
 
 export const readTranco = (file: string): Effect.Effect<List, Unanswered, FileSystem.FileSystem> =>
   readList(file).pipe(Effect.mapError(unansweredBy(SOURCE)));

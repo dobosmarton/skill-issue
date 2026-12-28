@@ -1,4 +1,5 @@
 import { Context, Effect, Layer, Schedule, Schema } from "effect";
+import type { Redacted } from "effect";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import type { Persistence } from "effect/persistence";
 import { remembered } from "./proof/remembered.ts";
@@ -32,7 +33,7 @@ export type Owner = typeof Owner.Type;
 
 type Options = Readonly<{
   /** Without one, GitHub answers 60 questions an hour. */
-  token?: string;
+  token?: Redacted.Redacted;
 }>;
 type Services = HttpClient.HttpClient | Persistence.Persistence;
 

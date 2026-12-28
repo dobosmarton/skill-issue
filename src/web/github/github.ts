@@ -1,5 +1,5 @@
 import { Effect, RequestResolver, Schedule } from "effect";
-import type { Cause, Schema } from "effect";
+import type { Cause, Redacted, Schema } from "effect";
 import { GraphQLClient, GraphQLProtocol, GraphQLResolver } from "effect/graphql";
 import type { GraphQLClientError } from "effect/graphql";
 import { HttpClient, HttpClientRequest } from "effect/http";
@@ -18,7 +18,7 @@ const TIMEOUT = "25 seconds";
 const NOT_THERE = "it does not exist, or it is private";
 const NO_ANSWER = "GitHub did not answer";
 
-const connect = Effect.fnUntraced(function* (token: string) {
+const connect = Effect.fnUntraced(function* (token: Redacted.Redacted) {
   const client = (yield* HttpClient.HttpClient).pipe(
     HttpClient.mapRequest(HttpClientRequest.bearerToken(token)),
     HttpClient.retryTransient(RETRY)
@@ -40,7 +40,7 @@ const connect = Effect.fnUntraced(function* (token: string) {
 export type Github = Effect.Success<ReturnType<typeof makeGithub>>;
 
 /** Asks GitHub in the name of whoever the token belongs to. */
-export const makeGithub = Effect.fnUntraced(function* (token: string) {
+export const makeGithub = Effect.fnUntraced(function* (token: Redacted.Redacted) {
   const { ask, rest } = yield* connect(token);
   return {
     ask,

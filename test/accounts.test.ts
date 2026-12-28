@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "@effect/vitest";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Redacted } from "effect";
 import { Persistence } from "effect/persistence";
 import { Accounts } from "../src/core/accounts.ts";
 import type { Owner } from "../src/core/accounts.ts";
@@ -16,7 +16,9 @@ const pretendGitHub = (answers: Answers, asked: string[] = []): Layer.Layer<Acco
     const answer = answers[pathname];
     return answer ? Response.json(answer) : new Response("", { status: 404 });
   });
-  return Accounts.layer({ token: "secret" }).pipe(Layer.provide([github, Persistence.layerMemory]));
+  return Accounts.layer({ token: Redacted.make("secret") }).pipe(
+    Layer.provide([github, Persistence.layerMemory])
+  );
 };
 
 const PROFILE = { created_at: "2019-05-04T00:00:00Z", followers: 12 };

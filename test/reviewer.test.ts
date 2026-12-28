@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { it } from "@effect/vitest";
 import { Effect, Layer, Schema } from "effect";
-import { Claude, ClaudeUnavailable } from "../src/core/claude.ts";
+import { AiModel, AiModelUnavailable } from "../src/core/ai-model.ts";
 import type { Danger } from "../src/core/dangers.ts";
 import { reviewPrompt } from "../src/core/review-prompt.ts";
 import { Reviewer } from "../src/core/reviewer.ts";
@@ -21,20 +21,20 @@ const NOT_SAID: Admission = { number: 2, statedQuote: "", role: "does" };
 
 const isExcused = ({ stated, mentioned }: Excused): boolean => stated.length + mentioned.length > 0;
 
-/** Asks about the dangers of a skill, while Claude gives these answers one after the other. */
+/** Asks about the dangers of a skill, while the model gives these answers one after the other. */
 const excuseWith = (
   ...answers: readonly (readonly Admission[])[]
-): Effect.Effect<Excused, ClaudeUnavailable> => {
+): Effect.Effect<Excused, AiModelUnavailable> => {
   const waiting = [...answers];
-  const claude = Layer.succeed(Claude, {
+  const model = Layer.succeed(AiModel, {
     ask: ({ answer }) =>
       Schema.decodeUnknownEffect(answer)({ answers: waiting.shift() }).pipe(
-        Effect.mapError(({ message }) => new ClaudeUnavailable({ reason: message }))
+        Effect.mapError(({ message }) => new AiModelUnavailable({ reason: message }))
       ),
   });
   return Reviewer.pipe(
     Effect.flatMap((reviewer) => reviewer.findExcused(REQUEST)),
-    Effect.provide(Reviewer.layer.pipe(Layer.provide(claude)))
+    Effect.provide(Reviewer.layer.pipe(Layer.provide(model)))
   );
 };
 

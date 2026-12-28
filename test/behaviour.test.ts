@@ -169,22 +169,24 @@ it.live("a serious concern about a company's own skill leaves the choice to the 
   })
 );
 
-it.live("a company's own skill runs when Claude cannot be reached, and is reviewed later", () =>
-  Effect.gen(function* () {
-    const reviewed: string[] = [];
-    const review = ({ name }: ReviewRequest): Review | null => {
-      reviewed.push(name);
-      return reviewed.length === 1 ? null : HARMLESS;
-    };
-    const world = yield* createWorldWithOfficial({ review });
-    world.install("acme-deploy", OFFICIAL, "acme/skills");
-    const useAfterAWhile = Effect.suspend(() => {
-      rmSync(join(world.dataDir, "results"), { recursive: true, force: true });
-      return allowed(world.agentUses("acme-deploy"));
-    });
-    yield* Effect.all([useAfterAWhile, useAfterAWhile, useAfterAWhile]);
-    assert.deepEqual(reviewed, ["acme-deploy", "acme-deploy"]);
-  })
+it.live(
+  "a company's own skill runs when the AI model cannot be reached, and is reviewed later",
+  () =>
+    Effect.gen(function* () {
+      const reviewed: string[] = [];
+      const review = ({ name }: ReviewRequest): Review | null => {
+        reviewed.push(name);
+        return reviewed.length === 1 ? null : HARMLESS;
+      };
+      const world = yield* createWorldWithOfficial({ review });
+      world.install("acme-deploy", OFFICIAL, "acme/skills");
+      const useAfterAWhile = Effect.suspend(() => {
+        rmSync(join(world.dataDir, "results"), { recursive: true, force: true });
+        return allowed(world.agentUses("acme-deploy"));
+      });
+      yield* Effect.all([useAfterAWhile, useAfterAWhile, useAfterAWhile]);
+      assert.deepEqual(reviewed, ["acme-deploy", "acme-deploy"]);
+    })
 );
 
 it.live("a reviewer that finds nothing cannot hide something dangerous", () =>
@@ -255,13 +257,13 @@ it.live("a program that is not in the skill is questioned", () =>
   })
 );
 
-it.live("when Claude cannot be reached, the skill needs approval and says why", () =>
+it.live("when the AI model cannot be reached, the skill needs approval and says why", () =>
   Effect.gen(function* () {
     const world = yield* createReadyWorld({ review: null });
     installFrom(world, "someone/tools", "handy", { "SKILL.md": skill("handy") });
     const reason = yield* stopped(world.agentUses("handy"));
-    assert.match(reason, /but Claude could not be reached to review what it does/);
-    assert.match(reason, /Claude could not be reached to review 1 file,/);
+    assert.match(reason, /but the AI model could not be reached to review what it does/);
+    assert.match(reason, /The AI model could not be reached to review 1 file,/);
   })
 );
 

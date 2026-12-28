@@ -1,8 +1,8 @@
 import { Effect, FileSystem, Layer, Schema, Stream } from "effect";
 import { ChildProcess } from "effect/process";
 import type { ChildProcessSpawner } from "effect/process/ChildProcessSpawner";
-import { Claude, ClaudeUnavailable } from "../core/claude.ts";
-import type { Question } from "../core/claude.ts";
+import { AiModel, AiModelUnavailable, unavailable } from "../core/ai-model.ts";
+import type { AnyAnswer, Question } from "../core/ai-model.ts";
 
 /** No tools, and none of the user's settings, skills or plugins. */
 const FLAGS = ["-p", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence"];
@@ -16,11 +16,7 @@ const OPTIONS = {
 const ENVIRONMENT = { CLAUDE_CODE_EFFORT_LEVEL: "medium" };
 const TIMEOUT = "75 seconds";
 
-type AnyAnswer = Schema.ConstraintDecoder<unknown>;
 type Services = ChildProcessSpawner | FileSystem.FileSystem;
-
-const unavailable = ({ message }: Error): ClaudeUnavailable =>
-  new ClaudeUnavailable({ reason: message });
 
 const argumentsFor = ({ instructions, jsonSchema }: Question<AnyAnswer>): readonly string[] => {
   const question = {
@@ -51,7 +47,7 @@ const runClaude = Effect.fnUntraced(
     });
     const text = yield* claude.stdout.pipe(Stream.decodeText(), Stream.mkString);
     const { is_error, structured_output } = yield* Schema.decodeUnknownEffect(ClaudeOutput)(text);
-    if (is_error) return yield* new ClaudeUnavailable({ reason: "Claude gave no answer" });
+    if (is_error) return yield* new AiModelUnavailable({ reason: "Claude gave no answer" });
     return structured_output;
   },
   Effect.scoped,
@@ -62,7 +58,7 @@ const runClaude = Effect.fnUntraced(
 const askClaude = <S extends AnyAnswer>(
   command: string,
   question: Question<S>
-): Effect.Effect<S["Type"], ClaudeUnavailable, Services> =>
+): Effect.Effect<S["Type"], AiModelUnavailable, Services> =>
   runClaude(command, question).pipe(
     Effect.flatMap((answer) =>
       Schema.decodeUnknownEffect(question.answer)(answer).pipe(Effect.mapError(unavailable))
@@ -72,17 +68,17 @@ const askClaude = <S extends AnyAnswer>(
 /** Asks Claude through the user's own Claude Code login. */
 export const claudeProcess = (
   findCommand: Effect.Effect<string, never, ChildProcessSpawner>
-): Layer.Layer<Claude, never, Services> =>
+): Layer.Layer<AiModel, never, Services> =>
   Layer.effect(
-    Claude,
+    AiModel,
     Effect.gen(function* () {
       const services = yield* Effect.context<Services>();
-      return {
+      return AiModel.of({
         ask: (question) =>
           findCommand.pipe(
             Effect.flatMap((command) => askClaude(command, question)),
             Effect.provideContext(services)
           ),
-      };
+      });
     })
   );

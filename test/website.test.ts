@@ -310,17 +310,19 @@ it.live("the same version is reviewed only once", () =>
 );
 
 it("reports: only what may soon have another answer is forgotten early", () => {
-  const reportWith = (isFullyRead: boolean): Report => ({
+  const reportWith = (known: Partial<Report["assessment"]>): Report => ({
     repo: "someone/tools",
     commit: "0123456789",
     folder: "",
     kind: "skill",
     name: "handy",
     description: null,
-    assessment: { verdict: "unknown", headline: "", details: [], isFullyRead },
+    assessment: { verdict: "unknown", headline: "", details: [], ...known },
   });
-  assert.equal(rememberFor(Exit.succeed(reportWith(true))), "10 minutes");
-  assert.equal(rememberFor(Exit.succeed(reportWith(false))), "1 minute");
+  const complete = { isFullyRead: true, isReviewed: true };
+  assert.equal(rememberFor(Exit.succeed(reportWith(complete))), "10 minutes");
+  assert.equal(rememberFor(Exit.succeed(reportWith({ isFullyRead: false }))), "1 minute");
+  assert.equal(rememberFor(Exit.succeed(reportWith({ isReviewed: false }))), "1 minute");
   assert.equal(rememberFor(Exit.fail(new LinkProblem({ message: "" }))), "5 seconds");
 });
 

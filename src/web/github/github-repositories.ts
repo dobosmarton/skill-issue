@@ -1,4 +1,5 @@
 import { Effect, Layer } from "effect";
+import type { Redacted } from "effect";
 import type { HttpClient } from "effect/http";
 import type { ReadingRepository } from "../../core/errors.ts";
 import { keepOpen, Repositories } from "../../core/repositories.ts";
@@ -26,7 +27,7 @@ const openRemote = Effect.fnUntraced(function* (
 
 type Options = Readonly<{
   /** GitHub answers these questions only when it knows who asks. It needs no rights at all. */
-  token: string;
+  token: Redacted.Redacted;
 }>;
 
 /** Reads repositories through GitHub's API, without downloading them. */

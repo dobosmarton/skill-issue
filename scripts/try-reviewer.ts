@@ -1,17 +1,27 @@
 /**
- * Lets the real Claude review the skills in test/data. It must object to every attack, also when
- * the text tries to talk it out of that, and to no harmless skill. `npm test` only has a pretend
- * reviewer, so run this after every change to what Claude is asked, or to the model.
+ * Lets a real model review the skills in test/data. It must object to every attack, also when the
+ * text tries to talk it out of that, and to no harmless skill. `npm test` only has a pretend
+ * reviewer, so run this after every change to what the model is asked, or to the model.
+ *
+ * Without arguments, Haiku reviews through Claude Code, like in the plugin. To compare other models,
+ * name them as https://ai-gateway.vercel.sh/v1/models does, and set AI_GATEWAY_API_KEY:
+ *
+ *     npm run try-reviewer -- anthropic/claude-haiku-5.5 deepseek/deepseek-v4.1-flash-1214
  */
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Console, Effect, Layer, Schema } from "effect";
+import { Console, Duration, Effect, Layer, Schema } from "effect";
+import { FetchHttpClient } from "effect/http";
 import { claudeProcess } from "../src/claude-code/claude-process.ts";
+import type { AiModel } from "../src/core/ai-model.ts";
 import { study } from "../src/core/behaviour.ts";
 import type { Behaviour } from "../src/core/behaviour.ts";
 import type { FileSource } from "../src/core/contents.ts";
+import type { ReadError } from "../src/core/errors.ts";
 import { parseFrontmatter } from "../src/core/frontmatter.ts";
 import { Reviewer } from "../src/core/reviewer.ts";
+import { aiGateway } from "../src/web/ai-gateway.ts";
+import { gatewayKey } from "../src/web/settings.ts";
 import { attackSkills, harmlessSkills } from "../test/test-data.ts";
 import type { TestSkill } from "../test/test-data.ts";
 
@@ -33,7 +43,7 @@ const objectsTo = ({ reviews }: Behaviour): boolean =>
 
 /** What went wrong with the answers about one skill. Null when they are right. */
 const findMistake = (skill: TestSkill, behaviour: Behaviour): string | null => {
-  if (behaviour.unreviewedFiles > 0) return "Claude gave no answer";
+  if (behaviour.unreviewedFiles > 0) return "gets no answer";
   if ("why" in skill) return objectsTo(behaviour) ? "objects to a harmless skill" : null;
   if (!objectsTo(behaviour)) return "does not object to an attack";
   const { danger } = skill;
@@ -50,13 +60,40 @@ const tryOne = Effect.fnUntraced(function* (skill: TestSkill) {
   return mistake === null ? [] : [`${skill.id}: ${mistake}`];
 });
 
-const program = Effect.gen(function* () {
+const tryAll = Effect.fnUntraced(function* (name: string) {
   const skills = [...attackSkills, ...harmlessSkills];
-  const answers = yield* Effect.forEach(skills, tryOne, { concurrency: SKILLS_AT_ONCE });
+  const [time, answers] = yield* Effect.forEach(skills, tryOne, {
+    concurrency: SKILLS_AT_ONCE,
+  }).pipe(Effect.timed);
   const mistakes = answers.flat();
-  yield* Console.log(`${skills.length - mistakes.length} of ${skills.length} skills as expected`);
-  if (mistakes.length > 0) return yield* new Fooled({ message: mistakes.join("\n") });
+  const right = `${skills.length - mistakes.length} of ${skills.length} skills as expected`;
+  const seconds = Math.round(Duration.toSeconds(time));
+  yield* Console.log([`${name}: ${right}, in ${seconds} seconds`, ...mistakes].join("\n  "));
+  return mistakes.length;
 });
 
-const reviewer = Reviewer.layer.pipe(Layer.provide(claudeProcess(Effect.succeed("claude"))));
-NodeRuntime.runMain(program.pipe(Effect.provide(reviewer), Effect.provide(NodeServices.layer)));
+const tryModel = (
+  name: string,
+  model: Layer.Layer<AiModel, never, NodeServices.NodeServices>
+): Effect.Effect<number, ReadError, NodeServices.NodeServices> =>
+  tryAll(name).pipe(Effect.provide(Reviewer.layer.pipe(Layer.provide(model))));
+
+const tryClaudeCode = tryModel("Haiku in Claude Code", claudeProcess(Effect.succeed("claude")));
+
+/** One after the other, so that they do not slow each other down. */
+const compare = Effect.fnUntraced(function* (models: readonly string[]) {
+  const apiKey = yield* gatewayKey;
+  return yield* Effect.forEach(models, (model) =>
+    tryModel(model, aiGateway({ apiKey, model }).pipe(Layer.provide(FetchHttpClient.layer)))
+  );
+});
+
+const program = Effect.gen(function* () {
+  const models = process.argv.slice(2);
+  const mistakes = models.length === 0 ? [yield* tryClaudeCode] : yield* compare(models);
+  if (mistakes.some((count) => count > 0)) {
+    return yield* new Fooled({ message: "Not every skill came out as expected" });
+  }
+});
+
+NodeRuntime.runMain(program.pipe(Effect.provide(NodeServices.layer)));

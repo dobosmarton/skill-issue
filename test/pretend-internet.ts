@@ -20,5 +20,9 @@ export const pretendInternet = (respond: Respond): Layer.Layer<HttpClient.HttpCl
     })
   );
 
+/** What a request sends, as text. */
+export const bodyOf = ({ body }: HttpClientRequest.HttpClientRequest): string =>
+  body._tag === "Uint8Array" ? new TextDecoder().decode(body.body) : "";
+
 /** An error the way Node reports one. */
 export const failure = (code: string): Error => Object.assign(new Error(code), { code });

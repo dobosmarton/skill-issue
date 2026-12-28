@@ -29,8 +29,8 @@
     "build-website-list": "node scripts/build-website-list.ts"
   },
   "devDependencies": {
-    "@anthropic-ai/sdk": "^1.25.0",
     "@base-ui/react": "^1.10.0",
+    "@effect/ai-openai-compat": "^4.2.2",
     "@effect/platform-node": "^4.2.2",
     "@effect/vitest": "^4.2.2",
     "@fontsource-variable/geist": "^6.0.0",

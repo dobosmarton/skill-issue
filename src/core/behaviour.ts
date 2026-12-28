@@ -25,9 +25,9 @@ export type Behaviour = Readonly<{
   isReadable: boolean;
   /** False when some file could not be read, so nobody knows all that it does. */
   isFullyRead: boolean;
-  /** One for each part of the skill that Claude reviewed. */
+  /** One for each part of the skill that was reviewed. */
   reviews: readonly Review[];
-  /** Files that Claude could not be reached for. */
+  /** Files that the AI model could not be reached for. */
   unreviewedFiles: number;
 }>;
 
