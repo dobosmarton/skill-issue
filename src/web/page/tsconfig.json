@@ -8,6 +8,6 @@
     "lib": ["ES2024", "DOM", "DOM.Iterable"],
     "types": ["node", "vite/client"]
   },
-  "include": [".", "../../../test/page.test.ts"],
+  "include": [".", "../../../test/page*"],
   "exclude": []
 }

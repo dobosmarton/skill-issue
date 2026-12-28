@@ -10,6 +10,8 @@ Run `npm run build` after every change in `src/` or `data/`, and `npm run check`
 
 - Add a component with `npx shadcn@latest add <name>`, then move the packages it adds to `devDependencies`: everything is bundled.
 - Do not reformat `components/ui/`, so that `npx shadcn@latest add <name> --diff` stays readable. The only change there is in `alert.tsx`: the variants `verified`, `unknown` and `blocked`.
+- What the page shows stands in its address, so that a result can be shared. Link with TanStack Router's `Link`, and ask the API with TanStack Query, never in an effect.
+- Every question counts for the visitor's limit. That is why `page.tsx` changes the defaults of TanStack Query: it asks once, and only when the visitor wants it.
 - A colour is always a verdict. Take it from the theme in `style.css`, never from Tailwind's own colours.
 - The security policy in `src/web/security-headers.ts` blocks inline styles, inline scripts and everything from other sites.
 

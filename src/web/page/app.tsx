@@ -1,3 +1,4 @@
+import { Link, useMatch, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import type { ReactElement } from "react";
 import { buttonVariants } from "#components/ui/button";
@@ -6,19 +7,18 @@ import { About } from "./components/about.tsx";
 import { AnswerView } from "./components/answer-view.tsx";
 import { LinkForm } from "./components/link-form.tsx";
 import { Introduction, PossibleAnswers } from "./components/start.tsx";
-import type { Answer } from "./find-answer.ts";
-import { addressOfLink, linkFor } from "./place.ts";
+import { linkFor } from "./place.ts";
 import { useAnswer } from "./use-answer.ts";
-import { usePlace } from "./use-place.ts";
+import type { Answer } from "./use-answer.ts";
 import { titleOf } from "./words.ts";
 
 const NAME = "skill-issue";
 
 const Header = (): ReactElement => (
   <header className="flex items-center justify-between py-3">
-    <a href="./" className="font-semibold">
+    <Link to="." search={{}} activeOptions={{ exact: true }} className="font-semibold">
       {NAME}
-    </a>
+    </Link>
     <a
       href="https://github.com/dobosmarton/skill-issue"
       className={cn(buttonVariants({ variant: "link" }), "px-0")}
@@ -29,11 +29,12 @@ const Header = (): ReactElement => (
 );
 
 const useDocumentTitle = (answer: Answer | null): void => {
+  const title = answer
+    ? `${titleOf(answer)} | ${NAME}`
+    : `${NAME}: check a skill before you install it`;
   useEffect(() => {
-    document.title = answer
-      ? `${titleOf(answer)} | ${NAME}`
-      : `${NAME}: check a skill before you install it`;
-  }, [answer]);
+    document.title = title;
+  }, [title]);
 };
 
 /** For screen readers. It has to be on the page before its text changes. */
@@ -44,11 +45,13 @@ const Status = ({ answer }: Readonly<{ answer: Answer | null }>): ReactElement =
 );
 
 export const App = (): ReactElement => {
-  const [place, goTo] = usePlace();
-  const answer = useAnswer(place);
+  // Both from the same match: read apart, a new time could stand next to the old place for a moment.
+  const { search: place, context } = useMatch({ from: "/$" });
+  const navigate = useNavigate();
+  const answer = useAnswer(place, context.askedAt);
   useDocumentTitle(answer);
-  const isStart = place.view === "start";
   const link = linkFor(place);
+  const isStart = link === "";
   return (
     <div className="mx-auto flex max-w-4xl flex-col px-4 pb-12">
       <Header />
@@ -58,11 +61,13 @@ export const App = (): ReactElement => {
           key={link}
           initialLink={link}
           hasExamples={isStart}
-          onCheck={(wanted) => goTo(addressOfLink(wanted))}
+          onCheck={(wanted) =>
+            navigate({ to: ".", search: { link: wanted }, state: { askedAt: Date.now() } })
+          }
         />
         <Status answer={answer} />
         {isStart && <PossibleAnswers />}
-        {answer && <AnswerView answer={answer} />}
+        {answer && <AnswerView key={`answer to ${link}`} answer={answer} />}
         <About />
       </main>
     </div>

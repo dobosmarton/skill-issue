@@ -4,8 +4,8 @@ import type { ReactElement } from "react";
 import { Spinner } from "#components/ui/spinner";
 import { cn } from "#lib/utils";
 import type { Assessment } from "../../../core/assessment.ts";
-import type { Answer } from "../find-answer.ts";
 import { sortDetails } from "../findings.ts";
+import type { Answer } from "../use-answer.ts";
 import { titleOf } from "../words.ts";
 import { ChoicesView } from "./choices-view.tsx";
 import { Panel } from "./panel.tsx";
@@ -58,10 +58,10 @@ const Content = ({ answer }: Props): ReactElement => {
 /** Moves the focus to every final answer, so that a keyboard or screen reader goes on from there. */
 export const AnswerView = ({ answer }: Props): ReactElement => {
   const view = useRef<HTMLDivElement>(null);
+  const isFinal = answer.kind !== "waiting";
   useEffect(() => {
-    if (answer.kind === "waiting") return;
-    view.current?.querySelector("h1")?.focus({ preventScroll: true });
-  }, [answer]);
+    if (isFinal) view.current?.querySelector("h1")?.focus({ preventScroll: true });
+  }, [isFinal]);
   return (
     <div id="answer" ref={view} className="flex flex-col gap-4">
       <Content answer={answer} />

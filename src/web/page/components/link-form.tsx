@@ -1,9 +1,9 @@
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import type { ReactElement, SubmitEvent } from "react";
 import { Button } from "#components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "#components/ui/field";
 import { Input } from "#components/ui/input";
-import { addressOfLink } from "../place.ts";
 
 type Props = Readonly<{
   initialLink: string;
@@ -16,11 +16,19 @@ const ON_GITHUB =
 const ON_SKILLS_SH = "https://skills.sh/anthropics/skills/pdf";
 const INSTALL_COMMAND = "npx skills add supabase/agent-skills";
 
+type ExampleProps = Readonly<{ link: string; children: string }>;
+
+const ExampleLink = ({ link, children }: ExampleProps): ReactElement => (
+  <Link to="." search={{ link }}>
+    {children}
+  </Link>
+);
+
 const Examples = (): ReactElement => (
   <FieldDescription>
-    Examples: <a href={addressOfLink(ON_GITHUB)}>a skill on GitHub</a>,{" "}
-    <a href={addressOfLink(ON_SKILLS_SH)}>a page on skills.sh</a>,{" "}
-    <a href={addressOfLink(INSTALL_COMMAND)}>an install command</a>
+    Examples: <ExampleLink link={ON_GITHUB}>a skill on GitHub</ExampleLink>,{" "}
+    <ExampleLink link={ON_SKILLS_SH}>a page on skills.sh</ExampleLink>,{" "}
+    <ExampleLink link={INSTALL_COMMAND}>an install command</ExampleLink>
   </FieldDescription>
 );
 

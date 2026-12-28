@@ -163,7 +163,7 @@ Coding agents look up how Effect is really used in a copy of its source, `repos/
 
 `src/web/` connects it to the website: `api.ts` describes the API, `link.ts` reads what was pasted, `checks.ts` answers, `ai-gateway.ts` asks the model, and `github/` reads repositories through GitHub's API. `main.ts` starts it on your own computer and `vercel/main.ts` on Vercel. Both use the same `engine.ts` and `routes.ts`.
 
-`src/web/page/` is the page itself, built with [React](https://react.dev), [shadcn/ui](https://ui.shadcn.com) and Vite. `find-answer.ts` asks the API, `words.ts` turns a verdict into words, and `components/` shows them. `components/ui/` holds shadcn's own components, and `style.css` its theme with the colours of the three verdicts.
+`src/web/page/` is the page itself, built with [React](https://react.dev), [TanStack](https://tanstack.com) Router and Query, [shadcn/ui](https://ui.shadcn.com) and Vite. `page.tsx` sets it up, `place.ts` reads what the address says, `use-answer.ts` asks the API, `words.ts` turns a verdict into words, and `components/` shows them. `components/ui/` holds shadcn's own components, and `style.css` its theme with the colours of the three verdicts.
 
 The tests use recorded answers and pretend skills, described in [`test/data`](test/data/README.md).
 

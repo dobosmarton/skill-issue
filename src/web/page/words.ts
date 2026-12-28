@@ -1,6 +1,6 @@
 import type { Assessment } from "../../core/assessment.ts";
 import type { Choice } from "../api.ts";
-import type { Answer } from "./find-answer.ts";
+import type { Answer } from "./use-answer.ts";
 
 type Words = Readonly<{ title: string; advice: string }>;
 

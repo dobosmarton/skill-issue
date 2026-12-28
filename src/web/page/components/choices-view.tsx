@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { ChevronRightIcon, ListIcon, SearchIcon, SearchXIcon } from "lucide-react";
 import { useState } from "react";
 import type { ReactElement } from "react";
@@ -14,7 +15,7 @@ import {
   ItemTitle,
 } from "#components/ui/item";
 import type { Choice } from "../../api.ts";
-import { addressOfTarget } from "../place.ts";
+import { targetOf } from "../place.ts";
 import { count, countKinds } from "../words.ts";
 import { Panel } from "./panel.tsx";
 
@@ -25,7 +26,7 @@ const matches = ({ name, description }: Choice, wanted: string): boolean =>
   `${name} ${description ?? ""}`.toLowerCase().includes(wanted.trim().toLowerCase());
 
 const ChoiceItem = ({ choice }: Readonly<{ choice: Choice }>): ReactElement => (
-  <Item variant="outline" size="sm" render={<a href={addressOfTarget(choice)} />}>
+  <Item variant="outline" size="sm" render={<Link to="." search={targetOf(choice)} />}>
     <ItemContent>
       <ItemTitle className="line-clamp-none flex-wrap">
         {choice.name}
@@ -44,7 +45,7 @@ const ChoiceItem = ({ choice }: Readonly<{ choice: Choice }>): ReactElement => (
 const ChoiceList = ({ choices }: Readonly<{ choices: readonly Choice[] }>): ReactElement => (
   <ItemGroup>
     {choices.map((choice) => (
-      <div role="listitem" key={addressOfTarget(choice)}>
+      <div role="listitem" key={`${choice.kind} ${choice.folder}`}>
         <ChoiceItem choice={choice} />
       </div>
     ))}
