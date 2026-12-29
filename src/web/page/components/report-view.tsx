@@ -9,7 +9,8 @@ import { sortDetails } from "../findings.ts";
 import type { Finding } from "../findings.ts";
 import { linkToRepository, linkToSource } from "../place.ts";
 import { formatDay } from "../words.ts";
-import { BulletList, Section } from "./section.tsx";
+import { Halves } from "./halves.tsx";
+import { BulletList, Section, SectionTitle } from "./section.tsx";
 import { VerdictPanel } from "./verdict.tsx";
 
 /** Back to the list it was chosen from, or else to everything in its repository. */
@@ -47,22 +48,33 @@ type ComparisonProps = Readonly<{ report: Report; summary: readonly string[] }>;
 
 /** Side by side, because the difference between the two is what matters. */
 const Comparison = ({ report, summary }: ComparisonProps): ReactElement => (
-  <div className="grid gap-4 md:grid-cols-2">
-    <Section title="What it says it does">
-      <p>{report.description ?? describeMissing(report.assessment)}</p>
-    </Section>
-    <Section title="What its files really do">
-      <p>{summary.length > 0 ? summary.join(" ") : "This could not be reviewed."}</p>
-    </Section>
-  </div>
+  <Halves
+    verdict={report.assessment.verdict}
+    fill="bg-card"
+    says={
+      <>
+        <SectionTitle>What it says it does</SectionTitle>
+        <p>{report.description ?? describeMissing(report.assessment)}</p>
+      </>
+    }
+    does={
+      <>
+        <SectionTitle>What its files really do</SectionTitle>
+        <p>{summary.length > 0 ? summary.join(" ") : "This could not be reviewed."}</p>
+      </>
+    }
+  />
 );
 
 const FindingRow = ({ name, facts }: Finding): ReactElement => (
-  <TableRow>
-    <TableHead scope="row" className="w-2/5 py-2 pl-0 align-top whitespace-normal sm:w-1/3">
+  <TableRow className="max-sm:flex max-sm:flex-col max-sm:py-2">
+    <TableHead
+      scope="row"
+      className="h-auto py-1 pl-0 align-top whitespace-normal sm:w-1/3 sm:py-2"
+    >
       {name}
     </TableHead>
-    <TableCell className="pr-0 align-top whitespace-normal">
+    <TableCell className="py-1 pr-0 align-top whitespace-normal max-sm:pl-0 sm:py-2">
       {facts.map((fact) => (
         <p key={fact}>{fact}</p>
       ))}

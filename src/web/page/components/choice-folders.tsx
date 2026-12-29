@@ -15,8 +15,8 @@ type SectionProps = Readonly<{ title: string; children: ReactNode }>;
 
 const FolderSection = ({ title, children }: SectionProps): ReactElement => (
   <section className="flex flex-col gap-3">
-    <h2 className="flex items-center gap-2 pt-2 font-medium">
-      <FolderIcon className="size-4 shrink-0 text-muted-foreground" />
+    <h2 className="flex items-center gap-2 text-lg font-semibold">
+      <FolderIcon className="size-5 shrink-0 text-muted-foreground" />
       {title}
     </h2>
     {children}
@@ -33,7 +33,10 @@ const FolderPreview = ({ source, choices, filter }: PreviewProps): ReactElement 
       <Link
         to="."
         search={placeFor(linkToSource(source), filter)}
-        className={cn(buttonVariants({ variant: "outline" }), "h-auto py-2 whitespace-normal")}
+        className={cn(
+          buttonVariants({ variant: "outline" }),
+          "h-auto self-start py-2 whitespace-normal"
+        )}
       >
         Show all {countKinds(choices)} in {source.folder}
       </Link>

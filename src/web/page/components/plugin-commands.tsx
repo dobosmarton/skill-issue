@@ -2,8 +2,7 @@ import { CheckIcon, CopyIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 import { Button } from "#components/ui/button";
-import { CardFooter } from "#components/ui/card";
-import { Section } from "./section.tsx";
+import { SectionTitle } from "./section.tsx";
 
 const LABELS = { ready: "Copy commands", copied: "Copied", selected: "Selected, now copy them" };
 type CopyState = keyof typeof LABELS;
@@ -38,27 +37,26 @@ export const PluginCommands = (): ReactElement => {
     if (commands.current) setState(await copyText(commands.current));
   };
   const Icon = state === "copied" ? CheckIcon : CopyIcon;
-  const footer = (
-    <CardFooter>
-      <Button id="copy" variant="outline" onClick={copy}>
-        <Icon data-icon="inline-start" />
-        {LABELS[state]}
-      </Button>
-    </CardFooter>
-  );
   return (
-    <Section title="Check every skill automatically" footer={footer}>
-      <p>
-        The Claude Code plugin makes the same check before a skill is installed and before it runs.
-        Run these two commands in a terminal.
-      </p>
-      <pre className="rounded-lg bg-muted p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap">
+    <section className="grid gap-6 rounded-4xl bg-primary p-6 text-primary-foreground md:col-span-2 md:grid-cols-[2fr_3fr] md:gap-10 md:p-8">
+      <div className="flex flex-col items-start gap-3">
+        <SectionTitle>Check every skill automatically</SectionTitle>
+        <p>
+          The Claude Code plugin makes the same check before a skill is installed and before it
+          runs. Run these two commands in a terminal.
+        </p>
+        <Button id="copy" variant="secondary" onClick={copy}>
+          <Icon data-icon="inline-start" />
+          {LABELS[state]}
+        </Button>
+      </div>
+      <pre className="self-center font-mono text-sm leading-relaxed whitespace-pre-wrap">
         <code ref={commands}>
           claude plugin marketplace add dobosmarton/skill-issue{" "}
           <span className="whitespace-nowrap">--sparse</span> .claude-plugin plugin{"\n"}
           claude plugin install skill-issue@skill-issue
         </code>
       </pre>
-    </Section>
+    </section>
   );
 };

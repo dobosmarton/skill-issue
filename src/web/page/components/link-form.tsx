@@ -46,11 +46,11 @@ export const LinkForm = ({ initialLink, hasExamples, onCheck }: Props): ReactEle
         <FieldLabel htmlFor="link">
           Link to a skill, a folder or a repository, or an install command
         </FieldLabel>
-        <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="flex flex-col sm:flex-row">
           <Input
             id="link"
             name="link"
-            className="h-10"
+            className="h-14 rounded-t-4xl rounded-b-none border-2 border-primary bg-card px-6 text-lg focus-visible:z-10 sm:rounded-l-4xl sm:rounded-r-none md:h-16 md:text-lg"
             required
             autoComplete="off"
             autoCapitalize="off"
@@ -60,7 +60,10 @@ export const LinkForm = ({ initialLink, hasExamples, onCheck }: Props): ReactEle
             value={link}
             onChange={(event) => setLink(event.target.value)}
           />
-          <Button type="submit" className="h-10 px-4">
+          <Button
+            type="submit"
+            className="h-14 rounded-t-none rounded-b-4xl px-8 text-lg focus-visible:z-10 sm:rounded-l-none sm:rounded-r-4xl md:h-16"
+          >
             Check skill
           </Button>
         </div>

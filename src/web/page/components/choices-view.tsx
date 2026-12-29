@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ListIcon, SearchXIcon } from "lucide-react";
+import { SearchXIcon } from "lucide-react";
 import type { ReactElement } from "react";
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "#components/ui/empty";
 import type { FoundRepository } from "../../api.ts";
@@ -56,7 +56,7 @@ export const ChoicesView = ({ title, found }: Props): ReactElement => {
   const [filter, setFilter] = useFilter();
   return (
     <>
-      <Panel icon={ListIcon} title={title}>
+      <Panel title={title}>
         <Offer found={found} />
       </Panel>
       {found.choices.length >= FILTER_FROM && <ChoiceFilter filter={filter} onChange={setFilter} />}

@@ -7,6 +7,7 @@ import { About } from "./components/about.tsx";
 import { AnswerView } from "./components/answer-view.tsx";
 import { EarlierChecks } from "./components/earlier-checks.tsx";
 import { LinkForm } from "./components/link-form.tsx";
+import { Sign } from "./components/sign.tsx";
 import { Introduction, PossibleAnswers } from "./components/start.tsx";
 import { linkFor } from "./place.ts";
 import { useAnswer } from "./use-answer.ts";
@@ -16,8 +17,14 @@ import { titleOf } from "./words.ts";
 const NAME = "skill-issue";
 
 const Header = (): ReactElement => (
-  <header className="flex items-center justify-between py-3">
-    <Link to="." search={{}} activeOptions={{ exact: true }} className="font-semibold">
+  <header className="flex items-center justify-between py-5">
+    <Link
+      to="."
+      search={{}}
+      activeOptions={{ exact: true }}
+      className="flex items-center gap-2 font-heading text-xl font-bold tracking-tight"
+    >
+      <Sign state="logo" className="-mx-1 size-8" />
       {NAME}
     </Link>
     <a
@@ -56,9 +63,9 @@ export const App = (): ReactElement => {
   // Asking again starts afresh, also about the same link. An old filter would be out of place there.
   const question = `${context.askedAt} ${link}`;
   return (
-    <div className="mx-auto flex max-w-4xl flex-col px-4 pb-12">
+    <div className="mx-auto flex max-w-5xl flex-col px-5 pb-16">
       <Header />
-      <main className="flex flex-col gap-8 pt-4">
+      <main className="flex flex-col gap-10 pt-4 md:gap-16 md:pt-10">
         {isStart && <Introduction />}
         <LinkForm
           key={link}

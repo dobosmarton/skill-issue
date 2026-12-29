@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 import { PluginCommands } from "./plugin-commands.tsx";
-import { BulletList, Section } from "./section.tsx";
+import { BulletList, SectionTitle } from "./section.tsx";
 
 const MAJESTIC = "https://majestic.com/reports/majestic-million";
 const TRANCO = "https://tranco-list.eu";
@@ -18,19 +18,19 @@ const ASKED = [
 ];
 
 export const About = (): ReactElement => (
-  <div className="grid gap-4 md:grid-cols-2">
-    <Section title="What a check cannot tell you">
+  <div className="grid gap-10 md:grid-cols-2">
+    <section className="flex flex-col gap-3">
+      <SectionTitle>What a check cannot tell you</SectionTitle>
       <BulletList items={LIMITS} />
-    </Section>
-    <Section title="Who is asked">
+    </section>
+    <section className="flex flex-col gap-3">
+      <SectionTitle>Who is asked</SectionTitle>
       <BulletList items={ASKED} />
       <p>
         Which websites are well known comes from <a href={MAJESTIC}>The Majestic Million</a> (CC BY
         3.0) and <a href={TRANCO}>Tranco</a>.
       </p>
-    </Section>
-    <div className="md:col-span-2">
-      <PluginCommands />
-    </div>
+    </section>
+    <PluginCommands />
   </div>
 );

@@ -29,8 +29,8 @@ type Props = Readonly<{ filter: string; onChange: (filter: string) => void }>;
 export const ChoiceFilter = ({ filter, onChange }: Props): ReactElement => (
   <Field>
     <FieldLabel htmlFor="filter">Filter by name or description</FieldLabel>
-    <InputGroup>
-      <InputGroupAddon>
+    <InputGroup className="h-11 rounded-xl bg-card">
+      <InputGroupAddon className="pl-4">
         <SearchIcon />
       </InputGroupAddon>
       <InputGroupInput

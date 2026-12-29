@@ -9,10 +9,11 @@ Run `npm run build` after every change in `src/` or `data/`, and `npm run check`
 `src/web/page/` uses shadcn/ui. Build new parts from its components instead of writing your own.
 
 - Add a component with `npx shadcn@latest add <name>`, then move the packages it adds to `devDependencies`: everything is bundled.
-- Do not reformat `components/ui/`, so that `npx shadcn@latest add <name> --diff` stays readable. The only change there is in `alert.tsx`: the variants `verified`, `unknown` and `blocked`.
+- Do not change `components/ui/`, so that `npx shadcn@latest add <name> --diff` stays readable.
 - What the page shows stands in its address, so that a result can be shared. Link with TanStack Router's `Link`, and ask the API with TanStack Query, never in an effect.
 - Every question counts for the visitor's limit, except the one for the list on the start page. That is why `page.tsx` changes the defaults of TanStack Query: it asks once, and only when the visitor wants it.
 - Visitors must not see what others are checking right now. The list on the start page only has checks from days that are over, and no part of the API gives the exact time of a check.
+- A skill has two halves: what it says, and what it does. They form a whole for green, have a gap between them for yellow, and have slipped apart for red. `sign.tsx` and `halves.tsx` draw this, and nothing else on the page has these shapes. Only an answer moves, and only for visitors who did not ask for less motion.
 - A colour is always a verdict. Take it from the theme in `style.css`, never from Tailwind's own colours.
 - The security policy in `src/web/security-headers.ts` blocks inline styles, inline scripts and everything from other sites.
 

@@ -1,8 +1,5 @@
-import { CircleAlertIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { ReactElement } from "react";
-import { Spinner } from "#components/ui/spinner";
-import { cn } from "#lib/utils";
 import type { Assessment } from "../../../core/assessment.ts";
 import { sortDetails } from "../findings.ts";
 import type { Answer } from "../use-answer.ts";
@@ -13,11 +10,6 @@ import { Details, ReportView } from "./report-view.tsx";
 import { VerdictPanel } from "./verdict.tsx";
 
 type Props = Readonly<{ answer: Answer }>;
-
-/** Hidden from screen readers, because the page tells them in words what is going on. */
-const WaitingIcon = ({ className }: Readonly<{ className?: string }>): ReactElement => (
-  <Spinner aria-hidden className={cn(className, "motion-reduce:animate-pulse")} />
-);
 
 /** For a website that carries a company's name. There is no skill to show. */
 const WebsiteView = ({ assessment }: Readonly<{ assessment: Assessment }>): ReactElement => {
@@ -35,7 +27,7 @@ const Content = ({ answer }: Props): ReactElement => {
   switch (answer.kind) {
     case "waiting":
       return (
-        <Panel icon={WaitingIcon} title={title}>
+        <Panel sign="waiting" title={title}>
           <p>{answer.activity}</p>
           <p>{answer.note}</p>
         </Panel>
@@ -48,7 +40,7 @@ const Content = ({ answer }: Props): ReactElement => {
       return <ChoicesView title={title} found={answer.found} />;
     case "problem":
       return (
-        <Panel icon={CircleAlertIcon} title={title}>
+        <Panel title={title}>
           <p>{answer.message}</p>
         </Panel>
       );
@@ -63,7 +55,7 @@ export const AnswerView = ({ answer }: Props): ReactElement => {
     if (isFinal) view.current?.querySelector("h1")?.focus({ preventScroll: true });
   }, [isFinal]);
   return (
-    <div id="answer" ref={view} className="flex flex-col gap-4">
+    <div id="answer" ref={view} className="flex flex-col gap-8">
       <Content answer={answer} />
     </div>
   );

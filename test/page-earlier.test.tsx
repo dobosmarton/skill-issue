@@ -16,7 +16,7 @@ import {
 
 startEveryTestWithAnEmptyPage();
 
-const START = "Check a skill before you install it";
+const START = "Does that skill do what it says?";
 const { repo, commit, folder, kind, name } = PDF;
 const CHECK: EarlierCheck = { repo, commit, folder, kind, name, verdict: "blocked" };
 

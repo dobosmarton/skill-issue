@@ -23,7 +23,7 @@ startEveryTestWithAnEmptyPage();
 
 it("page: the start asks nothing", async () => {
   const asked = open("/");
-  await seeTitle("Check a skill before you install it");
+  await seeTitle("Does that skill do what it says?");
   assert.equal(asked.length, 0);
 });
 
@@ -99,7 +99,7 @@ it("page: leaving a place stops its question", async () => {
   const asked = open(LINK, Promise.withResolvers<Response>().promise);
   await seeTitle("Looking for the skill");
   follow("skill-issue");
-  await seeTitle("Check a skill before you install it");
+  await seeTitle("Does that skill do what it says?");
   assert.equal(asked[0]?.signal.aborted, true);
 });
 
