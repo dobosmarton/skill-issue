@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
-import type { Choice, Found, Report } from "../src/web/api.ts";
+import type { Choice, Found, RecentCheck, Report } from "../src/web/api.ts";
 import { Page } from "../src/web/page/page.tsx";
 
 export type Reply = Response | Error | Promise<Response>;
@@ -24,18 +24,29 @@ export const foundIn = (folder: string, choices: readonly Choice[]): Response =>
   return Response.json(body);
 };
 export const found = (...choices: readonly Choice[]): Response => foundIn("", choices);
-export const report = (): Response => {
+export const report = (known: Partial<Report> = {}): Response => {
   const assessment = { verdict: "unknown", headline: "", details: [] } as const;
-  const body: Report = { ...PDF, assessment };
+  const body: Report = { ...PDF, assessment, checkedAt: Date.now(), hasOthers: true, ...known };
   return Response.json(body);
 };
 export const problem = (): Response => Response.json({ message: "Not a link." }, { status: 422 });
 
-/** Opens the page while the API gives these replies, one after the other. */
-export const open = (address: string, ...replies: readonly Reply[]): readonly Asked[] => {
+/**
+ * Opens the page while the API gives these replies, one after the other. `recent` is what others
+ * checked last. The page asks for that by itself, so it is not among what was asked.
+ */
+export const openAfter = (
+  recent: readonly RecentCheck[] | Error,
+  address: string,
+  ...replies: readonly Reply[]
+): readonly Asked[] => {
   const asked: Asked[] = [];
   vi.stubGlobal("fetch", async (address: string, { signal }: { signal: AbortSignal }) => {
     const { pathname, searchParams } = new URL(address, "https://skill-issue.example");
+    if (pathname === "/api/recent") {
+      if (recent instanceof Error) throw recent;
+      return Response.json(recent);
+    }
     const reply = replies[asked.length] ?? new Error("nothing more should be asked");
     asked.push({ path: pathname, values: Object.fromEntries(searchParams), signal });
     if (reply instanceof Error) throw reply;
@@ -45,6 +56,9 @@ export const open = (address: string, ...replies: readonly Reply[]): readonly As
   render(<Page />);
   return asked;
 };
+
+export const open = (address: string, ...replies: readonly Reply[]): readonly Asked[] =>
+  openAfter([], address, ...replies);
 
 export const seeTitle = async (name: string): Promise<void> => {
   await screen.findByRole("heading", { level: 1, name });

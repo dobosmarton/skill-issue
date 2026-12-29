@@ -121,15 +121,15 @@ it("choices: a report leads back to the same list, without asking again", async 
 it("choices: a shared report leads to everything in its repository", async () => {
   const { repo, commit, folder, kind } = PDF;
   const address = `/?${new URLSearchParams({ repo, commit, folder, kind })}`;
-  const asked = open(address, report(), found(PDF, DOCX));
+  const asked = open(address, report({ hasOthers: true }), found(PDF, DOCX));
   await seeTitle("Take a closer look");
   follow("Choose another skill");
   await seeTitle("Choose a skill");
   assert.deepEqual(asked[1]?.values, { link: `${VERSION}/` });
 });
 
-it("choices: a link to only one skill offers no other", async () => {
-  open(LINK, found(PDF), report());
+it("choices: the only skill of a repository leads to no other", async () => {
+  open(LINK, found(PDF), report({ hasOthers: false }));
   await seeTitle("Take a closer look");
   assert.equal(screen.queryByRole("link", { name: "Choose another skill" }), null);
 });

@@ -5,10 +5,10 @@ import { join } from "node:path";
 import { it } from "@effect/vitest";
 import { Context, Effect, Layer } from "effect";
 import { HttpServer } from "effect/http";
-import { Checks } from "../src/web/checks.ts";
 import { website } from "../src/web/server.ts";
 import { memoryLimiter, toVisitor } from "../src/web/visitor-limits.ts";
 import { createWorld, writeFiles } from "./fixture.ts";
+import { checksIn } from "./website-fixture.ts";
 
 it.live("the page is served with a policy that keeps other sites out", () =>
   Effect.gen(function* () {
@@ -17,8 +17,7 @@ it.live("the page is served with a policy that keeps other sites out", () =>
     const anyFreePort = 0;
     const context = yield* Layer.build(
       website(anyFreePort, pageDir).pipe(
-        Layer.provide(Checks.layer),
-        Layer.provide(createWorld().services),
+        Layer.provide(checksIn(createWorld())),
         Layer.provide(memoryLimiter)
       )
     );

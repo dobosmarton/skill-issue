@@ -5,10 +5,12 @@ import { Effect, Layer } from "effect";
 import type { Scope } from "effect";
 import { HttpServer } from "effect/http";
 import { HttpApiTest } from "effect/http-api";
+import { Persistence } from "effect/persistence";
 import type { Assessment } from "../src/core/assessment.ts";
 import { Api } from "../src/web/api.ts";
-import type { Choice, FoundRepository, Report } from "../src/web/api.ts";
+import type { Choice, FoundRepository, RecentCheck, Report } from "../src/web/api.ts";
 import { Checks } from "../src/web/checks.ts";
+import { ReportMemory } from "../src/web/report-memory.ts";
 import { apiHandlers } from "../src/web/routes.ts";
 import { memoryLimiter } from "../src/web/visitor-limits.ts";
 import { git, writeFiles } from "./fixture.ts";
@@ -28,14 +30,39 @@ export type Website = Readonly<{
   check: (link: string) => Asking<Report>;
   /** The message for a link that cannot be checked. */
   problem: (link: string) => Asking<string>;
+  /** The list of what was checked last. */
+  recent: Asking<readonly RecentCheck[]>;
 }>;
 
+/** A complete report on the only skill in a repository. */
+export const reportOn = (repo: string, known: Partial<Assessment> = {}): Report => ({
+  repo,
+  commit: "a".repeat(40),
+  folder: "",
+  kind: "skill",
+  name: "handy",
+  description: null,
+  assessment: { verdict: "unknown", headline: "", details: [], isReviewed: true, ...known },
+  checkedAt: 0,
+  hasOthers: false,
+});
+
+/** What answers the website's questions. By default it remembers nothing from an earlier start. */
+export const checksIn = (
+  world: World,
+  storage: Layer.Layer<Persistence.Persistence> = Persistence.layerMemory
+): Layer.Layer<Checks, Error> =>
+  Checks.layer.pipe(
+    Layer.provide(ReportMemory.layer({ version: "test", storage })),
+    Layer.provide(world.services)
+  );
+
 export const openWebsite = Effect.fnUntraced(function* (
-  world: World
+  world: World,
+  storage?: Layer.Layer<Persistence.Persistence>
 ): Effect.fn.Return<Website, Error, Scope.Scope> {
   const handlers = apiHandlers.pipe(
-    Layer.provide(Checks.layer),
-    Layer.provide(world.services),
+    Layer.provide(checksIn(world, storage)),
     Layer.provide(memoryLimiter)
   );
   const context = yield* Layer.build(Layer.mergeAll(handlers, HttpServer.layerServices));
@@ -66,6 +93,7 @@ export const openWebsite = Effect.fnUntraced(function* (
           onSuccess: () => assert.fail("it should not have been possible to check it"),
         })
       ),
+    recent: client.recent(),
   };
 });
 

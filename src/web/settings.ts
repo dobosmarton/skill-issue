@@ -11,8 +11,14 @@ const shared = {
   questionsPerDay: Config.Int("QUESTIONS_PER_DAY").pipe(Config.withDefault(300)),
 };
 
+/** Vercel sets both when a database from Upstash is added to the project. */
+const database = Config.all({
+  url: Config.NonEmptyString("KV_REST_API_URL"),
+  token: Config.Redacted("KV_REST_API_TOKEN"),
+});
+
 /** A website for everyone. Vercel signs it in to the AI Gateway, so it has no key for that. */
-export const publicSettings = Config.all(shared);
+export const publicSettings = Config.all({ ...shared, database: Config.option(database) });
 
 /** Only there while Vercel builds. The running website gets a new one with every request. */
 export const vercelBuildToken = Config.Redacted("VERCEL_OIDC_TOKEN");

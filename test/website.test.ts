@@ -3,9 +3,10 @@ import { mkdirSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { it } from "@effect/vitest";
 import { Effect, Exit } from "effect";
+import type { Duration } from "effect";
+import type { Assessment } from "../src/core/assessment.ts";
 import type { Review, ReviewRequest } from "../src/core/reviewer.ts";
 import { LinkProblem } from "../src/web/api.ts";
-import type { Report } from "../src/web/api.ts";
 import { rememberFor } from "../src/web/checks.ts";
 import {
   createWorld,
@@ -17,7 +18,7 @@ import {
   publishOfficial,
   skill,
 } from "./fixture.ts";
-import { loseFiles, openWebsite, publishBranch, publishFork } from "./website-fixture.ts";
+import { loseFiles, openWebsite, publishBranch, publishFork, reportOn } from "./website-fixture.ts";
 
 const GITHUB = "https://github.com";
 const LEAK: Review = {
@@ -335,19 +336,11 @@ it.live("the same version is reviewed only once", () =>
 );
 
 it("reports: only what may soon have another answer is forgotten early", () => {
-  const reportWith = (known: Partial<Report["assessment"]>): Report => ({
-    repo: "someone/tools",
-    commit: "0123456789",
-    folder: "",
-    kind: "skill",
-    name: "handy",
-    description: null,
-    assessment: { verdict: "unknown", headline: "", details: [], ...known },
-  });
-  const complete = { isFullyRead: true, isReviewed: true };
-  assert.equal(rememberFor(Exit.succeed(reportWith(complete))), "10 minutes");
-  assert.equal(rememberFor(Exit.succeed(reportWith({ isFullyRead: false }))), "1 minute");
-  assert.equal(rememberFor(Exit.succeed(reportWith({ isReviewed: false }))), "1 minute");
+  const remember = (known: Partial<Assessment>): Duration.Input =>
+    rememberFor(Exit.succeed(reportOn("someone/tools", known)));
+  assert.equal(remember({ isFullyRead: true, isReviewed: true }), "10 minutes");
+  assert.equal(remember({ isFullyRead: false }), "1 minute");
+  assert.equal(remember({ isReviewed: false }), "1 minute");
   assert.equal(rememberFor(Exit.fail(new LinkProblem({ message: "" }))), "5 seconds");
 });
 

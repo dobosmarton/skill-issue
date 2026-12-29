@@ -1,4 +1,4 @@
-import { Cache, Context, Effect, Exit, Layer, Semaphore } from "effect";
+import { Cache, Clock, Context, Effect, Exit, Layer, Semaphore } from "effect";
 import type { Duration } from "effect";
 import type { Assessment } from "../core/assessment.ts";
 import { inspect } from "../core/checker.ts";
@@ -12,17 +12,20 @@ import { Repositories } from "../core/repositories.ts";
 import { readRepositoryFolder } from "../core/repository-files.ts";
 import type { Version } from "../core/versions.ts";
 import { LinkProblem } from "./api.ts";
-import type { Choice, Found, Report, Target } from "./api.ts";
+import type { Choice, Found, RecentCheck, Report, Target } from "./api.ts";
 import { chooseOffers } from "./choose.ts";
 import { parseLink } from "./link.ts";
 import type { Link } from "./link.ts";
+import { ReportMemory } from "./report-memory.ts";
 
-type Checking<A, E = LinkProblem> = Effect.fn.Return<A, E, InspectionServices>;
+type Services = InspectionServices | ReportMemory;
+type Checking<A, E = LinkProblem> = Effect.fn.Return<A, E, Services>;
 type RepositoryLink = Extract<Link, { kind: "repository" }>;
 
 /** A check mostly waits for others. The limit is there for the memory that its files take. */
 const CHECKS_AT_ONCE = 20;
 const MAX_REMEMBERED = 1_000;
+const MAX_NAME = 200;
 const MAX_DESCRIPTION = 2_000;
 const REMEMBER_REPORT = "10 minutes";
 /** What is missing may be there again soon, but trying costs another review. */
@@ -73,7 +76,8 @@ const warnAboutFork = (assessment: Assessment, repo: string): Assessment => ({
   ],
 });
 
-/** Anything longer is no real description, and would only fill the memory. */
+// Anything longer is no real name or description, and would only fill the memory.
+const nameOf = ({ name }: Offer): string => name.slice(0, MAX_NAME);
 const describe = ({ self }: Offer): string | null =>
   self[0]?.description?.slice(0, MAX_DESCRIPTION) ?? null;
 
@@ -82,7 +86,7 @@ const toChoice = (offer: Offer, repo: string, commit: string): Choice => ({
   commit,
   folder: offer.folder,
   kind: offer.kind,
-  name: offer.name,
+  name: nameOf(offer),
   description: describe(offer),
   skillCount: offer.kind === "plugin" ? offer.self.length - 1 : 1,
 });
@@ -122,7 +126,22 @@ const inspectOffer = Effect.fnUntraced(function* (
   return published?.different.length === 0 ? assessment : warnAboutFork(assessment, repo);
 });
 
-const check = Effect.fnUntraced(function* (target: Target): Checking<Report> {
+/** Whether trying again soon would give the same answer. */
+const isComplete = ({ assessment }: Report): boolean =>
+  assessment.isFullyRead !== false && assessment.isReviewed !== false;
+
+const keepForEveryone = Effect.fnUntraced(function* (
+  report: Report,
+  { isPublished }: Version
+): Checking<void, never> {
+  if (!isComplete(report)) return;
+  const memory = yield* ReportMemory;
+  yield* memory.keep(report);
+  // Nobody should find a stranger's version in the list under a well-known name.
+  if (isPublished) yield* memory.announce(report);
+});
+
+const makeReport = Effect.fnUntraced(function* (target: Target): Checking<Report> {
   const { repo, folder, kind } = target;
   const version = yield* resolve(repo, target.commit);
   const offers = yield* readOffers(repo, version.commit);
@@ -132,19 +151,26 @@ const check = Effect.fnUntraced(function* (target: Target): Checking<Report> {
   const assessment = yield* inspectOffer(offer, repo, version).pipe(
     Effect.mapError(explainUnavailable)
   );
-  return {
+  const report: Report = {
     ...target,
-    name: offer.name,
+    name: nameOf(offer),
     description: describe(offer),
     assessment,
+    checkedAt: yield* Clock.currentTimeMillis,
+    hasOthers: offers.length > 1,
   };
+  yield* keepForEveryone(report, version);
+  return report;
 });
 
-/** How long everyone who asks for the same version gets the same report. */
-export const rememberReport = ({ assessment }: Report): Duration.Input => {
-  const isIncomplete = assessment.isFullyRead === false || assessment.isReviewed === false;
-  return isIncomplete ? REMEMBER_INCOMPLETE : REMEMBER_REPORT;
-};
+const check = Effect.fnUntraced(function* (target: Target): Checking<Report> {
+  const remembered = yield* (yield* ReportMemory).find(target);
+  return remembered ?? (yield* makeReport(target));
+});
+
+/** How long a report is given to others without looking it up in the shared memory. */
+export const rememberReport = (report: Report): Duration.Input =>
+  isComplete(report) ? REMEMBER_REPORT : REMEMBER_INCOMPLETE;
 
 export const rememberFor: (result: Exit.Exit<Report, LinkProblem>) => Duration.Input = Exit.match({
   onFailure: () => REMEMBER_PROBLEM,
@@ -152,10 +178,10 @@ export const rememberFor: (result: Exit.Exit<Report, LinkProblem>) => Duration.I
 });
 
 const make = Effect.gen(function* () {
-  const services = yield* Effect.context<InspectionServices>();
+  const services = yield* Effect.context<Services>();
   const places = yield* Semaphore.make(CHECKS_AT_ONCE);
   const answer = <A>(
-    asked: Effect.Effect<A, LinkProblem, InspectionServices>
+    asked: Effect.Effect<A, LinkProblem, Services>
   ): Effect.Effect<A, LinkProblem> =>
     asked.pipe(Semaphore.withPermit(places), Effect.provideContext(services));
 
@@ -166,6 +192,7 @@ const make = Effect.gen(function* () {
   return {
     find: (pasted: string): Effect.Effect<Found, LinkProblem> => answer(find(pasted)),
     check: (target: Target): Effect.Effect<Report, LinkProblem> => Cache.get(reports, target),
+    recent: (yield* ReportMemory).recent,
   };
 });
 
@@ -175,10 +202,8 @@ export class Checks extends Context.Service<
   {
     readonly find: (pasted: string) => Effect.Effect<Found, LinkProblem>;
     readonly check: (target: Target) => Effect.Effect<Report, LinkProblem>;
+    readonly recent: Effect.Effect<readonly RecentCheck[]>;
   }
 >()("skill-issue/web/Checks") {
-  static readonly layer: Layer.Layer<Checks, never, InspectionServices> = Layer.effect(
-    Checks,
-    make
-  );
+  static readonly layer: Layer.Layer<Checks, never, Services> = Layer.effect(Checks, make);
 }

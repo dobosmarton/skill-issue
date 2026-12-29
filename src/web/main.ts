@@ -7,6 +7,7 @@ import type { Config, FileSystem } from "effect";
 import { FetchHttpClient } from "effect/http";
 import type { HttpClient } from "effect/http";
 import type { ChildProcessSpawner } from "effect/process/ChildProcessSpawner";
+import { KeyValueStore, Persistence } from "effect/persistence";
 import type { RateLimiter } from "effect/persistence";
 import { claudeProcess } from "../claude-code/claude-process.ts";
 import { runningClaude } from "../claude-code/running-claude.ts";
@@ -14,13 +15,16 @@ import type { AiModel } from "../core/ai-model.ts";
 import { prepare } from "../core/prepare.ts";
 import { aiGateway } from "./ai-gateway.ts";
 import { Checks } from "./checks.ts";
+import { codeVersion } from "./code-version.ts";
 import { engine } from "./engine.ts";
 import { limitQuestions } from "./question-limit.ts";
+import { ReportMemory } from "./report-memory.ts";
 import { website } from "./server.ts";
 import { localSettings } from "./settings.ts";
 import { memoryLimiter } from "./visitor-limits.ts";
 
 const SOURCES_DIR = join(".website-data", "sources");
+const REPORTS_DIR = join(".website-data", "reports");
 const PREPARE_EVERY = "1 day";
 
 /** With a key, any model can review. Without one, Haiku does, through Claude Code. */
@@ -50,17 +54,23 @@ const upkeep = Layer.effectDiscard(
   prepare(SOURCES_DIR).pipe(Effect.repeat(Schedule.spaced(PREPARE_EVERY)), Effect.forkScoped)
 );
 
+const storage = Persistence.layerKvs.pipe(
+  Layer.provide(KeyValueStore.layerFileSystem(REPORTS_DIR))
+);
+
 const app = Effect.gen(function* () {
   const settings = yield* localSettings;
+  const reviewer = Option.isSome(settings.gatewayKey) ? settings.model : "Claude Code";
+  const version = `${yield* codeVersion} ${reviewer}`;
   return website(settings.port, join(import.meta.dirname, "page")).pipe(
     Layer.provide(Checks.layer),
+    Layer.provide(ReportMemory.layer({ version, storage })),
     Layer.provide(upkeep),
     Layer.provide(engine({ githubToken: settings.githubToken, dir: SOURCES_DIR })),
     Layer.provide(chooseModel(settings)),
     Layer.provide(memoryLimiter),
-    Layer.provide(FetchHttpClient.layer),
-    Layer.provide(NodeServices.layer)
+    Layer.provide(FetchHttpClient.layer)
   );
-}).pipe(Layer.unwrap);
+}).pipe(Layer.unwrap, Layer.provide(NodeServices.layer));
 
 NodeRuntime.runMain(Layer.launch(app));

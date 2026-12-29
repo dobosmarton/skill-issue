@@ -4,16 +4,19 @@ import type { HttpServerRequest } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 import { RateLimiter } from "effect/persistence";
 import { Api } from "./api.ts";
-import type { Report } from "./api.ts";
 import { Checks, rememberReport } from "./checks.ts";
 import { takeTurn } from "./visitor-limits.ts";
 
 /** Only Vercel's network reads this header, and it takes it out of the answer. */
 const SHARED_CACHE = "Vercel-CDN-Cache-Control";
 
-/** Lets Vercel answer everyone else who asks for the same report. */
-const share = (report: Report): Effect.Effect<void, never, HttpServerRequest.HttpServerRequest> => {
-  const seconds = Duration.toSeconds(rememberReport(report));
+const SHARE_LIST = "1 minute";
+
+/** Lets Vercel give the same answer to everyone else who asks this. */
+const shareFor = (
+  time: Duration.Input
+): Effect.Effect<void, never, HttpServerRequest.HttpServerRequest> => {
+  const seconds = Duration.toSeconds(time);
   return HttpEffect.appendPreResponseHandler((_request, response) =>
     Effect.succeed(HttpServerResponse.setHeader(response, SHARED_CACHE, `max-age=${seconds}`))
   );
@@ -35,9 +38,11 @@ export const apiHandlers = HttpApiBuilder.group(
       check: ({ query, request }) =>
         takeTurn(limiter, "check", request).pipe(
           Effect.andThen(checks.check(query)),
-          Effect.tap(share),
+          Effect.tap((report) => shareFor(rememberReport(report))),
           Effect.tapDefect(Effect.logError)
         ),
+      recent: () =>
+        checks.recent.pipe(Effect.tap(shareFor(SHARE_LIST)), Effect.tapDefect(Effect.logError)),
     });
   })
 );

@@ -1,4 +1,4 @@
-import type { Found, Report, Target } from "../api.ts";
+import type { Found, RecentCheck, Report, Target } from "../api.ts";
 import { TOO_MANY_CHECKS } from "../too-many-checks.ts";
 
 /** Something the user can read and act on. */
@@ -39,6 +39,9 @@ export const askFind = async (link: string, signal: AbortSignal): Promise<Found>
 
 export const askCheck = async (target: Target, signal: AbortSignal): Promise<Report> =>
   (await ask(`api/check?${new URLSearchParams(target)}`, signal)).json();
+
+export const askRecent = async (signal: AbortSignal): Promise<readonly RecentCheck[]> =>
+  (await ask("api/recent", signal)).json();
 
 /** What to tell the user when a question failed. */
 export const explain = (error: Error): string =>

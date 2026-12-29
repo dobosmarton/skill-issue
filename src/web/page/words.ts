@@ -1,11 +1,17 @@
-import type { Assessment } from "../../core/assessment.ts";
+import type { Assessment, Verdict } from "../../core/assessment.ts";
 import type { Choice } from "../api.ts";
 import type { Answer } from "./use-answer.ts";
 
 type Words = Readonly<{ title: string; advice: string }>;
 
+export const VERDICT_TITLES: Readonly<Record<Verdict, string>> = {
+  verified: "Does what it says",
+  unknown: "Take a closer look",
+  blocked: "Don’t install this",
+};
+
 const describeVerified = ({ publisher, isReviewed }: Assessment): Words => ({
-  title: publisher === undefined ? "Does what it says" : `Published by ${publisher}`,
+  title: publisher === undefined ? VERDICT_TITLES.verified : `Published by ${publisher}`,
   advice: isReviewed
     ? "We reviewed what it does, and found nothing serious that its description leaves out."
     : "What it does could not be reviewed just now.",
@@ -18,7 +24,7 @@ const describeUnknown = ({ isFullyRead }: Assessment): Words =>
         advice: "Try again in a minute. If it stays like this, read its files yourself first.",
       }
     : {
-        title: "Take a closer look",
+        title: VERDICT_TITLES.unknown,
         advice: "Install it only if you trust its author and agree with what it does.",
       };
 
@@ -30,7 +36,7 @@ export const wordsFor = (assessment: Assessment): Words => {
       return describeUnknown(assessment);
     case "blocked":
       return {
-        title: "Don’t install this",
+        title: VERDICT_TITLES.blocked,
         advice: "Only go ahead if you know its author and can explain this.",
       };
   }

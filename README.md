@@ -95,6 +95,8 @@ To keep your settings, copy `.env.example` to `.env` and fill it in. Then `npm r
 
 A link to a repository or a folder lists its skills, so that you can choose one. The skill is read through GitHub's API and is never written to disk or run. A link to a branch, tag or commit checks exactly that version. GitHub also shows commits from other people's forks under the address of the original repository, so such a link is blocked.
 
+The start page lists the last ten skills that visitors checked, with the result. There is only one for each GitHub account, so that nobody can fill the list. A report is remembered for 7 days and given to everyone who asks for the same version. The skill is checked again when its files, the code of this website or the model changed. Only the report is stored, and nothing about who asked for it.
+
 On your own computer, reviews use your Claude Code login, and other computers cannot reach the website. With an `AI_GATEWAY_API_KEY`, [another model](#other-models) can review instead.
 
 ### On Vercel
@@ -108,17 +110,20 @@ On your own computer, reviews use your Claude Code login, and other computers ca
    - A rate limit for paths that start with `/api/`, such as 60 requests in 10 minutes for each IP address.
    - A rule that denies paths that start with `/api` when the header `Sec-Fetch-Site` is missing or is not `same-origin`. Then only the page can ask, and not a script or another website.
    - Bot Protection set to "Challenge", and AI Bots set to "Deny".
+5. Add a free Redis database from [Upstash](https://vercel.com/marketplace/upstash) to the project, and deploy again. It remembers the reports. Without it, every copy of the function remembers its own until Vercel stops it.
 
-| Setting              | Default                      | Meaning                                                                                                                         |
-| -------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `GITHUB_TOKEN`       | required                     | Reads repositories, about 300 checks an hour                                                                                    |
-| `AI_GATEWAY_API_KEY` | not used on Vercel           | Asks the model that reviews. Without it, Claude Code is asked                                                                   |
-| `REVIEW_MODEL`       | `anthropic/claude-haiku-5.5` | The model that reviews. On your own computer, it is only used with an `AI_GATEWAY_API_KEY`                                      |
-| `QUESTIONS_PER_DAY`  | 300                          | How often the model may be asked. A check asks 1 to 3 questions, more for a large plugin. After that, there are no more reviews |
-| `PORT`               | 3000, not used on Vercel     | Where the website on your own computer listens                                                                                  |
+| Setting                                | Default                      | Meaning                                                                                                                         |
+| -------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `GITHUB_TOKEN`                         | required                     | Reads repositories, about 300 checks an hour                                                                                    |
+| `AI_GATEWAY_API_KEY`                   | not used on Vercel           | Asks the model that reviews. Without it, Claude Code is asked                                                                   |
+| `REVIEW_MODEL`                         | `anthropic/claude-haiku-5.5` | The model that reviews. On your own computer, it is only used with an `AI_GATEWAY_API_KEY`                                      |
+| `QUESTIONS_PER_DAY`                    | 300                          | How often the model may be asked. A check asks 1 to 3 questions, more for a large plugin. After that, there are no more reviews |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | set by Vercel                | The database from step 5. On your own computer, a folder is used instead                                                        |
+| `PORT`                                 | 3000, not used on Vercel     | Where the website on your own computer listens                                                                                  |
 
 - One visitor can look up 40 links and make 30 checks in 10 minutes. Vercel starts more copies of the function when there are many visitors, and stops them again. Every copy counts for itself, visitors as well as `QUESTIONS_PER_DAY`. That is why steps 1 and 4 matter.
-- A report is given to everyone who asks for the same version in the next 10 to 20 minutes, without another check. If the review is missing or a file could not be read, it is only 1 to 2 minutes.
+- If the review is missing or a file could not be read, the report is not remembered. Others get it for 1 to 2 minutes, and then the skill is checked again.
+- If the database does not answer, checks still work, but the same skill is checked again more often. The log then says "Reports are not remembered". Upstash deletes a free database that nobody used for about a month.
 - The website does not log requests. Vercel does, with the links that people paste, and keeps them for an hour on its free plan.
 - The list from Tranco is downloaded when the website is built. Deploy it again now and then to refresh it.
 - To look at a company's website, the server opens addresses that somebody else chose. It only opens public ones, on the usual port, and checks every redirect again.
@@ -166,7 +171,7 @@ Coding agents look up how Effect is really used in a copy of its source, `repos/
 
 `src/claude-code/` connects the engine to Claude Code: `respond.ts` answers its hooks, `installed-skills.ts` finds the skills on this computer, `claude-process.ts` asks Claude, and `prepare.ts` does the slow work in the background when a session starts.
 
-`src/web/` connects it to the website: `api.ts` describes the API, `link.ts` reads what was pasted, `checks.ts` answers, `ai-gateway.ts` asks the model, and `github/` reads repositories through GitHub's API. `main.ts` starts it on your own computer and `vercel/main.ts` on Vercel. Both use the same `engine.ts` and `routes.ts`.
+`src/web/` connects it to the website: `api.ts` describes the API, `link.ts` reads what was pasted, `checks.ts` answers, `report-memory.ts` remembers the reports, `ai-gateway.ts` asks the model, and `github/` reads repositories through GitHub's API. `main.ts` starts it on your own computer and `vercel/main.ts` on Vercel. Both use the same `engine.ts` and `routes.ts`.
 
 `src/web/page/` is the page itself, built with [React](https://react.dev), [TanStack](https://tanstack.com) Router and Query, [shadcn/ui](https://ui.shadcn.com) and Vite. `page.tsx` sets it up, `place.ts` reads what the address says, `use-answer.ts` asks the API, `words.ts` turns a verdict into words, and `components/` shows them. `components/ui/` holds shadcn's own components, and `style.css` its theme with the colours of the three verdicts.
 

@@ -8,21 +8,18 @@ import type { Report } from "../../api.ts";
 import { sortDetails } from "../findings.ts";
 import type { Finding } from "../findings.ts";
 import { linkToRepository, linkToSource } from "../place.ts";
+import { timeSince } from "../time-since.ts";
 import { BulletList, Section } from "./section.tsx";
 import { VerdictPanel } from "./verdict.tsx";
 
-/**
- * Back to the list it was chosen from. For a shared report that list is unknown, but the whole
- * repository offers at least as much. A link that led to only one skill has no list to go back to.
- */
-const ChooseAnother = (): ReactElement | null => {
-  const { search: place, context } = useMatch({ from: "/$" });
-  if (!("commit" in place)) return null;
-  const { cameFrom } = context;
+/** Back to the list it was chosen from, or else to everything in its repository. */
+const ChooseAnother = ({ report }: Readonly<{ report: Report }>): ReactElement | null => {
+  const { cameFrom } = useMatch({ from: "/$" }).context;
+  if (!cameFrom && !report.hasOthers) return null;
   return (
     <Link
       to="."
-      search={cameFrom?.place ?? { link: linkToRepository(place) }}
+      search={cameFrom?.place ?? { link: linkToRepository(report) }}
       state={{ askedAt: cameFrom?.askedAt }}
       className={cn(buttonVariants({ variant: "link" }), "self-start px-0")}
     >
@@ -38,7 +35,8 @@ const Subject = ({ report }: Readonly<{ report: Report }>): ReactElement => (
     <a href={linkToSource(report)} rel="noreferrer">
       {report.repo}
     </a>
-    , <span className="whitespace-nowrap">version {report.commit.slice(0, 8)}</span>
+    , <span className="whitespace-nowrap">version {report.commit.slice(0, 8)}</span>. Checked{" "}
+    {timeSince(report.checkedAt)}.
   </p>
 );
 
@@ -91,7 +89,7 @@ export const ReportView = ({ report }: Readonly<{ report: Report }>): ReactEleme
   const { reasons, summary, notes, others } = sortDetails(report.assessment.details);
   return (
     <>
-      <ChooseAnother />
+      <ChooseAnother report={report} />
       <VerdictPanel assessment={report.assessment} reasons={reasons}>
         <Subject report={report} />
       </VerdictPanel>
