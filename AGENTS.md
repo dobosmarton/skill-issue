@@ -12,6 +12,7 @@ Run `npm run build` after every change in `src/` or `data/`, and `npm run check`
 - Do not reformat `components/ui/`, so that `npx shadcn@latest add <name> --diff` stays readable. The only change there is in `alert.tsx`: the variants `verified`, `unknown` and `blocked`.
 - What the page shows stands in its address, so that a result can be shared. Link with TanStack Router's `Link`, and ask the API with TanStack Query, never in an effect.
 - Every question counts for the visitor's limit, except the one for the list on the start page. That is why `page.tsx` changes the defaults of TanStack Query: it asks once, and only when the visitor wants it.
+- Visitors must not see what others are checking right now. The list on the start page only has checks from days that are over, and no part of the API gives the exact time of a check.
 - A colour is always a verdict. Take it from the theme in `style.css`, never from Tailwind's own colours.
 - The security policy in `src/web/security-headers.ts` blocks inline styles, inline scripts and everything from other sites.
 

@@ -1,4 +1,4 @@
-import { Cache, Clock, Context, Effect, Exit, Layer, Semaphore } from "effect";
+import { Cache, Context, Effect, Exit, Layer, Semaphore } from "effect";
 import type { Duration } from "effect";
 import type { Assessment } from "../core/assessment.ts";
 import { inspect } from "../core/checker.ts";
@@ -12,8 +12,9 @@ import { Repositories } from "../core/repositories.ts";
 import { readRepositoryFolder } from "../core/repository-files.ts";
 import type { Version } from "../core/versions.ts";
 import { LinkProblem } from "./api.ts";
-import type { Choice, Found, RecentCheck, Report, Target } from "./api.ts";
+import type { Choice, EarlierCheck, Found, Report, Target } from "./api.ts";
 import { chooseOffers } from "./choose.ts";
+import { today } from "./day.ts";
 import { parseLink } from "./link.ts";
 import type { Link } from "./link.ts";
 import { ReportMemory } from "./report-memory.ts";
@@ -138,7 +139,7 @@ const keepForEveryone = Effect.fnUntraced(function* (
   const memory = yield* ReportMemory;
   yield* memory.keep(report);
   // Nobody should find a stranger's version in the list under a well-known name.
-  if (isPublished) yield* memory.announce(report);
+  if (isPublished) yield* memory.addToList(report);
 });
 
 const makeReport = Effect.fnUntraced(function* (target: Target): Checking<Report> {
@@ -156,7 +157,7 @@ const makeReport = Effect.fnUntraced(function* (target: Target): Checking<Report
     name: nameOf(offer),
     description: describe(offer),
     assessment,
-    checkedAt: yield* Clock.currentTimeMillis,
+    checkedOn: yield* today,
     hasOthers: offers.length > 1,
   };
   yield* keepForEveryone(report, version);
@@ -192,7 +193,7 @@ const make = Effect.gen(function* () {
   return {
     find: (pasted: string): Effect.Effect<Found, LinkProblem> => answer(find(pasted)),
     check: (target: Target): Effect.Effect<Report, LinkProblem> => Cache.get(reports, target),
-    recent: (yield* ReportMemory).recent,
+    earlier: (yield* ReportMemory).earlier,
   };
 });
 
@@ -202,7 +203,7 @@ export class Checks extends Context.Service<
   {
     readonly find: (pasted: string) => Effect.Effect<Found, LinkProblem>;
     readonly check: (target: Target) => Effect.Effect<Report, LinkProblem>;
-    readonly recent: Effect.Effect<readonly RecentCheck[]>;
+    readonly earlier: Effect.Effect<readonly EarlierCheck[]>;
   }
 >()("skill-issue/web/Checks") {
   static readonly layer: Layer.Layer<Checks, never, Services> = Layer.effect(Checks, make);

@@ -1,16 +1,19 @@
 import assert from "node:assert/strict";
 import { it } from "@effect/vitest";
-import { Context, Duration, Effect, Layer } from "effect";
+import { Context, Duration, Effect, Layer, Schema } from "effect";
 import type { Scope } from "effect";
 import { Persistence } from "effect/persistence";
 import { TestClock } from "effect/testing";
 import type { Review, ReviewRequest } from "../src/core/reviewer.ts";
+import { Report } from "../src/web/api.ts";
 import { ReportMemory } from "../src/web/report-memory.ts";
 import { createWorld, HARMLESS, skill } from "./fixture.ts";
 import { loseFiles, openWebsite, publishFork, reportOn } from "./website-fixture.ts";
 
 type Storage = Layer.Layer<Persistence.Persistence>;
 type Store = Persistence.BackingPersistence["Service"];
+
+const DAY = Duration.toMillis("1 day");
 
 const storageWith = (make: Store["make"]): Storage =>
   Persistence.layer.pipe(Layer.provide(Layer.succeed(Persistence.BackingPersistence, { make })));
@@ -37,7 +40,7 @@ const lastingStorage: Effect.Effect<Storage, never, Scope.Scope> = Layer.build(
       database.make(storeId).pipe(
         Effect.map((store) => ({
           ...store,
-          get: (key: string) => store.get(key).pipe(Effect.tap(Effect.yieldNow)),
+          getMany: (keys) => store.getMany(keys).pipe(Effect.tap(Effect.yieldNow)),
         }))
       )
     )
@@ -50,6 +53,13 @@ const startCopy = (
   version = "1"
 ): Effect.Effect<ReportMemory["Service"], never, Scope.Scope> =>
   Layer.build(ReportMemory.layer({ version, storage })).pipe(Effect.map(Context.get(ReportMemory)));
+
+const reposListedBy = ({ earlier }: ReportMemory["Service"]): Effect.Effect<readonly string[]> =>
+  earlier.pipe(Effect.map((checks) => checks.map(({ repo }) => repo)));
+
+/** What a copy of the website lists that starts now, and so has nothing in its own memory. */
+const reposListedNow = (storage: Storage): Effect.Effect<readonly string[], never, Scope.Scope> =>
+  startCopy(storage).pipe(Effect.flatMap(reposListedBy));
 
 it.effect("memory: every copy of the website knows a report, for seven days", () =>
   Effect.gen(function* () {
@@ -87,47 +97,86 @@ it.effect("memory: a report by other rules or another model is not used", () =>
   })
 );
 
-it.effect("memory: the list starts with the newest, and has one entry for each account", () =>
+it.effect("memory: the list shows a check when its day is over, and not before", () =>
   Effect.gen(function* () {
     const storage = yield* lastingStorage;
     const memory = yield* startCopy(storage);
-    yield* Effect.forEach(["a/one", "b/one", "A/two"], (repo) => memory.announce(reportOn(repo)));
-    const list = yield* (yield* startCopy(storage, "2")).recent;
-    assert.deepEqual(
-      list.map(({ repo }) => repo),
-      ["A/two", "b/one"]
-    );
+    yield* TestClock.adjust("8 hours");
+    yield* memory.addToList(reportOn("someone/tools"));
+    yield* TestClock.setTime(DAY - 1);
+    assert.deepEqual(yield* reposListedBy(memory), []);
+    assert.deepEqual(yield* reposListedNow(storage), []);
+    yield* TestClock.setTime(DAY);
+    assert.deepEqual(yield* reposListedNow(storage), ["someone/tools"]);
+    yield* TestClock.adjust("10 minutes");
+    assert.deepEqual(yield* reposListedBy(memory), ["someone/tools"]);
   })
 );
 
-it.effect("memory: the list is short, also when many are checked at once", () =>
+it.effect("memory: the list goes from A to Z, and has one entry for each account", () =>
   Effect.gen(function* () {
-    const memory = yield* startCopy(yield* lastingStorage);
-    const reports = Array.from({ length: 12 }, (_, index) => reportOn(`owner${index}/tools`));
-    yield* Effect.forEach(reports, memory.announce, { concurrency: "unbounded" });
-    assert.equal((yield* memory.recent).length, 10);
+    const storage = yield* lastingStorage;
+    const memory = yield* startCopy(storage);
+    const add = (repo: string, name: string): Effect.Effect<void> =>
+      memory.addToList({ ...reportOn(repo), name });
+    yield* add("a/one", "Zebra");
+    yield* TestClock.adjust("1 day");
+    yield* add("b/one", "Pdf");
+    yield* add("d/one", "docx");
+    yield* add("c/one", "slides");
+    yield* add("A/two", "xlsx");
+    yield* TestClock.adjust("1 day");
+    assert.deepEqual(yield* reposListedNow(storage), ["d/one", "b/one", "c/one", "A/two"]);
   })
 );
 
-it.effect("memory: what was checked more than seven days ago leaves the list", () =>
+it.effect("memory: the list is short, and stays the same until the next day", () =>
   Effect.gen(function* () {
-    const memory = yield* startCopy(yield* lastingStorage);
-    yield* memory.announce(reportOn("old/tools"));
-    yield* TestClock.adjust("4 days");
-    yield* memory.announce({ ...reportOn("new/tools"), checkedAt: Duration.toMillis("4 days") });
-    yield* TestClock.adjust("4 days");
-    assert.deepEqual(
-      (yield* memory.recent).map(({ repo }) => repo),
-      ["new/tools"]
+    const storage = yield* lastingStorage;
+    const memory = yield* startCopy(storage);
+    const checks = Array.from({ length: 12 }, (_, index) => reportOn(`owner${index}/tools`));
+    yield* Effect.forEach(checks, memory.addToList, { concurrency: "unbounded" });
+    yield* TestClock.adjust("1 day");
+    const morning = yield* reposListedNow(storage);
+    assert.equal(morning.length, 10);
+    yield* Effect.forEach(["owner1/new", "someone/tools"], (repo) =>
+      memory.addToList(reportOn(repo))
     );
+    yield* TestClock.adjust("23 hours");
+    assert.deepEqual(yield* reposListedNow(storage), morning);
+    yield* TestClock.adjust("1 hour");
+    assert.notDeepEqual(yield* reposListedNow(storage), morning);
   })
 );
+
+it.effect("memory: a check leaves the list before its report is forgotten", () =>
+  Effect.gen(function* () {
+    const storage = yield* lastingStorage;
+    const memory = yield* startCopy(storage);
+    const report = reportOn("someone/tools");
+    yield* memory.keep(report);
+    yield* memory.addToList(report);
+    yield* TestClock.adjust("20 hours");
+    yield* memory.addToList(reportOn("someone/else"));
+    yield* TestClock.setTime(7 * DAY - 1);
+    assert.deepEqual(yield* reposListedNow(storage), ["someone/else"]);
+    assert.deepEqual(yield* memory.find(report), report);
+    yield* TestClock.setTime(7 * DAY);
+    assert.deepEqual(yield* reposListedNow(storage), []);
+  })
+);
+
+it("memory: a report that tells the exact time of its check is not given to anyone", () => {
+  const report = { ...reportOn("someone/tools"), checkedOn: "2026-12-29T10:15:00Z" };
+  assert.throws(() => Schema.encodeSync(Report)(report), /checkedOn/);
+});
 
 it.effect("memory: a strange name does not fill the list", () =>
   Effect.gen(function* () {
     const memory = yield* startCopy(yield* lastingStorage);
-    yield* memory.announce({ ...reportOn("someone/tools"), name: `buy\n\n${"now ".repeat(100)}` });
-    const [entry] = yield* memory.recent;
+    yield* memory.addToList({ ...reportOn("someone/tools"), name: `buy\n\n${"now ".repeat(100)}` });
+    yield* TestClock.adjust("1 day");
+    const [entry] = yield* memory.earlier;
     assert.match(entry?.name ?? "", /^buy now now .{1,60}…$/);
   })
 );
@@ -144,11 +193,11 @@ it.live.each([
     world.publish("someone/tools", { "SKILL.md": skill("handy") });
     const website = yield* openWebsite(world, storageThat(answers));
     assert.equal((yield* website.check("someone/tools")).assessment.verdict, "verified");
-    assert.deepEqual(yield* website.recent, []);
+    assert.deepEqual(yield* website.earlier, []);
   })
 );
 
-it.live("memory: after a restart, a skill is not reviewed again", () =>
+it.effect("memory: after a restart, a skill is not reviewed again", () =>
   Effect.gen(function* () {
     const reviews: string[] = [];
     const review = ({ name }: ReviewRequest): Review => {
@@ -162,13 +211,23 @@ it.live("memory: after a restart, a skill is not reviewed again", () =>
     const website = yield* openWebsite(world, storage);
     assert.deepEqual(yield* website.check("someone/tools"), first);
     assert.deepEqual(reviews, ["handy"]);
-    const { repo, commit, folder, kind, name, checkedAt } = first;
-    const verdict = "verified";
-    assert.deepEqual(yield* website.recent, [
-      { repo, commit, folder, kind, name, verdict, checkedAt },
+    assert.equal(first.checkedOn, "1970-01-01");
+    const { repo, commit, folder, kind, name } = first;
+    yield* TestClock.adjust("1 day");
+    assert.deepEqual(yield* website.earlier, [
+      { repo, commit, folder, kind, name, verdict: "verified" },
     ]);
   })
 );
+
+/** For a test that needs real time until then. */
+const reposListedTomorrow = (
+  storage: Storage
+): Effect.Effect<readonly string[], never, Scope.Scope> =>
+  TestClock.setTime(Date.now() + DAY).pipe(
+    Effect.andThen(reposListedNow(storage)),
+    Effect.provide(TestClock.layer())
+  );
 
 it.live("memory: a check that is not complete is made again, and is not in the list", () =>
   Effect.gen(function* () {
@@ -177,23 +236,23 @@ it.live("memory: a check that is not complete is made again, and is not in the l
     world.publish("other/tools", { "SKILL.md": skill("handy"), "run.sh": "date\n" });
     loseFiles(world, "other/tools", ["run.sh"]);
     const storage = yield* lastingStorage;
-    const first = yield* openWebsite(world, storage);
-    const before = yield* Effect.forEach(["someone/tools", "other/tools"], first.check);
-    const second = yield* openWebsite(world, storage);
-    const after = yield* Effect.forEach(["someone/tools", "other/tools"], second.check);
-    before.forEach(({ checkedAt }, index) => assert.notEqual(after[index]?.checkedAt, checkedAt));
-    assert.deepEqual(yield* second.recent, []);
+    const website = yield* openWebsite(world, storage);
+    const reports = yield* Effect.forEach(["someone/tools", "other/tools"], website.check);
+    const memory = yield* startCopy(storage, "test");
+    assert.deepEqual(yield* Effect.forEach(reports, memory.find), [null, null]);
+    assert.deepEqual(yield* reposListedTomorrow(storage), []);
   })
 );
 
-it.live("memory: a stranger's version under a well-known name is not in the list", () =>
+it.effect("memory: a stranger's version under a well-known name is not in the list", () =>
   Effect.gen(function* () {
     const world = createWorld();
     world.publish("someone/tools", { "SKILL.md": skill("handy") });
     const commit = publishFork(world, "someone/tools", { "SKILL.md": skill("handy", "", "New.") });
     const website = yield* openWebsite(world);
     yield* website.check(`https://github.com/someone/tools/tree/${commit}`);
-    assert.deepEqual(yield* website.recent, []);
+    yield* TestClock.adjust("1 day");
+    assert.deepEqual(yield* website.earlier, []);
   })
 );
 

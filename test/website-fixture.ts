@@ -8,7 +8,7 @@ import { HttpApiTest } from "effect/http-api";
 import { Persistence } from "effect/persistence";
 import type { Assessment } from "../src/core/assessment.ts";
 import { Api } from "../src/web/api.ts";
-import type { Choice, FoundRepository, RecentCheck, Report } from "../src/web/api.ts";
+import type { Choice, EarlierCheck, FoundRepository, Report } from "../src/web/api.ts";
 import { Checks } from "../src/web/checks.ts";
 import { ReportMemory } from "../src/web/report-memory.ts";
 import { apiHandlers } from "../src/web/routes.ts";
@@ -30,8 +30,8 @@ export type Website = Readonly<{
   check: (link: string) => Asking<Report>;
   /** The message for a link that cannot be checked. */
   problem: (link: string) => Asking<string>;
-  /** The list of what was checked last. */
-  recent: Asking<readonly RecentCheck[]>;
+  /** The list of what was checked on earlier days. */
+  earlier: Asking<readonly EarlierCheck[]>;
 }>;
 
 /** A complete report on the only skill in a repository. */
@@ -43,7 +43,7 @@ export const reportOn = (repo: string, known: Partial<Assessment> = {}): Report 
   name: "handy",
   description: null,
   assessment: { verdict: "unknown", headline: "", details: [], isReviewed: true, ...known },
-  checkedAt: 0,
+  checkedOn: "1970-01-01",
   hasOthers: false,
 });
 
@@ -93,7 +93,7 @@ export const openWebsite = Effect.fnUntraced(function* (
           onSuccess: () => assert.fail("it should not have been possible to check it"),
         })
       ),
-    recent: client.recent(),
+    earlier: client.earlier(),
   };
 });
 

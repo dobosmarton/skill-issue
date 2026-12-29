@@ -10,7 +10,8 @@ import { takeTurn } from "./visitor-limits.ts";
 /** Only Vercel's network reads this header, and it takes it out of the answer. */
 const SHARED_CACHE = "Vercel-CDN-Cache-Control";
 
-const SHARE_LIST = "1 minute";
+/** It only changes once a day. */
+const SHARE_LIST = "10 minutes";
 
 /** Lets Vercel give the same answer to everyone else who asks this. */
 const shareFor = (
@@ -41,8 +42,8 @@ export const apiHandlers = HttpApiBuilder.group(
           Effect.tap((report) => shareFor(rememberReport(report))),
           Effect.tapDefect(Effect.logError)
         ),
-      recent: () =>
-        checks.recent.pipe(Effect.tap(shareFor(SHARE_LIST)), Effect.tapDefect(Effect.logError)),
+      earlier: () =>
+        checks.earlier.pipe(Effect.tap(shareFor(SHARE_LIST)), Effect.tapDefect(Effect.logError)),
     });
   })
 );

@@ -8,7 +8,7 @@ import type { Report } from "../../api.ts";
 import { sortDetails } from "../findings.ts";
 import type { Finding } from "../findings.ts";
 import { linkToRepository, linkToSource } from "../place.ts";
-import { timeSince } from "../time-since.ts";
+import { formatDay } from "../words.ts";
 import { BulletList, Section } from "./section.tsx";
 import { VerdictPanel } from "./verdict.tsx";
 
@@ -35,8 +35,8 @@ const Subject = ({ report }: Readonly<{ report: Report }>): ReactElement => (
     <a href={linkToSource(report)} rel="noreferrer">
       {report.repo}
     </a>
-    , <span className="whitespace-nowrap">version {report.commit.slice(0, 8)}</span>. Checked{" "}
-    {timeSince(report.checkedAt)}.
+    , <span className="whitespace-nowrap">version {report.commit.slice(0, 8)}</span>. Checked on{" "}
+    <span className="whitespace-nowrap">{formatDay(report.checkedOn)}</span>.
   </p>
 );
 

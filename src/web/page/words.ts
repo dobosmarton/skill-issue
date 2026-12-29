@@ -75,6 +75,11 @@ export const countKinds = (choices: readonly Choice[]): string => {
 export const describePlugin = ({ skillCount }: Choice): string =>
   skillCount > 0 ? `Plugin with ${count(skillCount, "skill")}` : "Plugin";
 
+const DAY_FORMAT = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" });
+
+/** For example "29 December 2026" for "2026-12-29". */
+export const formatDay = (day: string): string => DAY_FORMAT.format(new Date(day));
+
 /** Up to a full stop with a new sentence behind it, so not the one in ".NET", "e.g." or "U.S.". */
 const FIRST_SENTENCE = /^.*?(?:(?<!\b\w\.\w)[.!?](?=\s+[^\s\p{Ll}]|$)|[。！？])/u;
 

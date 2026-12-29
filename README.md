@@ -95,7 +95,9 @@ To keep your settings, copy `.env.example` to `.env` and fill it in. Then `npm r
 
 A link to a repository or a folder lists its skills, so that you can choose one. The skill is read through GitHub's API and is never written to disk or run. A link to a branch, tag or commit checks exactly that version. GitHub also shows commits from other people's forks under the address of the original repository, so such a link is blocked.
 
-The start page lists the last ten skills that visitors checked, with the result. There is only one for each GitHub account, so that nobody can fill the list. A report is remembered for 7 days and given to everyone who asks for the same version. The skill is checked again when its files, the code of this website or the model changed. Only the report is stored, and nothing about who asked for it.
+A report is remembered for 7 days and given to everyone who asks for the same version. The skill is checked again when its files, the code of this website or the model changed. Only the report is stored, and nothing about who asked for it.
+
+The start page lists up to ten skills that visitors checked in the last six days, with the result. It does not tell what others are checking right now: it changes once a day, at midnight UTC, has nothing from the current day, and goes from A to Z. For the same reason, a report only says on which day the check was made. There is only one skill for each GitHub account, so that nobody can fill the list.
 
 On your own computer, reviews use your Claude Code login, and other computers cannot reach the website. With an `AI_GATEWAY_API_KEY`, [another model](#other-models) can review instead.
 
@@ -110,7 +112,7 @@ On your own computer, reviews use your Claude Code login, and other computers ca
    - A rate limit for paths that start with `/api/`, such as 60 requests in 10 minutes for each IP address.
    - A rule that denies paths that start with `/api` when the header `Sec-Fetch-Site` is missing or is not `same-origin`. Then only the page can ask, and not a script or another website.
    - Bot Protection set to "Challenge", and AI Bots set to "Deny".
-5. Add a free Redis database from [Upstash](https://vercel.com/marketplace/upstash) to the project, and deploy again. It remembers the reports. Without it, every copy of the function remembers its own until Vercel stops it.
+5. Add a free Redis database from [Upstash](https://vercel.com/marketplace/upstash) to the project, and deploy again. It remembers the reports and what to list on the start page. Without it, every copy of the function remembers its own until Vercel stops it.
 
 | Setting                                | Default                      | Meaning                                                                                                                         |
 | -------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |

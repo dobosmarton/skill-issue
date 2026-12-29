@@ -1,12 +1,11 @@
 import { Schema } from "effect";
 import { HttpApi, HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 import { Assessment, Verdict } from "../core/assessment.ts";
+import { Day } from "./day.ts";
 
 const Kind = Schema.Literals(["skill", "plugin"]);
 const Commit = Schema.String.check(Schema.isPattern(/^[0-9a-f]{40}$/));
 const Description = Schema.NullOr(Schema.String);
-/** In milliseconds since 1970. */
-const Moment = Schema.Number;
 
 /** A folder in exactly one version of a repository. "" is the whole repository. */
 const Source = Schema.Struct({ repo: Schema.String, commit: Commit, folder: Schema.String });
@@ -45,20 +44,20 @@ export const Report = Schema.Struct({
   /** What it says about itself. */
   description: Description,
   assessment: Assessment,
-  checkedAt: Moment,
+  /** The exact time would tell visitors what others just checked. */
+  checkedOn: Day,
   /** Whether its repository offers anything else to choose from. */
   hasOthers: Schema.Boolean,
 });
 export type Report = typeof Report.Type;
 
-/** A report in short, for the list of what was checked last. */
-export const RecentCheck = Schema.Struct({
+/** A report in short, for the list that everyone sees. It does not say when the check was made. */
+export const EarlierCheck = Schema.Struct({
   ...Target.fields,
   name: Schema.String,
   verdict: Verdict,
-  checkedAt: Moment,
 });
-export type RecentCheck = typeof RecentCheck.Type;
+export type EarlierCheck = typeof EarlierCheck.Type;
 
 /** A link that cannot be checked. The message says what the user can do. */
 export class LinkProblem extends Schema.TaggedError<LinkProblem>()(
@@ -86,7 +85,7 @@ export class ChecksApi extends HttpApiGroup.make("checks", { topLevel: true })
       success: Report,
       error: [LinkProblem, TooManyChecks],
     }),
-    HttpApiEndpoint.get("recent", "/recent", { success: Schema.Array(RecentCheck) })
+    HttpApiEndpoint.get("earlier", "/earlier", { success: Schema.Array(EarlierCheck) })
   )
   .prefix("/api") {}
 

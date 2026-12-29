@@ -70,10 +70,10 @@ it("vercel: a report on a skill that could not be fully read is tried again soon
   assert.equal(sharedFor(await checkOnly(start(world), "someone/skills")), "max-age=60");
 });
 
-it("vercel: the list of what was checked last is shared for a minute", async () => {
-  const response = await start(createWorld())("recent", {});
+it("vercel: the list of what was checked earlier is shared for ten minutes", async () => {
+  const response = await start(createWorld())("earlier", {});
   assert.deepEqual(await response.json(), []);
-  assert.equal(sharedFor(response), "max-age=60");
+  assert.equal(sharedFor(response), "max-age=600");
 });
 
 it("vercel: a problem is not shared", async () => {

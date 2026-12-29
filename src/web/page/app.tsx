@@ -5,8 +5,8 @@ import { buttonVariants } from "#components/ui/button";
 import { cn } from "#lib/utils";
 import { About } from "./components/about.tsx";
 import { AnswerView } from "./components/answer-view.tsx";
+import { EarlierChecks } from "./components/earlier-checks.tsx";
 import { LinkForm } from "./components/link-form.tsx";
-import { RecentChecks } from "./components/recent-checks.tsx";
 import { Introduction, PossibleAnswers } from "./components/start.tsx";
 import { linkFor } from "./place.ts";
 import { useAnswer } from "./use-answer.ts";
@@ -70,7 +70,7 @@ export const App = (): ReactElement => {
         />
         <Status answer={answer} />
         {isStart && <PossibleAnswers />}
-        {isStart && <RecentChecks />}
+        {isStart && <EarlierChecks />}
         {answer && <AnswerView key={question} answer={answer} />}
         <About />
       </main>

@@ -11,15 +11,14 @@ import {
   ItemTitle,
 } from "#components/ui/item";
 import type { Verdict } from "../../../core/assessment.ts";
-import type { RecentCheck } from "../../api.ts";
+import type { EarlierCheck } from "../../api.ts";
 import { targetOf } from "../place.ts";
 import type { CameFrom } from "../place.ts";
-import { askRecent } from "../questions.ts";
-import { timeSince } from "../time-since.ts";
+import { askEarlier } from "../questions.ts";
 import { VERDICT_TITLES } from "../words.ts";
 import { VERDICT_ICONS } from "./verdict.tsx";
 
-const ASK_AGAIN_AFTER_MS = 60_000;
+const ASK_AGAIN_AFTER_MS = 10 * 60_000;
 
 const VERDICT_COLOURS: Readonly<Record<Verdict, string>> = {
   verified: "text-verified",
@@ -29,8 +28,8 @@ const VERDICT_COLOURS: Readonly<Record<Verdict, string>> = {
 
 const START: CameFrom = { place: {} };
 
-const RecentItem = ({ check }: Readonly<{ check: RecentCheck }>): ReactElement => {
-  const { name, repo, verdict, checkedAt } = check;
+const EarlierCheckItem = ({ check }: Readonly<{ check: EarlierCheck }>): ReactElement => {
+  const { name, repo, verdict } = check;
   const Icon = VERDICT_ICONS[verdict];
   return (
     <Item
@@ -45,34 +44,32 @@ const RecentItem = ({ check }: Readonly<{ check: RecentCheck }>): ReactElement =
         <ItemTitle>{name}</ItemTitle>
         <ItemDescription className="line-clamp-1">{repo}</ItemDescription>
       </ItemContent>
-      <ItemActions className="flex-col items-end gap-1 text-sm">
-        <span>{VERDICT_TITLES[verdict]}</span>
-        <span className="text-muted-foreground">{timeSince(checkedAt)}</span>
-      </ItemActions>
+      <ItemActions>{VERDICT_TITLES[verdict]}</ItemActions>
     </Item>
   );
 };
 
 /** Stays away until there is something to show. The page is just as useful without it. */
-export const RecentChecks = (): ReactElement | null => {
+export const EarlierChecks = (): ReactElement | null => {
   const { data: checks = [] } = useQuery({
-    queryKey: ["recent"],
-    queryFn: ({ signal }) => askRecent(signal),
+    queryKey: ["earlier"],
+    queryFn: ({ signal }) => askEarlier(signal),
     staleTime: ASK_AGAIN_AFTER_MS,
   });
   if (checks.length === 0) return null;
   return (
-    <section id="recent" className="flex flex-col gap-3">
+    <section id="earlier" className="flex flex-col gap-3">
       <div>
-        <h2 className="font-medium">Recently checked</h2>
+        <h2 className="font-medium">Checked earlier</h2>
         <p className="text-sm text-muted-foreground">
-          What visitors checked in the last 7 days. What you check can appear here, too.
+          Some of what visitors checked in the last week. This list changes once a day, and what you
+          check can appear in it, too.
         </p>
       </div>
       <ItemGroup>
         {checks.map((check) => (
           <div role="listitem" key={`${check.repo} ${check.folder}`}>
-            <RecentItem check={check} />
+            <EarlierCheckItem check={check} />
           </div>
         ))}
       </ItemGroup>
