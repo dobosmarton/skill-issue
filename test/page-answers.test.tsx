@@ -1,69 +1,25 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, it, vi } from "vitest";
-import type { Choice, Found, Report } from "../src/web/api.ts";
-import { Page } from "../src/web/page/page.tsx";
+import { fireEvent, screen } from "@testing-library/react";
+import { it } from "vitest";
+import {
+  DOCX,
+  LINK,
+  PDF,
+  follow,
+  found,
+  open,
+  press,
+  problem,
+  report,
+  seeAddress,
+  seeText,
+  seeTitle,
+  startEveryTestWithAnEmptyPage,
+} from "./page-fixture.tsx";
+import type { Reply } from "./page-fixture.tsx";
 
-type Reply = Response | Error | Promise<Response>;
-type Asked = Readonly<{ path: string; values: Record<string, string>; signal: AbortSignal }>;
-
-const PDF: Choice = {
-  repo: "someone/skills",
-  commit: "a".repeat(40),
-  folder: "skills/pdf",
-  kind: "skill",
-  name: "pdf",
-  description: null,
-  skillCount: 1,
-};
-const DOCX: Choice = { ...PDF, folder: "skills/docx", name: "docx" };
-const LINK = "/?link=someone/skills";
-
-const found = (...choices: readonly Choice[]): Response => {
-  const body: Found = { _tag: "Repository", repo: PDF.repo, choices };
-  return Response.json(body);
-};
-const report = (): Response => {
-  const assessment = { verdict: "unknown", headline: "", details: [] } as const;
-  const body: Report = { ...PDF, assessment };
-  return Response.json(body);
-};
-const problem = (): Response => Response.json({ message: "Not a link." }, { status: 422 });
-
-/** Opens the page while the API gives these replies, one after the other. */
-const open = (address: string, ...replies: readonly Reply[]): readonly Asked[] => {
-  const asked: Asked[] = [];
-  vi.stubGlobal("fetch", async (address: string, { signal }: { signal: AbortSignal }) => {
-    const { pathname, searchParams } = new URL(address, "https://skill-issue.example");
-    const reply = replies[asked.length] ?? new Error("nothing more should be asked");
-    asked.push({ path: pathname, values: Object.fromEntries(searchParams), signal });
-    if (reply instanceof Error) throw reply;
-    return reply;
-  });
-  history.replaceState(null, "", address);
-  render(<Page />);
-  return asked;
-};
-
-const seeTitle = async (name: string): Promise<void> => {
-  await screen.findByRole("heading", { level: 1, name });
-};
-const seeText = async (text: string): Promise<void> => {
-  await screen.findByText(text);
-};
-const press = (name: string): void => {
-  fireEvent.click(screen.getByRole("button", { name }));
-};
-
-beforeEach(() => {
-  vi.stubGlobal("scrollTo", vi.fn());
-});
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
+startEveryTestWithAnEmptyPage();
 
 it("page: the start asks nothing", async () => {
   const asked = open("/");
@@ -94,10 +50,10 @@ it("page: a link to one skill is checked at once, and every step is shown", asyn
 it("page: a chosen skill can be shared, and going back asks nothing again", async () => {
   const asked = open(LINK, found(PDF, DOCX), report());
   await seeTitle("Choose a skill");
-  fireEvent.click(screen.getByRole("link", { name: /docx/ }));
+  follow(/docx/);
   await seeTitle("Take a closer look");
   const { repo, commit, folder, kind } = DOCX;
-  const address = Object.fromEntries(new URLSearchParams(location.search));
+  const address = seeAddress();
   assert.deepEqual(address, { repo, commit, folder, kind });
   assert.deepEqual(asked[1]?.values, address);
   history.back();
@@ -142,7 +98,7 @@ it("page: a new link in the field is asked about", async () => {
 it("page: leaving a place stops its question", async () => {
   const asked = open(LINK, Promise.withResolvers<Response>().promise);
   await seeTitle("Looking for the skill");
-  fireEvent.click(screen.getByRole("link", { name: "skill-issue" }));
+  follow("skill-issue");
   await seeTitle("Check a skill before you install it");
   assert.equal(asked[0]?.signal.aborted, true);
 });

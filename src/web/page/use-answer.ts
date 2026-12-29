@@ -1,6 +1,6 @@
 import { skipToken, useQuery } from "@tanstack/react-query";
 import type { Assessment } from "../../core/assessment.ts";
-import type { Choice, Found, Report, Target } from "../api.ts";
+import type { Found, FoundRepository, Report, Target } from "../api.ts";
 import { targetOf } from "./place.ts";
 import type { Place } from "./place.ts";
 import { askCheck, askFind, explain } from "./questions.ts";
@@ -10,7 +10,7 @@ export type Answer =
   | Readonly<{ kind: "waiting"; title: string; activity: string; note: string }>
   | Readonly<{ kind: "report"; report: Report }>
   | Readonly<{ kind: "website"; assessment: Assessment }>
-  | Readonly<{ kind: "choices"; repo: string; choices: readonly Choice[] }>
+  | Readonly<{ kind: "choices"; found: FoundRepository }>
   | Readonly<{ kind: "problem"; message: string }>;
 
 const LOOKING: Answer = {
@@ -61,6 +61,6 @@ export const useAnswer = (place: Place, askedAt: number | undefined): Answer | n
   if (report) return { kind: "report", report };
   if (chosen) return checking(chosen.name);
   if (found?._tag === "Website") return { kind: "website", assessment: found.assessment };
-  if (found) return { kind: "choices", repo: found.repo, choices: found.choices };
+  if (found) return { kind: "choices", found };
   return link ? LOOKING : null;
 };

@@ -93,7 +93,7 @@ GITHUB_TOKEN=$(gh auth token) npm run website    # http://127.0.0.1:3000
 
 To keep your settings, copy `.env.example` to `.env` and fill it in. Then `npm run website` is enough. Git ignores `.env`.
 
-The skill is read through GitHub's API and is never written to disk or run. A link to a branch, tag or commit checks exactly that version. GitHub also shows commits from other people's forks under the address of the original repository, so such a link is blocked.
+A link to a repository or a folder lists its skills, so that you can choose one. The skill is read through GitHub's API and is never written to disk or run. A link to a branch, tag or commit checks exactly that version. GitHub also shows commits from other people's forks under the address of the original repository, so such a link is blocked.
 
 On your own computer, reviews use your Claude Code login, and other computers cannot reach the website. With an `AI_GATEWAY_API_KEY`, [another model](#other-models) can review instead.
 

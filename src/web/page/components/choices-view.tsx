@@ -1,76 +1,33 @@
 import { Link } from "@tanstack/react-router";
-import { ChevronRightIcon, ListIcon, SearchIcon, SearchXIcon } from "lucide-react";
-import { useState } from "react";
+import { ListIcon, SearchXIcon } from "lucide-react";
 import type { ReactElement } from "react";
-import { Badge } from "#components/ui/badge";
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "#components/ui/empty";
-import { Field, FieldLabel } from "#components/ui/field";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "#components/ui/input-group";
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemTitle,
-} from "#components/ui/item";
-import type { Choice } from "../../api.ts";
-import { targetOf } from "../place.ts";
-import { count, countKinds } from "../words.ts";
+import type { FoundRepository } from "../../api.ts";
+import { filterFolders, groupByFolder } from "../folders.ts";
+import { linkToRepository } from "../place.ts";
+import { countKinds } from "../words.ts";
+import { ChoiceFilter, useFilter } from "./choice-filter.tsx";
+import { ChoiceFolders } from "./choice-folders.tsx";
+import { ChoiceList } from "./choice-list.tsx";
 import { Panel } from "./panel.tsx";
 
 /** From this many choices on, a filter is quicker than scrolling. */
 const FILTER_FROM = 10;
 
-const matches = ({ name, description }: Choice, wanted: string): boolean =>
-  `${name} ${description ?? ""}`.toLowerCase().includes(wanted.trim().toLowerCase());
-
-const ChoiceItem = ({ choice }: Readonly<{ choice: Choice }>): ReactElement => (
-  <Item variant="outline" size="sm" render={<Link to="." search={targetOf(choice)} />}>
-    <ItemContent>
-      <ItemTitle className="line-clamp-none flex-wrap">
-        {choice.name}
-        {choice.kind === "plugin" && (
-          <Badge variant="secondary">Plugin with {count(choice.skillCount, "skill")}</Badge>
-        )}
-      </ItemTitle>
-      <ItemDescription>{choice.description ?? "No description"}</ItemDescription>
-    </ItemContent>
-    <ItemActions>
-      <ChevronRightIcon className="size-4 text-muted-foreground" />
-    </ItemActions>
-  </Item>
-);
-
-const ChoiceList = ({ choices }: Readonly<{ choices: readonly Choice[] }>): ReactElement => (
-  <ItemGroup>
-    {choices.map((choice) => (
-      <div role="listitem" key={`${choice.kind} ${choice.folder}`}>
-        <ChoiceItem choice={choice} />
-      </div>
-    ))}
-  </ItemGroup>
-);
-
-type FilterProps = Readonly<{ wanted: string; onChange: (wanted: string) => void }>;
-
-const Filter = ({ wanted, onChange }: FilterProps): ReactElement => (
-  <Field>
-    <FieldLabel htmlFor="filter">Filter by name or description</FieldLabel>
-    <InputGroup>
-      <InputGroupAddon>
-        <SearchIcon />
-      </InputGroupAddon>
-      <InputGroupInput
-        id="filter"
-        type="search"
-        autoComplete="off"
-        value={wanted}
-        onChange={(event) => onChange(event.target.value)}
-      />
-    </InputGroup>
-  </Field>
-);
+const Offer = ({ found }: Readonly<{ found: FoundRepository }>): ReactElement => {
+  const { repo, folder, choices } = found;
+  const offer = `offers ${countKinds(choices)}. Pick the one you want to check.`;
+  if (folder === "") return <p>{`${repo} ${offer}`}</p>;
+  return (
+    <p>
+      The folder {folder} in{" "}
+      <Link to="." search={{ link: linkToRepository(found) }}>
+        {repo}
+      </Link>{" "}
+      {offer}
+    </p>
+  );
+};
 
 const NoMatch = (): ReactElement => (
   <Empty>
@@ -83,20 +40,27 @@ const NoMatch = (): ReactElement => (
   </Empty>
 );
 
-type Props = Readonly<{ title: string; repo: string; choices: readonly Choice[] }>;
+type ListProps = Readonly<{ found: FoundRepository; filter: string }>;
 
-export const ChoicesView = ({ title, repo, choices }: Props): ReactElement => {
-  const [wanted, setWanted] = useState("");
-  const shown = choices.filter((choice) => matches(choice, wanted));
+const Choices = ({ found, filter }: ListProps): ReactElement => {
+  const folders = groupByFolder(found.choices, found.folder);
+  const shown = filterFolders(folders, filter);
+  if (shown.length === 0) return <NoMatch />;
+  if (folders.length > 1) return <ChoiceFolders found={found} folders={shown} filter={filter} />;
+  return <ChoiceList choices={shown.flatMap(({ choices }) => choices)} filter={filter} />;
+};
+
+type Props = Readonly<{ title: string; found: FoundRepository }>;
+
+export const ChoicesView = ({ title, found }: Props): ReactElement => {
+  const [filter, setFilter] = useFilter();
   return (
     <>
       <Panel icon={ListIcon} title={title}>
-        <p>
-          {repo} offers {countKinds(choices)}.
-        </p>
+        <Offer found={found} />
       </Panel>
-      {choices.length >= FILTER_FROM && <Filter wanted={wanted} onChange={setWanted} />}
-      {shown.length > 0 ? <ChoiceList choices={shown} /> : <NoMatch />}
+      {found.choices.length >= FILTER_FROM && <ChoiceFilter filter={filter} onChange={setFilter} />}
+      <Choices found={found} filter={filter} />
     </>
   );
 };

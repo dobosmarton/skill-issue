@@ -45,7 +45,7 @@ const Content = ({ answer }: Props): ReactElement => {
     case "website":
       return <WebsiteView assessment={answer.assessment} />;
     case "choices":
-      return <ChoicesView title={title} repo={answer.repo} choices={answer.choices} />;
+      return <ChoicesView title={title} found={answer.found} />;
     case "problem":
       return (
         <Panel icon={CircleAlertIcon} title={title}>

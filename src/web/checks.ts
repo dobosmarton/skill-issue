@@ -96,7 +96,7 @@ const findInRepository = Effect.fnUntraced(function* ({
   const chosen = chooseOffers(yield* readOffers(repo, commit), path, names);
   if (chosen.length === 0) return yield* new LinkProblem({ message: NO_SKILL });
   const choices = chosen.map((offer) => toChoice(offer, repo, commit));
-  return { _tag: "Repository", repo, choices };
+  return { _tag: "Repository", repo, commit, folder: path, choices };
 });
 
 const find = Effect.fnUntraced(function* (pasted: string): Checking<Found> {

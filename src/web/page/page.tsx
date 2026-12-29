@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { ReactElement } from "react";
 import { App } from "./app.tsx";
 import { parseQuery, readPlace, toQuery } from "./place.ts";
+import type { CameFrom } from "./place.ts";
 
 const rootRoute = createRootRoute();
 
@@ -12,7 +13,7 @@ const pageRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "$",
   validateSearch: readPlace,
-  beforeLoad: ({ location }) => ({ askedAt: location.state.askedAt }),
+  beforeLoad: ({ location: { state } }) => ({ askedAt: state.askedAt, cameFrom: state.cameFrom }),
   component: App,
 });
 
@@ -33,7 +34,8 @@ declare module "@tanstack/react-router" {
   }
   interface HistoryState {
     /** When the user pressed the button. Links lead to answers that may be known already. */
-    askedAt?: number;
+    askedAt?: number | undefined;
+    cameFrom?: CameFrom;
   }
 }
 /* oxlint-enable typescript/consistent-type-definitions */

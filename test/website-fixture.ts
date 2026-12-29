@@ -7,7 +7,7 @@ import { HttpServer } from "effect/http";
 import { HttpApiTest } from "effect/http-api";
 import type { Assessment } from "../src/core/assessment.ts";
 import { Api } from "../src/web/api.ts";
-import type { Choice, Report } from "../src/web/api.ts";
+import type { Choice, FoundRepository, Report } from "../src/web/api.ts";
 import { Checks } from "../src/web/checks.ts";
 import { apiHandlers } from "../src/web/routes.ts";
 import { memoryLimiter } from "../src/web/visitor-limits.ts";
@@ -18,6 +18,8 @@ type Asking<A> = Effect.Effect<A, Error, Scope.Scope>;
 
 /** The website as its page sees it. */
 export type Website = Readonly<{
+  /** The repository or folder that a link leads to. */
+  open: (link: string) => Asking<FoundRepository>;
   /** The skills that a link leads to. */
   find: (link: string) => Asking<readonly Choice[]>;
   /** The verdict on a link to a website instead of a repository. */
@@ -39,11 +41,13 @@ export const openWebsite = Effect.fnUntraced(function* (
   const context = yield* Layer.build(Layer.mergeAll(handlers, HttpServer.layerServices));
   const client = yield* HttpApiTest.groups(Api, ["checks"]).pipe(Effect.provideContext(context));
 
-  const find: Website["find"] = Effect.fnUntraced(function* (link) {
+  const open: Website["open"] = Effect.fnUntraced(function* (link) {
     const found = yield* client.find({ query: { link } });
-    return found._tag === "Repository" ? found.choices : assert.fail("it is not a repository");
+    return found._tag === "Repository" ? found : assert.fail("it is not a repository");
   });
+  const find: Website["find"] = (link) => open(link).pipe(Effect.map(({ choices }) => choices));
   return {
+    open,
     find,
     judge: Effect.fnUntraced(function* (link) {
       const found = yield* client.find({ query: { link } });

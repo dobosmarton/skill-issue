@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { it } from "vitest";
 import type { Assessment } from "../src/core/assessment.ts";
 import type { Choice } from "../src/web/api.ts";
-import { countKinds, needsHeadline, wordsFor } from "../src/web/page/words.ts";
+import { countKinds, needsHeadline, summarise, wordsFor } from "../src/web/page/words.ts";
 
 const unknown: Assessment = {
   verdict: "unknown",
@@ -58,4 +58,30 @@ it("page: a skill that could not be read says so, together with who published it
 it("page: skills and plugins are counted apart", () => {
   const plugin: Choice = { ...pdf, kind: "plugin", skillCount: 3 };
   assert.equal(countKinds([pdf, pdf, plugin]), "2 skills and 1 plugin");
+});
+
+it.each([
+  {
+    shows: "only the first sentence",
+    of: "Fills PDF forms. Use it when asked.",
+    as: "Fills PDF forms.",
+  },
+  { shows: "a text without a full stop", of: "Fills PDF forms", as: "Fills PDF forms" },
+  { shows: "a full stop inside a name", of: "SDK for .NET 9. Use it.", as: "SDK for .NET 9." },
+  { shows: "initials", of: "Asks the U.S. Treasury. Use it.", as: "Asks the U.S. Treasury." },
+  {
+    shows: "abbreviations",
+    of: "Edits files, e.g. Word etc. on a Mac! Use it.",
+    as: "Edits files, e.g. Word etc. on a Mac!",
+  },
+  { shows: "sentences without spaces", of: "填写表格。需要时使用。", as: "填写表格。" },
+  {
+    shows: "a sentence over several lines",
+    of: "Fills\n  PDF forms.\nUse it.",
+    as: "Fills PDF forms.",
+  },
+  { shows: "that there is none", of: null, as: "No description" },
+  { shows: "that an empty one is none", of: " \n", as: "No description" },
+])("page: a list shows $shows", ({ of, as }) => {
+  assert.equal(summarise(of), as);
 });

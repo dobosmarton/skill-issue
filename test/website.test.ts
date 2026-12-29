@@ -141,6 +141,31 @@ it.live("a repository with several skills gives a choice, a link to a file only 
   })
 );
 
+it.live("a link to a folder offers what is in it, and says which folder that is", () =>
+  Effect.gen(function* () {
+    const world = createWorld();
+    world.publish("someone/tools", {
+      "top/SKILL.md": skill("top"),
+      "office/pdf/SKILL.md": skill("pdf"),
+      "office/word/docx/SKILL.md": skill("docx"),
+    });
+    const website = yield* openWebsite(world);
+    const links = ["", "/tree/main", "/tree/main/office/", "/tree/main/office/word"];
+    const found = yield* Effect.forEach(links, (path) =>
+      website.open(`${GITHUB}/someone/tools${path}`)
+    );
+    assert.deepEqual(
+      found.map(({ folder, choices }) => [folder, choices.map(({ name }) => name)]),
+      [
+        ["", ["pdf", "docx", "top"]],
+        ["", ["pdf", "docx", "top"]],
+        ["office", ["pdf", "docx"]],
+        ["office/word", ["docx"]],
+      ]
+    );
+  })
+);
+
 it.live("a link to a branch leads to that version", () =>
   Effect.gen(function* () {
     const world = createWorld();

@@ -65,3 +65,15 @@ export const countKinds = (choices: readonly Choice[]): string => {
     .filter((part) => part !== false)
     .join(" and ");
 };
+
+export const describePlugin = ({ skillCount }: Choice): string =>
+  skillCount > 0 ? `Plugin with ${count(skillCount, "skill")}` : "Plugin";
+
+/** Up to a full stop with a new sentence behind it, so not the one in ".NET", "e.g." or "U.S.". */
+const FIRST_SENTENCE = /^.*?(?:(?<!\b\w\.\w)[.!?](?=\s+[^\s\p{Ll}]|$)|[。！？])/u;
+
+/** What follows the first sentence mostly tells an AI when to use the skill. */
+export const summarise = (description: string | null): string => {
+  const text = (description ?? "").replace(/\s+/g, " ").trim();
+  return FIRST_SENTENCE.exec(text)?.[0] ?? (text || "No description");
+};

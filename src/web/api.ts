@@ -6,13 +6,12 @@ const Kind = Schema.Literals(["skill", "plugin"]);
 const Commit = Schema.String.check(Schema.isPattern(/^[0-9a-f]{40}$/));
 const Description = Schema.NullOr(Schema.String);
 
+/** A folder in exactly one version of a repository. "" is the whole repository. */
+const Source = Schema.Struct({ repo: Schema.String, commit: Commit, folder: Schema.String });
+export type Source = typeof Source.Type;
+
 /** Exactly one version of one skill or plugin. */
-export const Target = Schema.Struct({
-  repo: Schema.String,
-  commit: Commit,
-  folder: Schema.String,
-  kind: Kind,
-});
+export const Target = Schema.Struct({ ...Source.fields, kind: Kind });
 export type Target = typeof Target.Type;
 
 const Choice = Schema.Struct({
@@ -24,9 +23,16 @@ const Choice = Schema.Struct({
 });
 export type Choice = typeof Choice.Type;
 
+/** The folder that a link leads to, and the skills in it. */
+const FoundRepository = Schema.TaggedStruct("Repository", {
+  ...Source.fields,
+  choices: Schema.Array(Choice),
+});
+export type FoundRepository = typeof FoundRepository.Type;
+
 /** What a link leads to: skills to choose from, or a website that can be judged by its name. */
 export const Found = Schema.Union([
-  Schema.TaggedStruct("Repository", { repo: Schema.String, choices: Schema.Array(Choice) }),
+  FoundRepository,
   Schema.TaggedStruct("Website", { assessment: Assessment }),
 ]);
 export type Found = typeof Found.Type;

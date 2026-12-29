@@ -13,6 +13,7 @@ type Props = Readonly<{
 
 const ON_GITHUB =
   "https://github.com/vercel-labs/agent-skills/tree/main/skills/react-best-practices";
+const WITH_MANY_SKILLS = "https://github.com/anthropics/skills";
 const ON_SKILLS_SH = "https://skills.sh/anthropics/skills/pdf";
 const INSTALL_COMMAND = "npx skills add supabase/agent-skills";
 
@@ -27,6 +28,7 @@ const ExampleLink = ({ link, children }: ExampleProps): ReactElement => (
 const Examples = (): ReactElement => (
   <FieldDescription>
     Examples: <ExampleLink link={ON_GITHUB}>a skill on GitHub</ExampleLink>,{" "}
+    <ExampleLink link={WITH_MANY_SKILLS}>a repository to choose from</ExampleLink>,{" "}
     <ExampleLink link={ON_SKILLS_SH}>a page on skills.sh</ExampleLink>,{" "}
     <ExampleLink link={INSTALL_COMMAND}>an install command</ExampleLink>
   </FieldDescription>
@@ -41,7 +43,9 @@ export const LinkForm = ({ initialLink, hasExamples, onCheck }: Props): ReactEle
   return (
     <form id="form" onSubmit={submit}>
       <Field>
-        <FieldLabel htmlFor="link">Link to a skill, or its install command</FieldLabel>
+        <FieldLabel htmlFor="link">
+          Link to a skill, a folder or a repository, or an install command
+        </FieldLabel>
         <div className="flex flex-col gap-2 sm:flex-row">
           <Input
             id="link"

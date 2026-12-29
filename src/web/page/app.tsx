@@ -52,6 +52,8 @@ export const App = (): ReactElement => {
   useDocumentTitle(answer);
   const link = linkFor(place);
   const isStart = link === "";
+  // Asking again starts afresh, also about the same link. An old filter would be out of place there.
+  const question = `${context.askedAt} ${link}`;
   return (
     <div className="mx-auto flex max-w-4xl flex-col px-4 pb-12">
       <Header />
@@ -67,7 +69,7 @@ export const App = (): ReactElement => {
         />
         <Status answer={answer} />
         {isStart && <PossibleAnswers />}
-        {answer && <AnswerView key={`answer to ${link}`} answer={answer} />}
+        {answer && <AnswerView key={question} answer={answer} />}
         <About />
       </main>
     </div>
