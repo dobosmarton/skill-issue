@@ -3183,6 +3183,36 @@ var getOption = /* @__PURE__ */ dual(2, (self, service4) => {
 var merge = /* @__PURE__ */ dual(2, (self, that) => {
   const impl = self;
   if (impl.overlay === void 0 && impl.base.size === 0) return that;
+  const other = that;
+  if (impl.base === other.base && !isContext(other.cacheRoot)) {
+    let overlay = other.overlay;
+    while (overlay !== void 0 && overlay !== impl.overlay) overlay = overlay.parent;
+    if (overlay === impl.overlay && other.depth <= impl.maxDepth) {
+      return makeOverlay(void 0, other.base, other.overlay, other.depth, impl.maxDepth);
+    }
+    if (impl.base.size > 0) {
+      const overlays = /* @__PURE__ */ new Map();
+      applyOverlays(overlays, impl.overlay);
+      overlays.forEach((_, key5) => {
+        if (impl.base.has(key5)) overlays.delete(key5);
+      });
+      applyOverlays(overlays, other.overlay);
+      if (overlays.size <= impl.maxDepth) {
+        overlay = void 0;
+        overlays.forEach((value4, key5) => {
+          overlay = {
+            key: key5,
+            value: value4,
+            parent: overlay
+          };
+        });
+        return makeOverlay(void 0, impl.base, overlay, overlays.size, impl.maxDepth);
+      }
+      const map17 = new Map(impl.base);
+      overlays.forEach((value4, key5) => map17.set(key5, value4));
+      return makeFlat(void 0, map17, impl.maxDepth);
+    }
+  }
   const right = that.mapUnsafe;
   if (right.size === 0) return self;
   let cacheRoot = isContext(impl.cacheRoot) ? void 0 : impl.cacheRoot;
@@ -4880,6 +4910,7 @@ var fromIso = (input) => {
 };
 
 // node_modules/effect/dist/Filter.js
+var fromPredicate = (predicate) => (input) => predicate(input) ? succeed2(input) : fail2(input);
 var composePassthrough = /* @__PURE__ */ dual(2, (left, right) => (input) => {
   const leftOut = left(input);
   if (isFailure2(leftOut)) return fail2(input);
@@ -6604,22 +6635,28 @@ var tapErrorTag = /* @__PURE__ */ dual(3, (self, k, f) => {
   return tapError(self, (error) => predicate(error) ? f(error) : void_3);
 });
 var tapDefect = /* @__PURE__ */ dual(2, (self, f) => tapCauseFilter(self, findDefect, (_) => f(_)));
-var catchIf = /* @__PURE__ */ dual((args2) => isEffect(args2[0]), (self, predicate, f, orElse3) => new OnFailureImpl(self, (cause) => {
-  const error = findRecoverableError(cause);
-  if (isFailure2(error)) return failCause(error.failure);
-  if (!predicate(error.success)) {
-    return orElse3 ? orElse3(error.success) : failCause(cause);
-  }
-  return f(error.success);
-}));
+var catchIf = /* @__PURE__ */ dual((args2) => isEffect(args2[0]), (self, predicate, f, orElse3) => catchFilter(self, fromPredicate(predicate), f, orElse3));
 var catchFilter = /* @__PURE__ */ dual((args2) => isEffect(args2[0]), (self, filter11, f, orElse3) => new OnFailureImpl(self, (cause) => {
   const error = findRecoverableError(cause);
   if (isFailure2(error)) return failCause(error.failure);
   const result4 = filter11(error.success);
-  if (isFailure2(result4)) {
-    return orElse3 ? orElse3(result4.failure) : failCause(cause);
+  if (isSuccess2(result4)) return f(result4.success);
+  if (orElse3) return orElse3(result4.failure);
+  if (cause.reasons.length === 1 && Object.is(result4.failure, error.success)) {
+    return failCause(cause);
   }
-  return f(result4.success);
+  const reasons = [];
+  let first = true;
+  for (const reason of cause.reasons) {
+    if (!isFailReason(reason)) {
+      reasons.push(reason);
+      continue;
+    }
+    const rejected = first ? result4 : filter11(reason.error);
+    first = false;
+    if (isFailure2(rejected)) reasons.push(new Fail(rejected.failure, reason.annotations));
+  }
+  return failCause(causeFromReasons(reasons));
 }));
 var catchTag = /* @__PURE__ */ dual((args2) => isEffect(args2[0]), (self, k, f, orElse3) => {
   const pred = Array.isArray(k) ? (e) => hasProperty(e, "_tag") && k.includes(e._tag) : isTagged(k);
@@ -6648,12 +6685,7 @@ var catchReasons = /* @__PURE__ */ dual((args2) => isEffect(args2[0]), (self, er
     return orElse3 ? orElse3(reason, e) : fail3(e);
   });
 });
-var unwrapReason = /* @__PURE__ */ dual(2, (self, errorTag) => catchFilter(self, (e) => {
-  if (isTagged(e, errorTag) && hasProperty(e, "reason")) {
-    return succeed2(e.reason);
-  }
-  return fail2(e);
-}, fail3));
+var unwrapReason = /* @__PURE__ */ dual(2, (self, errorTag) => mapError2(self, (e) => isTagged(e, errorTag) && hasProperty(e, "reason") ? e.reason : e));
 var mapError2 = /* @__PURE__ */ dual(2, (self, f) => new OnFailureImpl(self, (cause) => failCause(causeMap(cause, f))));
 var mapBoth2 = /* @__PURE__ */ dual(2, (self, options3) => matchCauseEffect(self, {
   onFailure: (cause) => failCause(causeMap(cause, options3.onFailure)),
@@ -6661,18 +6693,13 @@ var mapBoth2 = /* @__PURE__ */ dual(2, (self, options3) => matchCauseEffect(self
 }));
 var orDie = (self) => catch_(self, die);
 var orElseSucceed = /* @__PURE__ */ dual(2, (self, f) => catch_(self, (error) => sync(() => f(error))));
-var firstSuccessOf = (effects) => suspend(() => {
-  const iterator = effects[Symbol.iterator]();
-  let state = iterator.next();
-  if (state.done) {
+var firstSuccessOf = (effects) => withFiber((fiber3) => {
+  const cursor = makeCursor(fiber3, effects[Symbol.iterator]());
+  if (!cursor.next()) {
     return die(new Error("Received an empty collection of effects"));
   }
-  function loop(current) {
-    const next2 = iterator.next();
-    if (next2.done) return current.value;
-    return catch_(current.value, (_) => loop(next2));
-  }
-  return loop(state);
+  const loop = (current) => catchCauseFilter(current, findRecoverableError, (_, cause) => cursor.next() ? loop(cursor.value) : failCause(cause));
+  return loop(cursor.value);
 });
 var eventually = (self) => catch_(self, (_) => flatMap4(yieldNow, () => eventually(self)));
 var ignoreCauseLogger = (log2) => log2 === "Unhandled" ? (...message) => withFiber((fiber3) => {
@@ -7200,42 +7227,28 @@ var validate = /* @__PURE__ */ dual((args2) => isIterable(args2[0]) && !isEffect
   }
   return options3?.discard ? void_3 : succeed3(passes);
 }));
-var findFirst3 = /* @__PURE__ */ dual((args2) => isIterable(args2[0]) && !isEffect(args2[0]), (elements, predicate) => suspend(() => {
-  const iterator = elements[Symbol.iterator]();
-  const next2 = iterator.next();
-  if (!next2.done) {
-    return findFirstLoop(iterator, 0, predicate, next2.value);
-  }
-  return succeed3(none2());
-}));
-var findFirstLoop = (iterator, index2, predicate, value4) => flatMap4(predicate(value4, index2), (keep) => {
-  if (keep) {
-    return succeed3(some2(value4));
-  }
-  const next2 = iterator.next();
-  if (!next2.done) {
-    return findFirstLoop(iterator, index2 + 1, predicate, next2.value);
-  }
-  return succeed3(none2());
-});
-var findFirstFilter = /* @__PURE__ */ dual((args2) => isIterable(args2[0]) && !isEffect(args2[0]), (elements, filter11) => suspend(() => {
-  const iterator = elements[Symbol.iterator]();
-  const next2 = iterator.next();
-  if (!next2.done) {
-    return findFirstFilterLoop(iterator, 0, filter11, next2.value);
-  }
-  return succeed3(none2());
-}));
-var findFirstFilterLoop = (iterator, index2, filter11, value4) => flatMap4(filter11(value4, index2), (result4) => {
-  if (isSuccess2(result4)) {
-    return succeed3(some2(result4.success));
-  }
-  const next2 = iterator.next();
-  if (!next2.done) {
-    return findFirstFilterLoop(iterator, index2 + 1, filter11, next2.value);
-  }
-  return succeed3(none2());
-});
+var makeCursor = (fiber3, iterator) => {
+  let open3 = true;
+  const self = {
+    value: void 0,
+    next() {
+      open3 = false;
+      const result4 = iterator.next();
+      if (result4.done) return false;
+      self.value = result4.value;
+      return open3 = true;
+    }
+  };
+  onExitUnsafe(fiber3, () => {
+    if (open3) iterator.return?.();
+    return void 0;
+  });
+  return self;
+};
+var findFirst3 = /* @__PURE__ */ dual((args2) => isIterable(args2[0]) && !isEffect(args2[0]), (elements, predicate) => withFiber((fiber3) => findFirstLoop(makeCursor(fiber3, elements[Symbol.iterator]()), 0, predicate)));
+var findFirstLoop = (cursor, index2, predicate) => cursor.next() ? flatMap4(predicate(cursor.value, index2), (keep) => keep ? succeed3(some2(cursor.value)) : findFirstLoop(cursor, index2 + 1, predicate)) : succeed3(none2());
+var findFirstFilter = /* @__PURE__ */ dual((args2) => isIterable(args2[0]) && !isEffect(args2[0]), (elements, filter11) => withFiber((fiber3) => findFirstFilterLoop(makeCursor(fiber3, elements[Symbol.iterator]()), 0, filter11)));
+var findFirstFilterLoop = (cursor, index2, filter11) => cursor.next() ? flatMap4(filter11(cursor.value, index2), (result4) => isSuccess2(result4) ? succeed3(some2(result4.success)) : findFirstFilterLoop(cursor, index2 + 1, filter11)) : succeed3(none2());
 var whileLoop = /* @__PURE__ */ makePrimitive({
   op: "While",
   [contA](value4, fiber3) {
@@ -7254,10 +7267,10 @@ var whileLoop = /* @__PURE__ */ makePrimitive({
     return exitVoid;
   }
 });
-var forEach2 = /* @__PURE__ */ dual((args2) => typeof args2[1] === "function", (iterable, f, options3) => suspend(() => {
+var forEach2 = /* @__PURE__ */ dual((args2) => typeof args2[1] === "function", (iterable, f, options3) => withFiber((fiber3) => {
   const concurrency = resolveConcurrency(options3?.concurrency);
   if (concurrency === 1) {
-    return forEachSequential(iterable, f, options3);
+    return forEachSequential(fiber3, iterable, f, options3);
   }
   const items = fromIterable2(iterable);
   let length3 = items.length;
@@ -7274,12 +7287,12 @@ var forEach2 = /* @__PURE__ */ dual((args2) => typeof args2[1] === "function", (
   return eff ? as2(eff, out) : succeed3(out);
 }));
 var head2 = (self) => flatMap4(self, (elements) => {
-  const result4 = elements[Symbol.iterator]().next();
-  return result4.done ? fail3(new NoSuchElementError()) : succeed3(result4.value);
+  for (const element of elements) return succeed3(element);
+  return fail3(new NoSuchElementError());
 });
 var arrayValues = Array.prototype[Symbol.iterator];
 var noArgs = [];
-var forEachSequential = (iterable, f, options3) => {
+var forEachSequential = (fiber3, iterable, f, options3) => {
   const out = options3?.discard ? void 0 : [];
   const iterate2 = iterable[Symbol.iterator];
   let index2 = 0;
@@ -7297,14 +7310,13 @@ var forEachSequential = (iterable, f, options3) => {
       }
     });
   } else {
-    const iterator = Reflect.apply(iterate2, iterable, noArgs);
-    let state = iterator.next();
+    const cursor = makeCursor(fiber3, Reflect.apply(iterate2, iterable, noArgs));
     loop = whileLoop({
-      while: () => !state.done,
-      body: () => f(state.value, index2++),
+      // Runs once before each `body`, so it also advances the iterator
+      while: cursor.next,
+      body: () => f(cursor.value, index2++),
       step: (b) => {
         if (out) out.push(b);
-        state = iterator.next();
       }
     });
   }
@@ -9908,209 +9920,198 @@ var stepCron = (cron2, now4, direction) => {
   const zoned = makeZonedUnsafe(start, {
     timeZone: useHostZone ? zoneMakeLocal() : getOrUndefined(cron2.tz)
   });
-  if (cron2.onDstOverlap !== "both") {
-    return searchCron(cron2, zoned, direction, cron2.onDstOverlap);
-  }
-  const earlier = searchCron(cron2, zoned, direction, "earlier");
-  const later = searchCron(cron2, zoned, direction, "later");
-  if (direction === "next") {
-    return earlier <= later ? earlier : later;
-  }
-  return earlier >= later ? earlier : later;
+  return new Date(searchCron(cron2, zoned, direction));
 };
-var searchCron = (cron2, zoned, direction, onDstOverlap) => {
+var dayMillis = 864e5;
+var searchCron = (cron2, zoned, direction) => {
+  const reverse2 = direction === "prev";
+  const zone = zoned.zone;
+  const offsetAt = (millis2) => {
+    if (zone._tag === "Offset") {
+      return zone.offset;
+    }
+    return zone.id === "UTC" ? 0 : zonedOffset(makeZonedUnsafe(millis2, {
+      timeZone: zone
+    }));
+  };
+  const searchChange = (from2, transition, before2, after2) => {
+    const repeated = before2 - after2;
+    const beforeEnd = repeated < 0 || cron2.onDstOverlap === "later" ? transition - repeated : transition;
+    const afterStart = repeated > 0 && cron2.onDstOverlap === "earlier" ? transition + repeated : transition;
+    const earlier = scanCalendar(cron2, (reverse2 ? Math.min(from2, beforeEnd) : from2) + before2, direction) - before2;
+    const later = scanCalendar(cron2, (reverse2 ? from2 : Math.max(from2, afterStart)) + after2, direction) - after2;
+    const useEarlier = reverse2 ? later < afterStart || earlier > later : earlier < beforeEnd && earlier < later;
+    return useEarlier ? {
+      millis: earlier,
+      offset: before2
+    } : {
+      millis: later,
+      offset: after2
+    };
+  };
+  const findTransition = (near, before2) => {
+    let lo = near - dayMillis;
+    let hi = near + dayMillis;
+    while (hi - lo > 1e3) {
+      const mid = lo + Math.floor((hi - lo) / 2e3) * 1e3;
+      if (offsetAt(mid) === before2) {
+        lo = mid;
+      } else {
+        hi = mid;
+      }
+    }
+    return hi;
+  };
+  const start = reverse2 ? Math.ceil(zoned.epochMilliseconds / 1e3) * 1e3 : Math.floor(zoned.epochMilliseconds / 1e3) * 1e3 + 1e3;
+  let before = offsetAt(start - dayMillis);
+  let after = offsetAt(start + dayMillis);
+  let candidate;
+  if (before === after) {
+    candidate = {
+      millis: scanCalendar(cron2, start + before, direction) - before,
+      offset: before
+    };
+  } else {
+    const transition = findTransition(start, before);
+    candidate = searchChange(start, transition, before, after);
+    if (Math.abs(candidate.millis - transition) <= dayMillis) {
+      return candidate.millis;
+    }
+  }
+  before = offsetAt(candidate.millis - dayMillis);
+  after = offsetAt(candidate.millis + dayMillis);
+  if (before === after) {
+    return candidate.millis + candidate.offset - before;
+  }
+  const from = reverse2 ? Math.min(start, candidate.millis + dayMillis + 1e3) : Math.max(start, candidate.millis - dayMillis);
+  return searchChange(from, findTransition(candidate.millis, before), before, after).millis;
+};
+var scanCalendar = (cron2, wallMillis, direction) => {
   const reverse2 = direction === "prev";
   const tick2 = reverse2 ? -1 : 1;
   const table = cron2[direction];
   const boundary = reverse2 ? cron2.last : cron2.first;
-  const needsStep = reverse2 ? (next2, current) => next2 < current : (next2, current) => next2 > current;
-  const utc = isTimeZoneNamed(zoned.zone) && zoned.zone.id === "UTC";
-  const adjustDst = utc || reverse2 ? constVoid : (current) => {
-    const adjusted = makeZonedUnsafe(current, {
-      timeZone: zoned.zone,
-      adjustForTimeZone: true
-    }).pipe(toDate);
-    const drift = current.getTime() - adjusted.getTime();
-    if (drift > 0) {
-      current.setTime(current.getTime() + drift);
-    }
-  };
-  const disambiguation = onDstOverlap === "later" ? "later" : "compatible";
-  const resolve6 = (wallMillis) => makeZonedUnsafe(wallMillis, {
-    timeZone: zoned.zone,
-    adjustForTimeZone: true,
-    disambiguation
-  }).epochMilliseconds;
-  const isOutOfRange = utc ? constFalse : reverse2 ? (wallMillis) => resolve6(wallMillis) >= zoned.epochMilliseconds : (wallMillis) => resolve6(wallMillis) <= zoned.epochMilliseconds;
-  let foldSeconds;
-  const skipOutOfRange = (current) => {
-    if (foldSeconds === void 0) {
-      const offsetAt = (millis2) => zonedOffset(makeZonedUnsafe(millis2, {
-        timeZone: zoned.zone
-      }));
-      foldSeconds = Math.floor((offsetAt(zoned.epochMilliseconds - 864e5) - offsetAt(zoned.epochMilliseconds + 864e5)) / 1e3);
-    }
-    const after = (seconds2) => current.getTime() + tick2 * seconds2 * 1e3;
-    let outOfRange = 0;
-    let inRange = 1;
-    if (foldSeconds > 0 && !isOutOfRange(after(foldSeconds))) {
-      inRange = foldSeconds;
-      while (inRange - outOfRange > 1) {
-        const mid = outOfRange + Math.floor((inRange - outOfRange) / 2);
-        if (isOutOfRange(after(mid))) {
-          outOfRange = mid;
-        } else {
-          inRange = mid;
-        }
-      }
-    }
-    current.setTime(after(inRange));
-  };
-  const result4 = mutate(zoned, (current) => {
-    const shift = utc ? 0 : zoned.epochMilliseconds - resolve6(current.getTime());
-    if (reverse2 ? shift > 0 : shift < 0) {
-      current.setTime(current.getTime() + shift);
-    }
-    const offset = reverse2 && current.getUTCMilliseconds() > 0 ? 0 : tick2;
-    current.setUTCSeconds(current.getUTCSeconds() + offset, 0);
-    for (let i = 0; i < 1e4; i++) {
-      if (cron2.seconds.size !== 0) {
-        const currentSecond = current.getUTCSeconds();
-        const nextSecond = table.second[currentSecond];
-        if (nextSecond === void 0) {
-          current.setUTCMinutes(current.getUTCMinutes() + tick2, boundary.second);
-          adjustDst(current);
-          continue;
-        }
-        if (needsStep(nextSecond, currentSecond)) {
-          current.setUTCSeconds(nextSecond);
-          adjustDst(current);
-          continue;
-        }
-      }
-      if (cron2.minutes.size !== 0) {
-        const currentMinute = current.getUTCMinutes();
-        const nextMinute = table.minute[currentMinute];
-        if (nextMinute === void 0) {
-          current.setUTCHours(current.getUTCHours() + tick2, boundary.minute, boundary.second);
-          adjustDst(current);
-          continue;
-        }
-        if (needsStep(nextMinute, currentMinute)) {
-          current.setUTCMinutes(nextMinute, boundary.second);
-          adjustDst(current);
-          continue;
-        }
-      }
-      if (cron2.hours.size !== 0) {
-        const currentHour = current.getUTCHours();
-        const nextHour = table.hour[currentHour];
-        if (nextHour === void 0) {
-          current.setUTCDate(current.getUTCDate() + tick2);
-          current.setUTCHours(boundary.hour, boundary.minute, boundary.second);
-          adjustDst(current);
-          continue;
-        }
-        if (needsStep(nextHour, currentHour)) {
-          current.setUTCHours(nextHour, boundary.minute, boundary.second);
-          adjustDst(current);
-          continue;
-        }
-      }
-      if (cron2.weekdays.size !== 0 || cron2.days.size !== 0) {
-        if (cron2.and) {
-          const matchesDay = cron2.days.size === 0 || cron2.days.has(current.getUTCDate());
-          const matchesWeekday = cron2.weekdays.size === 0 || cron2.weekdays.has(current.getUTCDay());
-          if (!matchesDay || !matchesWeekday) {
-            current.setUTCDate(current.getUTCDate() + tick2);
-            current.setUTCHours(boundary.hour, boundary.minute, boundary.second);
-            adjustDst(current);
-            continue;
-          }
-        } else {
-          let a = reverse2 ? -Infinity : Infinity;
-          let b = reverse2 ? -Infinity : Infinity;
-          if (cron2.weekdays.size !== 0) {
-            const currentWeekday = current.getUTCDay();
-            const nextWeekday = table.weekday[currentWeekday];
-            if (nextWeekday === void 0) {
-              a = reverse2 ? boundary.weekday - 7 - currentWeekday : 7 - currentWeekday + boundary.weekday;
-            } else {
-              a = nextWeekday - currentWeekday;
-            }
-          }
-          if (cron2.days.size !== 0 && a !== 0) {
-            const currentDay = current.getUTCDate();
-            const nextDay = table.day[currentDay];
-            if (nextDay === void 0) {
-              if (reverse2) {
-                const previous = new Date(current);
-                previous.setUTCDate(0);
-                let day = table.day[previous.getUTCDate()];
-                if (day === void 0) {
-                  previous.setUTCDate(0);
-                  day = table.day[previous.getUTCDate()];
-                }
-                if (day === void 0) {
-                  throw new Error("Unable to find cron date");
-                }
-                previous.setUTCDate(day);
-                b = (previous.getTime() - current.getTime()) / 864e5;
-              } else {
-                b = daysInMonth(current) - currentDay + boundary.day;
-              }
-            } else if (!reverse2 && nextDay > daysInMonth(current)) {
-              b = daysInMonth(current) - currentDay + boundary.day;
-            } else {
-              b = nextDay - currentDay;
-            }
-          }
-          const addDays = reverse2 ? Math.max(a, b) : Math.min(a, b);
-          if (addDays !== 0) {
-            current.setUTCDate(current.getUTCDate() + addDays);
-            current.setUTCHours(boundary.hour, boundary.minute, boundary.second);
-            adjustDst(current);
-            continue;
-          }
-        }
-      }
-      if (cron2.months.size !== 0) {
-        const currentMonth = current.getUTCMonth() + 1;
-        const nextMonth = table.month[currentMonth];
-        const clampBoundaryDay = (targetMonthIndex) => {
-          const maxDayInMonth = daysInMonth(new Date(Date.UTC(current.getUTCFullYear(), targetMonthIndex + 1, 0)));
-          if (cron2.days.size !== 0 && cron2.weekdays.size === 0) {
-            return reverse2 ? table.day[maxDayInMonth] ?? maxDayInMonth : boundary.day;
-          }
-          return reverse2 ? maxDayInMonth : 1;
-        };
-        if (nextMonth === void 0) {
-          current.setUTCFullYear(current.getUTCFullYear() + tick2);
-          current.setUTCMonth(boundary.month, clampBoundaryDay(boundary.month));
-          current.setUTCHours(boundary.hour, boundary.minute, boundary.second);
-          adjustDst(current);
-          continue;
-        }
-        if (needsStep(nextMonth, currentMonth)) {
-          const targetMonthIndex = nextMonth - 1;
-          current.setUTCMonth(targetMonthIndex, clampBoundaryDay(targetMonthIndex));
-          current.setUTCHours(boundary.hour, boundary.minute, boundary.second);
-          adjustDst(current);
-          continue;
-        }
-      }
-      if (isOutOfRange(current.getTime())) {
-        skipOutOfRange(current);
-        i = -1;
+  const needsStep = reverse2 ? (next2, current2) => next2 < current2 : (next2, current2) => next2 > current2;
+  const current = new Date(reverse2 ? wallMillis - 1e3 : wallMillis);
+  for (let i = 0; i < 1e4; i++) {
+    if (cron2.seconds.size !== 0) {
+      const currentSecond = current.getUTCSeconds();
+      const nextSecond = table.second[currentSecond];
+      if (nextSecond === void 0) {
+        current.setUTCMinutes(current.getUTCMinutes() + tick2, boundary.second);
         continue;
       }
-      return;
+      if (needsStep(nextSecond, currentSecond)) {
+        current.setUTCSeconds(nextSecond);
+        continue;
+      }
     }
-    throw new Error("Unable to find cron date");
-  }, {
-    disambiguation
-  });
-  return toDateUtc(result4);
+    if (cron2.minutes.size !== 0) {
+      const currentMinute = current.getUTCMinutes();
+      const nextMinute = table.minute[currentMinute];
+      if (nextMinute === void 0) {
+        current.setUTCHours(current.getUTCHours() + tick2, boundary.minute, boundary.second);
+        continue;
+      }
+      if (needsStep(nextMinute, currentMinute)) {
+        current.setUTCMinutes(nextMinute, boundary.second);
+        continue;
+      }
+    }
+    if (cron2.hours.size !== 0) {
+      const currentHour = current.getUTCHours();
+      const nextHour = table.hour[currentHour];
+      if (nextHour === void 0) {
+        current.setUTCDate(current.getUTCDate() + tick2);
+        current.setUTCHours(boundary.hour, boundary.minute, boundary.second);
+        continue;
+      }
+      if (needsStep(nextHour, currentHour)) {
+        current.setUTCHours(nextHour, boundary.minute, boundary.second);
+        continue;
+      }
+    }
+    if (cron2.weekdays.size !== 0 || cron2.days.size !== 0) {
+      if (cron2.and) {
+        const matchesDay = cron2.days.size === 0 || cron2.days.has(current.getUTCDate());
+        const matchesWeekday = cron2.weekdays.size === 0 || cron2.weekdays.has(current.getUTCDay());
+        if (!matchesDay || !matchesWeekday) {
+          current.setUTCDate(current.getUTCDate() + tick2);
+          current.setUTCHours(boundary.hour, boundary.minute, boundary.second);
+          continue;
+        }
+      } else {
+        let a = reverse2 ? -Infinity : Infinity;
+        let b = reverse2 ? -Infinity : Infinity;
+        if (cron2.weekdays.size !== 0) {
+          const currentWeekday = current.getUTCDay();
+          const nextWeekday = table.weekday[currentWeekday];
+          if (nextWeekday === void 0) {
+            a = reverse2 ? boundary.weekday - 7 - currentWeekday : 7 - currentWeekday + boundary.weekday;
+          } else {
+            a = nextWeekday - currentWeekday;
+          }
+        }
+        if (cron2.days.size !== 0 && a !== 0) {
+          const currentDay = current.getUTCDate();
+          const nextDay = table.day[currentDay];
+          if (nextDay === void 0) {
+            if (reverse2) {
+              const previous = new Date(current);
+              previous.setUTCDate(0);
+              let day = table.day[previous.getUTCDate()];
+              if (day === void 0) {
+                previous.setUTCDate(0);
+                day = table.day[previous.getUTCDate()];
+              }
+              if (day === void 0) {
+                throw new Error("Unable to find cron date");
+              }
+              previous.setUTCDate(day);
+              b = (previous.getTime() - current.getTime()) / 864e5;
+            } else {
+              b = daysInMonth(current) - currentDay + boundary.day;
+            }
+          } else if (!reverse2 && nextDay > daysInMonth(current)) {
+            b = daysInMonth(current) - currentDay + boundary.day;
+          } else {
+            b = nextDay - currentDay;
+          }
+        }
+        const addDays = reverse2 ? Math.max(a, b) : Math.min(a, b);
+        if (addDays !== 0) {
+          current.setUTCDate(current.getUTCDate() + addDays);
+          current.setUTCHours(boundary.hour, boundary.minute, boundary.second);
+          continue;
+        }
+      }
+    }
+    if (cron2.months.size !== 0) {
+      const currentMonth = current.getUTCMonth() + 1;
+      const nextMonth = table.month[currentMonth];
+      const clampBoundaryDay = (targetMonthIndex) => {
+        const maxDayInMonth = daysInMonth(new Date(Date.UTC(current.getUTCFullYear(), targetMonthIndex + 1, 0)));
+        if (cron2.days.size !== 0 && cron2.weekdays.size === 0) {
+          return reverse2 ? table.day[maxDayInMonth] ?? maxDayInMonth : boundary.day;
+        }
+        return reverse2 ? maxDayInMonth : 1;
+      };
+      if (nextMonth === void 0) {
+        current.setUTCFullYear(current.getUTCFullYear() + tick2);
+        current.setUTCMonth(boundary.month, clampBoundaryDay(boundary.month));
+        current.setUTCHours(boundary.hour, boundary.minute, boundary.second);
+        continue;
+      }
+      if (needsStep(nextMonth, currentMonth)) {
+        const targetMonthIndex = nextMonth - 1;
+        current.setUTCMonth(targetMonthIndex, clampBoundaryDay(targetMonthIndex));
+        current.setUTCHours(boundary.hour, boundary.minute, boundary.second);
+        continue;
+      }
+    }
+    return current.getTime();
+  }
+  throw new Error("Unable to find cron date");
 };
 var Equivalence3 = /* @__PURE__ */ make3((self, that) => equals(self.tz, that.tz) && self.and === that.and && self.onDstOverlap === that.onDstOverlap && restrictionsEquals(self.seconds, that.seconds) && restrictionsEquals(self.minutes, that.minutes) && restrictionsEquals(self.hours, that.hours) && restrictionsEquals(self.days, that.days) && restrictionsEquals(self.months, that.months) && restrictionsEquals(self.weekdays, that.weekdays));
 var restrictionsArrayEquals = /* @__PURE__ */ Array_(/* @__PURE__ */ strictEqual());
@@ -13527,6 +13528,7 @@ var endUnsafe = /* @__PURE__ */ dual(2, (self, value4) => {
   self.subscribers.clear();
   return true;
 });
+var isOpenUnsafe = (self) => !self.shutdownFlag.current && isNone2(self.ended.current);
 var publish = /* @__PURE__ */ dual(2, (self, value4) => suspend3(() => {
   if (self.shutdownFlag.current || isSome2(self.ended.current)) {
     return succeed6(false);
@@ -14651,7 +14653,7 @@ var offer = /* @__PURE__ */ dual(2, (self, message) => (
   self.strategy === "suspend" ? offerOrWait(self, message) : suspend(() => offerUnsafe(self, message) ? exitTrue : exitFalse)
 ));
 var offerUnsafe = (self, message) => {
-  if (self.state._tag !== "Open") {
+  if (self.state._tag !== "Open" || self.state.offers.size > 0) {
     return false;
   } else if (self.messages.length >= self.capacity) {
     if (self.capacity <= 0 && self.state.takers.size > (self.strategy === "sliding" ? 0 : self.messages.length)) {
@@ -14691,7 +14693,7 @@ var offerAll = /* @__PURE__ */ dual(2, (self, messages) => (
   }, self)
 ));
 var offerAllUnsafe = (self, messages) => {
-  if (self.state._tag !== "Open") {
+  if (self.state._tag !== "Open" || self.state.offers.size > 0) {
     return fromIterable2(messages);
   } else if (self.capacity === Number.POSITIVE_INFINITY || self.strategy === "sliding") {
     appendAll2(self.messages, messages);
@@ -14807,7 +14809,7 @@ var releaseTakers = (self) => {
     if (!taker.ready()) continue;
     self.state.takers.delete(taker);
     taker.resume(exitVoid);
-    if (self.messages.length === 0) {
+    if (self.messages.length === 0 && !canTakeOffer(self)) {
       break;
     }
   }
@@ -14841,7 +14843,8 @@ var suspendTake = /* @__PURE__ */ makePrimitive({
     return isExit(effect2) ? effect2[evaluate](fiber3) : effect2;
   }
 });
-var canTake = (self, min8) => self.messages.length >= (self.state._tag === "Closing" ? 1 : Math.min(min8, self.capacity || 1)) || self.capacity <= 0 && self.state._tag !== "Done" && self.state.offers.size > 0;
+var canTake = (self, min8) => self.messages.length >= (self.state._tag === "Closing" ? 1 : Math.min(min8, Math.max(self.capacity, 1))) || canTakeOffer(self);
+var canTakeOffer = (self) => self.capacity <= 0 && self.state._tag !== "Done" && self.state.offers.size > 0;
 var awaitTake = (self, ready) => callbackNoSignal((resume) => {
   if (self.state._tag === "Done") return resume(self.state.exit);
   if (ready()) return resume(exitVoid);
@@ -14904,11 +14907,10 @@ var releaseCapacity = (self) => {
       self.state.offers.delete(entry);
       entry.resume(exitTrue);
     } else {
-      for (; entry.offset < entry.remaining.length; entry.offset++) {
-        if (n === 0) return false;
-        append2(self.messages, entry.remaining[entry.offset]);
-        n--;
+      for (; n > 0 && entry.offset < entry.remaining.length; n--) {
+        append2(self.messages, entry.remaining[entry.offset++]);
       }
+      if (entry.offset < entry.remaining.length) break;
       self.state.offers.delete(entry);
       entry.resume(exitSucceed([]));
     }
@@ -14917,6 +14919,7 @@ var releaseCapacity = (self) => {
       return isDoneCause(state.exit.cause);
     }
   }
+  scheduleReleaseTaker(self);
   return false;
 };
 var finalize = (self, exit3, deferNotify = false) => {
@@ -15130,39 +15133,57 @@ var acquireUseRelease3 = (acquire, use, release3) => fromTransformBracket(fnUntr
   }));
   return yield* toTransform(use(value4))(upstream, scope3);
 }));
-var fromIterator = (iterator) => fromPull(sync3(() => {
-  const iter = iterator();
-  return suspend3(() => {
-    const state = iter.next();
-    return state.done ? done3(state.value) : succeed6(state.value);
-  });
-}));
+var fromIterator = (iterator) => fromIteratorWith(iterator, (iter, end3) => {
+  const state = iter.next();
+  return state.done ? end3(state.value) : succeed6(state.value);
+});
+var fromIteratorWith = (iterator, read4) => fromTransform((_, scope3) => (
+  // Acquires and registers in one step, so an interrupt cannot come in between
+  sync3(() => {
+    const iter = iterator();
+    let open3 = true;
+    let done4;
+    const close3 = () => {
+      if (open3) iter.return?.();
+      return void_4;
+    };
+    if (scope3.state._tag === "Closed") {
+      close3();
+    } else {
+      scopeAddFinalizerUnsafe(scope3, close3, close3);
+    }
+    const end3 = (value4) => {
+      scopeRemoveFinalizerUnsafe(scope3, close3);
+      return done4 = done3(value4);
+    };
+    return suspend3(() => {
+      if (done4) return done4;
+      open3 = false;
+      const pull = read4(iter, end3);
+      open3 = !done4;
+      return pull;
+    });
+  })
+));
 var fromArray = (array2) => fromPull(sync3(() => {
   let index2 = 0;
   return suspend3(() => index2 >= array2.length ? done3() : succeed6(array2[index2++]));
 }));
 var fromIteratorArray = (iterator, chunkSize = DefaultChunkSize) => {
   const size8 = normalizeNonEmpty(chunkSize);
-  return fromPull(sync3(() => {
-    const iter = iterator();
-    let done4 = none2();
-    return suspend3(() => {
-      if (done4._tag === "Some") return done3(done4.value);
-      const buffer4 = [];
-      while (buffer4.length < size8) {
-        const state = iter.next();
-        if (state.done) {
-          if (buffer4.length === 0) {
-            return done3(state.value);
-          }
-          done4 = some2(state.value);
-          break;
-        }
-        buffer4.push(state.value);
+  return fromIteratorWith(iterator, (iter, end3) => {
+    const buffer4 = [];
+    while (buffer4.length < size8) {
+      const state = iter.next();
+      if (state.done) {
+        const done4 = end3(state.value);
+        if (buffer4.length === 0) return done4;
+        break;
       }
-      return succeed6(buffer4);
-    });
-  }));
+      buffer4.push(state.value);
+    }
+    return succeed6(buffer4);
+  });
 };
 var fromIterableArray = (iterable, chunkSize = DefaultChunkSize) => fromIteratorArray(() => iterable[Symbol.iterator](), chunkSize);
 var succeed7 = (value4) => fromEffect(succeed6(value4));
@@ -15506,12 +15527,13 @@ var catchCause4 = /* @__PURE__ */ dual(2, (self, f) => fromTransform((upstream, 
   let forkedScope = forkUnsafe2(scope3);
   return map9(toTransform(self)(upstream, forkedScope), (pull) => {
     let currentPull = pull.pipe(catchCause3((cause) => {
-      if (isDoneCause(cause)) {
+      const done4 = filterDone(cause);
+      if (isSuccess2(done4) || hasUpstreamFailure(done4.failure)) {
         return failCause4(cause);
       }
       const toClose = forkedScope;
       forkedScope = forkUnsafe2(scope3);
-      return close(toClose, failCause3(cause)).pipe(andThen4(toTransform(f(cause))(upstream, forkedScope)), flatMap6((childPull) => {
+      return close(toClose, failCause3(done4.failure)).pipe(andThen4(toTransform(f(done4.failure))(upstream, forkedScope)), flatMap6((childPull) => {
         currentPull = childPull;
         return childPull;
       }));
@@ -15784,10 +15806,25 @@ var decodeText = (encoding, options3) => fromTransform((upstream, _scope) => syn
 }));
 var pipeTo = /* @__PURE__ */ dual(2, (self, that) => fromTransform((upstream, scope3) => flatMap6(toTransform(self)(upstream, scope3), (upstream2) => toTransform(that)(upstream2, scope3))));
 var pipeToOrFail = /* @__PURE__ */ dual(2, (self, that) => fromTransform((upstream, scope3) => flatMap6(toTransform(self)(upstream, scope3), (upstream2) => map9(toTransform(that)(upstreamFailureToDefect(upstream2), scope3), restoreUpstreamFailure))));
-var isUpstreamFailure = (reason) => reason._tag === "Die" && isDone2(reason.defect) && isCause2(reason.defect.value);
+var UpstreamFailure = /* @__PURE__ */ Symbol.for("effect/Channel/UpstreamFailure");
+var isUpstreamFailure = (reason) => {
+  if (reason._tag !== "Die") {
+    return false;
+  }
+  try {
+    return hasProperty2(reason.defect, UpstreamFailure) && isCause2(reason.defect[UpstreamFailure]);
+  } catch {
+    return false;
+  }
+};
 var hasUpstreamFailure = (cause) => cause.reasons.some(isUpstreamFailure);
-var upstreamFailureToDefect = (pull) => catchCause3(pull, (cause) => isDoneCause(cause) ? failCause4(cause) : die4(Done2(cause)));
-var unwrapUpstreamFailure = (cause) => hasUpstreamFailure(cause) ? fromReasons(cause.reasons.flatMap((reason) => isUpstreamFailure(reason) ? reason.defect.value.reasons : [reason])) : cause;
+var upstreamFailureToDefect = (pull) => catchCause3(pull, (cause) => {
+  const done4 = filterDone(cause);
+  return isSuccess2(done4) ? failCause4(cause) : die4({
+    [UpstreamFailure]: done4.failure
+  });
+});
+var unwrapUpstreamFailure = (cause) => hasUpstreamFailure(cause) ? fromReasons(cause.reasons.flatMap((reason) => isUpstreamFailure(reason) ? reason.defect[UpstreamFailure].reasons : [reason])) : cause;
 var failUnwrapped = (cause) => failCause4(unwrapUpstreamFailure(cause));
 var restoreUpstreamFailure = (effect2) => uninterruptibleMask2((restore) => catchCause3(restore(effect2), failUnwrapped));
 var unwrap2 = (channel2) => fromTransform((upstream, scope3) => {
@@ -15977,18 +16014,25 @@ var toQueueArray = /* @__PURE__ */ dual((args2) => isChannel(args2[0]), /* @__PU
   yield* forkIn2(runIntoQueueArray(self, queue), scope3);
   return queue;
 }));
+var runWhilePubSubOpen = (self, pubsub, publish2, shutdownOnEnd) => runWith(self, (pull) => whileLoop2({
+  while: () => isOpenUnsafe(pubsub),
+  body: constant(flatMap6(pull, publish2)),
+  step: constVoid
+})).pipe(shutdownOnEnd === true ? ensuring2(shutdownIfOpen(pubsub)) : identity);
+var shutdownIfOpen = (pubsub) => suspend3(() => isOpenUnsafe(pubsub) ? shutdown(pubsub) : void_5);
 var makePubSub = (options3) => acquireRelease2(options3.capacity === "unbounded" ? unbounded(options3) : options3.strategy === "dropping" ? dropping(options3) : options3.strategy === "sliding" ? sliding(options3) : bounded(options3), shutdown);
 var toPubSubArray = /* @__PURE__ */ dual(2, /* @__PURE__ */ fnUntraced2(function* (self, options3) {
   const pubsub = yield* makePubSub(options3);
-  yield* forkScoped2(runIntoPubSubArray(self, pubsub, {
-    shutdownOnEnd: options3.shutdownOnEnd !== false
-  }));
+  yield* forkScoped2(runWhilePubSubOpen(self, pubsub, (value4) => publishAll(pubsub, value4), options3.shutdownOnEnd !== false));
   return pubsub;
 }));
-var runIntoPubSubArray = /* @__PURE__ */ dual((args2) => isChannel(args2[0]), (self, pubsub, options3) => runForEach(self, (value4) => publishAll(pubsub, value4)).pipe(options3?.shutdownOnEnd === true ? ensuring2(shutdown(pubsub)) : identity));
 var toPubSubTake = /* @__PURE__ */ dual(2, /* @__PURE__ */ fnUntraced2(function* (self, options3) {
   const pubsub = yield* makePubSub(options3);
-  yield* runForEach(self, (value4) => publish(pubsub, value4)).pipe(onExit2((exit3) => end(pubsub, exit3)), forkScoped2);
+  yield* runWhilePubSubOpen(self, pubsub, (value4) => publish(pubsub, value4), false).pipe(
+    // Without a done value the `PubSub` is already closed and ignores the exit
+    onExit2((exit3) => end(pubsub, exit3)),
+    forkScoped2
+  );
   return pubsub;
 }));
 
@@ -16804,13 +16848,13 @@ var timeoutOrElse3 = /* @__PURE__ */ dual(2, (self, options3) => {
   if (!isFinite(duration2)) return self;
   if (isZero(duration2)) return suspend5(options3.orElse);
   const timeoutSymbol = /* @__PURE__ */ Symbol();
-  return catchCause5(suspend5(() => {
+  return fromChannel3(concatWith(suspend4(() => {
     const parent = getCurrent();
     const clock = parent.getRef(Clock);
     const durationMs = toMillis(duration2);
     let deadline = void 0;
     const latch = makeUnsafe5(false);
-    return merge5(transformPull2(self, (pull, _scope) => suspend3(() => {
+    return interruptWhen(toChannel2(transformPull2(self, (pull, _scope) => suspend3(() => {
       deadline = clock.currentTimeMillisUnsafe() + durationMs;
       latch.openUnsafe();
       return pull;
@@ -16818,7 +16862,7 @@ var timeoutOrElse3 = /* @__PURE__ */ dual(2, (self, options3) => {
       latch.closeUnsafe();
       deadline = void 0;
       return arr;
-    }), succeed6)), fromEffectDrain2(gen4(function* () {
+    }), succeed6))), gen4(function* () {
       while (true) {
         yield* latch.await;
         if (deadline === void 0) continue;
@@ -16826,16 +16870,10 @@ var timeoutOrElse3 = /* @__PURE__ */ dual(2, (self, options3) => {
         if (deadline === void 0) continue;
         const remaining = deadline - clock.currentTimeMillisUnsafe();
         if (remaining > 0) continue;
-        return yield* die4(timeoutSymbol);
+        return timeoutSymbol;
       }
-    })), {
-      haltStrategy: "left"
-    });
-  }), (cause) => {
-    const isTimeout = cause.reasons.find((r) => r._tag === "Die" && r.defect === timeoutSymbol);
-    if (isTimeout) return options3.orElse();
-    return failCause7(cause);
-  });
+    }));
+  }), (done4) => toChannel2(done4 === timeoutSymbol ? options3.orElse() : empty8)));
 });
 var repeatElements = /* @__PURE__ */ dual(2, (self, schedule4) => fromChannel3(fromTransform((upstream, scope3) => map9(toTransform(flattenArray(self.channel))(upstream, scope3), (pullElement) => {
   let pullRepeat = void 0;
@@ -17174,12 +17212,7 @@ var catchReasons4 = /* @__PURE__ */ dual((args2) => isStream(args2[0]), (self, e
   const orElseHandler = orElse3 && ((reason, error) => orElse3(reason, error).channel);
   return fromChannel3(catchReasons3(self.channel, errorTag, handlers, orElseHandler));
 });
-var unwrapReason3 = /* @__PURE__ */ dual(2, (self, errorTag) => catchFilter4(self, (e) => {
-  if (isTagged(e, errorTag) && hasProperty2(e, "reason")) {
-    return succeed2(e.reason);
-  }
-  return fail2(e);
-}, fail10));
+var unwrapReason3 = /* @__PURE__ */ dual(2, (self, errorTag) => mapError6(self, (e) => isTagged(e, errorTag) && hasProperty2(e, "reason") ? e.reason : e));
 var mapError6 = /* @__PURE__ */ dual(2, (self, f) => fromChannel3(mapError5(self.channel, f)));
 var catchCauseIf4 = /* @__PURE__ */ dual(3, (self, predicate, f) => fromChannel3(catchCauseIf3(self.channel, predicate, (cause) => f(cause).channel)));
 var catchCauseFilter4 = /* @__PURE__ */ dual(3, (self, filter11, f) => fromChannel3(catchCauseFilter3(self.channel, filter11, (failure, cause) => f(failure, cause).channel)));
@@ -17641,22 +17674,19 @@ var throttleEffect = /* @__PURE__ */ dual(2, (self, options3) => {
   return throttleShapeEffect(self, options3.cost, options3.units, options3.duration, burst);
 });
 var throttleEnforceEffect = (self, cost, units, duration2, burst) => transformPull2(self, (pull) => clockWith3((clock) => {
-  const durationMs = toMillis(fromInputUnsafe(duration2));
+  const durationMs = Math.max(0, toMillis(fromInputUnsafe(duration2)));
   const max8 = units + burst < 0 ? Number.POSITIVE_INFINITY : units + burst;
   let tokens = units;
-  let timestampMs = clock.currentTimeMillisUnsafe();
   let timestampNanos = clock.monotonicTimeNanosUnsafe();
   return succeed6(flatMap6(pull, function loop(arr) {
     return flatMap6(cost(arr), (weight) => {
-      const currentMs = clock.currentTimeMillisUnsafe();
       const currentNanos = clock.monotonicTimeNanosUnsafe();
-      const elapsed = durationMs > 0 ? Number(currentNanos - timestampNanos) / 1e6 : currentMs - timestampMs;
+      const elapsed = Number(currentNanos - timestampNanos) / 1e6;
       const cycles = elapsed / durationMs;
       const sum3 = tokens + cycles * units;
-      const available = sum3 < 0 ? max8 : Math.min(sum3, max8);
+      const available = sum3 >= 0 ? Math.min(sum3, max8) : max8;
       if (weight <= available) {
         tokens = available - weight;
-        timestampMs = currentMs;
         timestampNanos = currentNanos;
         return succeed6(arr);
       }
@@ -17801,22 +17831,23 @@ var groupAdjacentBy = /* @__PURE__ */ dual(2, (self, f) => transformPull2(self, 
 var transduce = /* @__PURE__ */ dual(2, (self, sink) => transformPull2(self, (upstream, scope3) => sync3(() => {
   let done4;
   let leftover;
+  const upstreamUntilDone = catch_3(upstream, (error) => {
+    done4 = fail5(error);
+    return done3();
+  });
   const upstreamWithLeftover = suspend3(() => {
     if (leftover !== void 0) {
       const chunk = leftover;
       leftover = void 0;
       return succeed6(chunk);
     }
-    return upstream;
-  }).pipe(catch_3((error) => {
-    done4 = fail5(error);
-    return done3();
-  }));
+    return done4 ? done3() : upstreamUntilDone;
+  });
   const pull = map9(suspend3(() => sink.transform(upstreamWithLeftover, scope3)), ([value4, leftover_]) => {
     leftover = leftover_;
     return of(value4);
   });
-  return suspend3(() => done4 ? done4 : pull);
+  return suspend3(() => done4 && leftover === void 0 ? done4 : pull);
 })));
 var aggregate = /* @__PURE__ */ dual(2, (self, sink) => aggregateWithin(self, sink, forever3));
 var aggregateWithin = /* @__PURE__ */ dual(3, (self, sink, schedule4) => fromChannel3(fromTransformBracket(fnUntraced2(function* (_upstream, _, scope3) {
@@ -17940,23 +17971,27 @@ var changesWith = /* @__PURE__ */ dual(2, (self, f) => transformPull2(self, (pul
 var changesWithEffect = /* @__PURE__ */ dual(2, (self, f) => transformPull2(self, (pull, _scope) => sync3(() => {
   let first = true;
   let last2;
-  return flatMap6(pull, fnUntraced2(function* loop(arr) {
-    const out = [];
-    let i = 0;
-    if (first) {
-      first = false;
-      last2 = arr[0];
-      i = 1;
-      out.push(last2);
+  const next2 = suspend3(() => pull);
+  return gen4(function* () {
+    while (true) {
+      const arr = yield* next2;
+      const out = [];
+      let i = 0;
+      if (first) {
+        first = false;
+        last2 = arr[0];
+        i = 1;
+        out.push(last2);
+      }
+      for (; i < arr.length; i++) {
+        const a = arr[i];
+        if (yield* f(a, last2)) continue;
+        last2 = a;
+        out.push(a);
+      }
+      if (isArrayNonEmpty2(out)) return out;
     }
-    for (; i < arr.length; i++) {
-      const a = arr[i];
-      if (yield* f(a, last2)) continue;
-      last2 = a;
-      out.push(a);
-    }
-    return isArrayNonEmpty2(out) ? out : yield* flatMap6(pull, fnUntraced2(loop));
-  }));
+  });
 })));
 var decodeText2 = /* @__PURE__ */ dual((args2) => isStream(args2[0]), (self, options3) => self.channel.pipe(pipeTo(decodeText(options3?.encoding)), fromChannel3));
 var encodeText = (self) => suspend5(() => {
@@ -18209,14 +18244,14 @@ var toAsyncIterableWith = /* @__PURE__ */ dual(2, (self, context3) => ({
           if (isSuccess4(exit3)) {
             currentIter = exit3.value[Symbol.iterator]();
             return currentIter.next();
-          } else if (isDoneCause(exit3.cause)) {
-            return close3(void_4);
           }
+          const done4 = filterDone(exit3.cause);
+          if (isSuccess2(done4)) return close3(void_4);
           if (closePromise && hasInterruptsOnly2(exit3.cause)) {
             return closePromise;
           }
-          await closeAndReportError(exit3);
-          throw squash(exit3.cause);
+          await closeAndReportError(failCause3(done4.failure));
+          throw squash(done4.failure);
         } finally {
           const resume = queuedReads.shift();
           if (resume) resume();
@@ -18235,7 +18270,7 @@ var toAsyncIterableWith = /* @__PURE__ */ dual(2, (self, context3) => ({
 }));
 var toAsyncIterableEffect = (self) => map9(context2(), (context3) => toAsyncIterableWith(self, context3));
 var toAsyncIterable = (self) => toAsyncIterableWith(self, empty());
-var runIntoPubSub = /* @__PURE__ */ dual((args2) => isStream(args2[0]), (self, pubsub, options3) => runIntoPubSubArray(self.channel, pubsub, options3));
+var runIntoPubSub = /* @__PURE__ */ dual((args2) => isStream(args2[0]), (self, pubsub, options3) => runWhilePubSubOpen(self.channel, pubsub, (arr) => publishAll(pubsub, arr), options3?.shutdownOnEnd));
 var toPubSub = /* @__PURE__ */ dual(2, (self, options3) => toPubSubArray(self.channel, options3));
 var toPubSubTake2 = /* @__PURE__ */ dual(2, (self, options3) => toPubSubTake(self.channel, options3));
 var toQueue = /* @__PURE__ */ dual(2, (self, options3) => toQueueArray(self.channel, options3));
@@ -27434,6 +27469,40 @@ var fromSetCookie = (headers) => {
   }
   return fromIterable9(cookies);
 };
+var cookieDateDelimiterRegExp = /[\t\x20-\x2f\x3b-\x40\x5b-\x60\x7b-\x7e]+/;
+var cookieTimeRegExp = /^(\d{1,2}):(\d{1,2}):(\d{1,2})(?!\d)/;
+var cookieDayRegExp = /^\d{1,2}(?!\d)/;
+var cookieYearRegExp = /^\d{2,4}(?!\d)/;
+var cookieMonths = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+var parseCookieDate = (input) => {
+  let time = null;
+  let day = -1;
+  let month = -1;
+  let year = -1;
+  for (const token2 of input.split(cookieDateDelimiterRegExp)) {
+    if (time === null && (time = cookieTimeRegExp.exec(token2)) !== null) continue;
+    if (day === -1 && cookieDayRegExp.test(token2)) {
+      day = parseInt(token2, 10);
+      continue;
+    }
+    if (month === -1 && (month = cookieMonths.indexOf(token2.slice(0, 3).toLowerCase())) !== -1) continue;
+    if (year === -1 && cookieYearRegExp.test(token2)) {
+      year = parseInt(token2, 10);
+    }
+  }
+  if (time === null || day === -1 || month === -1 || year === -1) {
+    return void 0;
+  }
+  if (year < 100) {
+    year += year < 70 ? 2e3 : 1900;
+  }
+  const [hour, minute, second] = time.slice(1).map(Number);
+  if (year < 1601 || hour > 23 || minute > 59 || second > 59) {
+    return void 0;
+  }
+  const date = new Date(Date.UTC(year, month, day, hour, minute, second));
+  return date.getUTCDate() === day ? date : void 0;
+};
 var cookieDomain = (cookie) => cookie.options?.domain?.replace(/^\./, "").toLowerCase() || void 0;
 function parseSetCookie(header) {
   const parts2 = header.split(";").map((_) => _.trim()).filter((_) => _ !== "");
@@ -27478,8 +27547,8 @@ function parseSetCookie(header) {
         if (value5 === void 0) {
           break;
         }
-        const date = new Date(value5);
-        if (!isNaN(date.getTime())) {
+        const date = parseCookieDate(value5);
+        if (date !== void 0) {
           options3.expires = date;
         }
         break;
@@ -27736,6 +27805,8 @@ var defaultPath = (pathname) => {
   const index2 = pathname.lastIndexOf("/");
   return index2 <= 0 ? "/" : pathname.slice(0, index2);
 };
+var maxDateMillis = 864e13;
+var expiresFromMaxAge = (maxAge, now4) => new Date(Math.max(-maxDateMillis, Math.min(maxDateMillis, now4 + toMillis(maxAge))));
 var scopeCookie = (url, cookie, now4) => {
   const host = url.hostname;
   let domain = host;
@@ -27765,7 +27836,7 @@ var scopeCookie = (url, cookie, now4) => {
       domain,
       hostOnly: hostOnly || void 0,
       path: options3.path?.startsWith("/") ? options3.path : defaultPath(url.pathname),
-      expires: maxAge !== void 0 ? new Date(now4 + toMillis(maxAge)) : options3.expires
+      expires: maxAge !== void 0 ? expiresFromMaxAge(maxAge, now4) : options3.expires
     }
   });
 };
@@ -29017,13 +29088,23 @@ var makeTuple = /* @__PURE__ */ makeBuilder((self, elements) => {
 });
 function mapMembers(f, options3) {
   const members = f(this.members);
-  return makeUnion(union3(members, this.ast.options, options3?.unsafePreserveChecks ? this.ast.checks : void 0), members);
+  return makeUnion(union3(members, this.ast.options, options3?.unsafePreserveChecks ? this.ast.checks : void 0), {
+    members
+  });
 }
-var makeUnion = /* @__PURE__ */ makeBuilder((self, members) => {
-  self.members = members;
+var makeUnion = /* @__PURE__ */ makeBuilder((self, input) => {
+  Object.assign(self, input);
   self.mapMembers = mapMembers;
-  return members;
+  return input;
 });
+function extendUnion(self, fields) {
+  self[RebuildInput] = {
+    ...self[RebuildInput],
+    members: self.members,
+    ...fields
+  };
+  return Object.assign(self, fields);
+}
 var makeDecodeTo = /* @__PURE__ */ makeBuilder((self, options3) => {
   self.from = options3.from;
   self.to = options3.to;
@@ -33737,7 +33818,9 @@ var optional2 = /* @__PURE__ */ lambda((self) => {
   });
 });
 function makeOptionalUnion(ast, self) {
-  return makeUnion(replaceContext(ast, void 0), [self, Undefined2]);
+  return makeUnion(replaceContext(ast, void 0), {
+    members: [self, Undefined2]
+  });
 }
 var required = /* @__PURE__ */ lambda((self) => self.schema.members[0]);
 var mutableKey2 = /* @__PURE__ */ lambda((schema) => makeWrapper(mutableKey(schema.ast), schema));
@@ -33922,7 +34005,9 @@ function UniqueArray(item) {
 }
 var mutable2 = /* @__PURE__ */ lambda((schema) => makeWrapper(mutable(schema.ast), schema));
 function Union2(members, options3) {
-  return makeUnion(union3(members, options3), members);
+  return makeUnion(union3(members, options3), {
+    members
+  });
 }
 function Literals(literals2) {
   const members = literals2.map(Literal2);
@@ -34076,9 +34161,7 @@ function TaggedStruct(value4, fields) {
   });
 }
 function toTaggedUnion(tag3) {
-  return (self) => {
-    return Object.assign(self, taggedUnionInfo(tag3, self.members, {}, []));
-  };
+  return (self) => extendUnion(self, taggedUnionInfo(tag3, self.members, {}, []));
 }
 function taggedUnionInfo(tag3, members, cases, discriminants) {
   const guards = {};
