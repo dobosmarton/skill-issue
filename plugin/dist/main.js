@@ -43897,11 +43897,12 @@ var ENCODED = /[A-Za-z0-9+/]{600,}={0,2}|(?:\\x[0-9a-f]{2}){80,}/i;
 var INVISIBLE2 = /[\u200B\u2060-\u2064\u202A-\u202E\u2066-\u2069]|[\u{E0000}-\u{E007F}]/u;
 var FLAG = /\u{1F3F4}[\u{E0061}-\u{E007A}\u{E0030}-\u{E0039}]+\u{E007F}/gu;
 var PICTURE = /data:(?:image|font)\/[\w.+-]+;base64,[A-Za-z0-9+/=]+/g;
+var WORDS = /[a-z]{50,}/g;
 var SIGNATURE = /\.sig$/;
 var hidesText = ({ path, text: text2 }) => {
   if (SIGNATURE.test(path)) return false;
-  const visible = text2.replace(FLAG, "").replace(PICTURE, "");
-  return ENCODED.test(visible) || INVISIBLE2.test(visible);
+  const unexplained = text2.replace(FLAG, "").replace(PICTURE, "").replace(WORDS, " ");
+  return ENCODED.test(unexplained) || INVISIBLE2.test(unexplained);
 };
 
 // src/core/key-places.ts
