@@ -125,6 +125,7 @@ On your own computer, reviews use your Claude Code login, and other computers ca
 
 - One visitor can look up 40 links and make 30 checks in 10 minutes. Vercel starts more copies of the function when there are many visitors, and stops them again. Every copy counts for itself, visitors as well as `QUESTIONS_PER_DAY`. That is why steps 1 and 4 matter.
 - If the review is missing or a file could not be read, the report is not remembered. Others get it for 1 to 2 minutes, and then the skill is checked again.
+- If every link gets "GitHub did not answer", look in the log. A 401 there means that GitHub no longer accepts `GITHUB_TOKEN`, most often because it has expired. Enter a new one, and deploy again.
 - If the database does not answer, checks still work, but the same skill is checked again more often. The log then says "Reports are not remembered". Upstash deletes a free database that nobody used for about a month.
 - The website does not log requests. Vercel does, with the links that people paste, and keeps them for an hour on its free plan.
 - The list from Tranco is downloaded when the website is built. Deploy it again now and then to refresh it.

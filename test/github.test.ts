@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "@effect/vitest";
-import { Effect, Fiber, Layer, Redacted } from "effect";
+import { Effect, Fiber, Layer, Logger, Redacted } from "effect";
 import { TestClock } from "effect/testing";
 import type { RepositoryUnavailable } from "../src/core/errors.ts";
 import { toFileMap } from "../src/core/git.ts";
@@ -158,4 +158,20 @@ it.effect("github: files that cannot be read are reported, and the others are re
     const { contents, notDownloaded } = yield* readFiles(ids);
     assert.deepEqual([contents.size, notDownloaded.size], [4, 0]);
   }).pipe(Effect.provide(readerOf(world, { intercept })));
+});
+
+it.effect("github: the log says why there is no answer, and never shows the token", () => {
+  const logged: string[] = [];
+  const log = Logger.make(({ message }) => {
+    logged.push(String(message));
+  });
+  const refused = githubRepositories({ token: Redacted.make("expired-token") }).pipe(
+    Layer.provide(pretendGithub({ repositoryDir: createPublished().repositoryDir }))
+  );
+  return Effect.gen(function* () {
+    const { reason } = yield* Effect.flip(open());
+    assert.equal(reason, "GitHub did not answer");
+    assert.match(logged.join("\n"), /401/);
+    assert.doesNotMatch(logged.join("\n"), /expired-token/);
+  }).pipe(Effect.provide([refused, Logger.layer([log])]));
 });

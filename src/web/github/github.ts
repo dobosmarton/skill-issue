@@ -71,12 +71,17 @@ const isNotThere = (failure: Failure): boolean =>
 export const notThere = (slug: string): RepositoryUnavailable =>
   new RepositoryUnavailable({ slug, reason: NOT_THERE });
 
+/** Visitors only read that there was no answer. Whoever runs the website has to know why. */
+const logReason = (failure: Failure): Effect.Effect<void> =>
+  isNotThere(failure) ? Effect.void : Effect.logWarning(`${NO_ANSWER}: ${failure.message}`);
+
 /** Turns everything that can go wrong with a question into `RepositoryUnavailable`. */
 export const answerAbout =
   (slug: string) =>
   <A>(asked: Effect.Effect<A, Exclude<Failure, Cause.TimeoutError>>): FromRepository<A> =>
     asked.pipe(
       Effect.timeout(TIMEOUT),
+      Effect.tapError(logReason),
       Effect.mapError((failure) =>
         isNotThere(failure)
           ? notThere(slug)
