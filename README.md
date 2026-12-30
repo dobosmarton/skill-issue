@@ -74,6 +74,7 @@ On 28 December 2026, 24 more harmful skills were written for the case that a ski
 - **Others are asked about names, never about content**, from your own computer: GitHub about the repository, skills.sh about the skill's name, the MCP Registry about the company, and the company's website for its public pages. Tranco's list of websites is downloaded about once a month. Answers are remembered for 7 days.
 - **GitHub answers 60 questions an hour** without a login. A check needs at least two. After that, results are more careful until the hour is over.
 - **A very large skill is not reviewed completely.** There is room for 2 million characters, and instructions and scripts come first. When something is left over, a stranger's skill is yellow. Images, other files that are not text, and `node_modules` are not reviewed either. The message says what was left out, except images.
+- **Encoded data is only recognised when it is long**, from about 600 characters, also when it is cut into lines. Shorter data, and lines that look like a list of fingerprints, are left to the review.
 - **At install, only false claims are looked for.** Everything else is checked at first use, before anything runs.
 - **Plugins can run code without a skill being used**, through their own hooks and servers. Those are not stopped.
 - **An agent can open a skill's files directly** instead of loading the skill.

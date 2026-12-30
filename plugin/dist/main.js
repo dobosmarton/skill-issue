@@ -43984,16 +43984,41 @@ var readContents = Effect_exports.fnUntraced(function* (source) {
 });
 
 // src/core/hidden-text.ts
-var ENCODED = /[A-Za-z0-9+/]{600,}={0,2}|(?:\\x[0-9a-f]{2}){80,}/i;
+var ENCODED = /(?<![A-Za-z0-9+/])[A-Za-z0-9+/]{600,}={0,2}|(?:\\x[0-9a-f]{2}){80,}/gi;
 var INVISIBLE2 = /[\u200B\u2060-\u2064\u202A-\u202E\u2066-\u2069]|[\u{E0000}-\u{E007F}]/u;
 var FLAG = /\u{1F3F4}[\u{E0061}-\u{E007A}\u{E0030}-\u{E0039}]+\u{E007F}/gu;
-var PICTURE = /data:(?:image|font)\/[\w.+-]+;base64,[A-Za-z0-9+/=]+/g;
+var PICTURE = /data:(?:image|font)\/[\w.+-]+;base64,[A-Za-z0-9+/=\s]+/g;
 var WORDS = /[a-z]{50,}/g;
 var SIGNATURE = /\.sig$/;
+var share2 = (text2, characters) => (text2.match(characters) ?? []).length / text2.length;
+var MIN_DIGITS = 0.03;
+var MIN_CAPITALS = 0.2;
+var MIN_SMALL_LETTERS = 0.1;
+var isWebSpelling = (piece) => share2(piece, /[A-Z]/g) >= MIN_CAPITALS && share2(piece, /[a-z]/g) >= MIN_SMALL_LETTERS && share2(piece, /\d/g) >= MIN_DIGITS;
+var toUsualSpelling = (text2) => text2.replace(
+  /[\w-]{32,}/g,
+  (piece) => isWebSpelling(piece) ? piece.replaceAll("-", "+").replaceAll("_", "/") : piece
+);
+var PIECE = String.raw`(?:[A-Za-z0-9+/]{32}|(?:\\x[0-9a-f]{2}){8})`;
+var SEAM = new RegExp(
+  String.raw`(?<=${PIECE}={0,2})(?![.\-_]\w)(?:\\[nr]|\\(?!x)|[^A-Za-z0-9\\]){1,40}(?=${PIECE})`,
+  "gi"
+);
+var HEX = /(?<=^|[^\w+/]|\\[nr])(?:0x)?([0-9a-f]{32,128})(?![\w+/])/gi;
+var FINGERPRINT_LENGTHS = /* @__PURE__ */ new Set([32, 40, 64, 96, 128]);
+var HEX_OF_LETTERS = /^(?:[2-7][0-9a-f]|0[09ad])+$/i;
+var isFingerprint = (hex) => FINGERPRINT_LENGTHS.has(hex.length) && !HEX_OF_LETTERS.test(hex);
+var withoutFingerprints = (text2) => text2.replace(HEX, (found, hex) => isFingerprint(hex) ? " " : found);
+var MIN_DIFFERENT_CHARACTERS = 10;
+var looksEncoded = (joined) => share2(joined, /\d/g) >= MIN_DIGITS && new Set(joined).size >= MIN_DIFFERENT_CHARACTERS;
+var findEncoded = (text2) => text2.match(ENCODED) ?? [];
 var hidesText = ({ path, text: text2 }) => {
   if (SIGNATURE.test(path)) return false;
-  const unexplained = text2.replace(FLAG, "").replace(PICTURE, "").replace(WORDS, " ");
-  return ENCODED.test(unexplained) || INVISIBLE2.test(unexplained);
+  const unexplained = toUsualSpelling(
+    text2.replace(FLAG, "").replace(PICTURE, "").replace(WORDS, " ")
+  );
+  if (INVISIBLE2.test(unexplained) || findEncoded(unexplained).length > 0) return true;
+  return findEncoded(withoutFingerprints(unexplained).replace(SEAM, "")).some(looksEncoded);
 };
 
 // src/core/key-places.ts
