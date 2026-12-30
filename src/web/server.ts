@@ -2,11 +2,14 @@ import { createServer } from "node:http";
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import type * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect, Layer } from "effect";
+import type { Cause } from "effect";
 import type { PlatformError } from "effect/PlatformError";
 import { HttpRouter, HttpServerResponse, HttpStaticServer } from "effect/http";
 import type { HttpServer } from "effect/http";
 import type { ServeError } from "effect/http/HttpServerError";
 import type { RateLimiter } from "effect/persistence";
+import type { Agents } from "./agents/agents.ts";
+import { agentRoutes } from "./agents/routes.ts";
 import type { Checks } from "./checks.ts";
 import { apiRoutes } from "./routes.ts";
 import { SECURITY_HEADERS } from "./security-headers.ts";
@@ -25,11 +28,12 @@ export const website = (
   pageDir: string
 ): Layer.Layer<
   HttpServer.HttpServer | NodeServices.NodeServices,
-  ServeError | PlatformError,
-  Checks | RateLimiter.RateLimiter
+  ServeError | PlatformError | Cause.IllegalArgumentError,
+  Checks | Agents | RateLimiter.RateLimiter
 > => {
   const routes = Layer.mergeAll(
     apiRoutes,
+    agentRoutes,
     HttpStaticServer.layer({ root: pageDir, cacheControl: "no-cache" }),
     securityHeaders
   );

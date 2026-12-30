@@ -6,15 +6,20 @@ import type { Scope } from "effect";
 import { HttpServer } from "effect/http";
 import { HttpApiTest } from "effect/http-api";
 import { Persistence } from "effect/persistence";
+import type { RateLimiter } from "effect/persistence";
 import type { Assessment } from "../src/core/assessment.ts";
+import { Agents } from "../src/web/agents/agents.ts";
 import { Api } from "../src/web/api.ts";
 import type { Choice, EarlierCheck, FoundRepository, Report } from "../src/web/api.ts";
 import { Checks } from "../src/web/checks.ts";
 import { ReportMemory } from "../src/web/report-memory.ts";
 import { apiHandlers } from "../src/web/routes.ts";
+import { vercelFunction } from "../src/web/vercel/function.ts";
+import type { VercelFunction } from "../src/web/vercel/function.ts";
 import { memoryLimiter } from "../src/web/visitor-limits.ts";
 import { git, writeFiles } from "./fixture.ts";
 import type { Files, World } from "./fixture.ts";
+import type { Storage } from "./storage-fixture.ts";
 
 type Asking<A> = Effect.Effect<A, Error, Scope.Scope>;
 
@@ -42,7 +47,15 @@ export const reportOn = (repo: string, known: Partial<Assessment> = {}): Report 
   kind: "skill",
   name: "handy",
   description: null,
-  assessment: { verdict: "unknown", headline: "", details: [], isReviewed: true, ...known },
+  assessment: {
+    verdict: "unknown",
+    headline: "",
+    details: [],
+    problems: [],
+    dangers: [],
+    isReviewed: true,
+    ...known,
+  },
   checkedOn: "1970-01-01",
   hasOthers: false,
 });
@@ -50,16 +63,37 @@ export const reportOn = (repo: string, known: Partial<Assessment> = {}): Report 
 /** What answers the website's questions. By default it remembers nothing from an earlier start. */
 export const checksIn = (
   world: World,
-  storage: Layer.Layer<Persistence.Persistence> = Persistence.layerMemory
+  storage: Storage = Persistence.layerMemory
 ): Layer.Layer<Checks, Error> =>
   Checks.layer.pipe(
     Layer.provide(ReportMemory.layer({ version: "test", storage })),
     Layer.provide(world.services)
   );
 
+type AgentOptions = Readonly<{ checksPerDay?: number; storage?: Storage }>;
+
+export const agentsWith = ({
+  checksPerDay = 50,
+  storage = Persistence.layerMemory,
+}: AgentOptions = {}): Layer.Layer<Agents> =>
+  Agents.layer({ checksPerDay, storage, limiter: memoryLimiter });
+
+type Services = Checks | Agents | RateLimiter.RateLimiter;
+
+/** Everything that the website needs, for people and for agents. */
+export const servicesIn = (
+  world: World,
+  storage?: Storage,
+  agents?: AgentOptions
+): Layer.Layer<Services, Error> =>
+  Layer.mergeAll(checksIn(world, storage), agentsWith(agents), memoryLimiter);
+
+export const startFunction = (...known: Parameters<typeof servicesIn>): VercelFunction =>
+  vercelFunction(servicesIn(...known));
+
 export const openWebsite = Effect.fnUntraced(function* (
   world: World,
-  storage?: Layer.Layer<Persistence.Persistence>
+  storage?: Storage
 ): Effect.fn.Return<Website, Error, Scope.Scope> {
   const handlers = apiHandlers.pipe(
     Layer.provide(checksIn(world, storage)),

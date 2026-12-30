@@ -17,6 +17,14 @@ Run `npm run build` after every change in `src/` or `data/`, and `npm run check`
 - A colour is always a verdict. Take it from the theme in `style.css`, never from Tailwind's own colours.
 - The security policy in `src/web/security-headers.ts` blocks inline styles, inline scripts and everything from other sites.
 
+## The answers for agents
+
+`src/web/agents/` answers other people's agents over MCP.
+
+- Except for names, an answer never repeats text from a skill: no description, headline, detail or line of code. Say it in our own words in `answers.ts`, and pass every name through `toPlainName`. A new reason needs a `ProblemKind`.
+- Without a key, an agent only gets results from earlier days, and the same refusal whether or not something was checked today.
+- These addresses are open to bots. New checks and new keys are counted in `agents.ts`, for all copies of the website together, and everything else in `visitor-limits.ts`. Nothing from here gets on the start page.
+
 ## Reference repositories
 
 `repos/` holds the source code of libraries this project uses, as reference material. It is not in Git. If `repos/effect` is missing, or is another version than the installed `effect` package, delete it and download that version:

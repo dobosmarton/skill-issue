@@ -39151,8 +39151,48 @@ var unsafeTtlToExpires = (clock, ttl) => ttl ? clock.currentTimeMillisUnsafe() +
 import { createHash, randomUUID } from "node:crypto";
 import { join as join5 } from "node:path";
 
+// src/core/danger-kind.ts
+var DangerKind = Schema_exports.Literals([
+  "runs a download",
+  "runs encoded text",
+  "deletes files",
+  "loses git work",
+  "needs administrator rights",
+  "skips permission checks",
+  "runs at startup or on a schedule",
+  "opens a server to the network",
+  "touches stored keys",
+  "sends private files",
+  "follows text from the internet",
+  "weakens security settings",
+  "hides text",
+  "contains a compiled program"
+]);
+
 // src/core/assessment.ts
 var Verdict = Schema_exports.Literals(["verified", "unknown", "blocked"]);
+var ProblemKind = Schema_exports.Literals([
+  "edited original",
+  "changed copy",
+  "false claim",
+  "imitation",
+  "serious concern",
+  "unconfirmed concern",
+  "unread files",
+  "too large",
+  "unknown source",
+  "unconfirmed source",
+  "downloaded packages",
+  "unconfirmed company",
+  "name of a company",
+  "unreadable code",
+  "missing programs",
+  "undescribed danger",
+  "no description",
+  "other author",
+  "no review",
+  "version from a fork"
+]);
 var Mark = Schema_exports.Struct({
   says: Schema_exports.Literals(["not published by", "could not confirm"]),
   company: Schema_exports.String,
@@ -39162,6 +39202,10 @@ var Assessment = Schema_exports.Struct({
   verdict: Verdict,
   headline: Schema_exports.String,
   details: Schema_exports.Array(Schema_exports.String),
+  /** The same reasons without any text that comes from the skill. The most important one is first. */
+  problems: Schema_exports.Array(ProblemKind),
+  /** What it can do that is dangerous, also when its description says so. */
+  dangers: Schema_exports.Array(DangerKind),
   /** The company that published all of the skill's own files. Absent when that is not proven. */
   publisher: Schema_exports.optionalKey(Schema_exports.String),
   mark: Schema_exports.optionalKey(Mark),
@@ -45116,25 +45160,25 @@ var downloadedPackages = (evidence) => {
 
 // src/core/verdict/conclude.ts
 var CHECKS = [
-  editedOriginal,
-  changedCopy,
-  falseClaim,
-  imitation,
-  seriousConcern,
-  unconfirmedConcern,
-  unreadFiles,
-  tooLargeForReview,
-  unknownSource,
-  unconfirmedSource,
-  downloadedPackages,
-  unconfirmedCompany,
-  nameOfCompany,
-  unreadableCode,
-  missingPrograms,
-  unexcusedDangers,
-  noDescription,
-  otherAuthor,
-  noReview
+  ["edited original", editedOriginal],
+  ["changed copy", changedCopy],
+  ["false claim", falseClaim],
+  ["imitation", imitation],
+  ["serious concern", seriousConcern],
+  ["unconfirmed concern", unconfirmedConcern],
+  ["unread files", unreadFiles],
+  ["too large", tooLargeForReview],
+  ["unknown source", unknownSource],
+  ["unconfirmed source", unconfirmedSource],
+  ["downloaded packages", downloadedPackages],
+  ["unconfirmed company", unconfirmedCompany],
+  ["name of a company", nameOfCompany],
+  ["unreadable code", unreadableCode],
+  ["missing programs", missingPrograms],
+  ["undescribed danger", unexcusedDangers],
+  ["no description", noDescription],
+  ["other author", otherAuthor],
+  ["no review", noReview]
 ];
 var describeFine = (evidence) => {
   const { owner } = evidence.provenance.source ?? {};
@@ -45147,8 +45191,12 @@ var describeAdmission = ({ subject, behaviour }) => {
   return `${subject.name} ${joinWords2(kindsOf(stated))}, as its description says.`;
 };
 var conclude = (evidence, wellKnownHosts) => {
-  const problems = CHECKS.map((check3) => check3(evidence)).filter((problem) => problem !== null);
-  const [main, ...others] = problems;
+  const found = CHECKS.flatMap(([kind, check3]) => {
+    const problem = check3(evidence);
+    return problem === null ? [] : [{ kind, ...problem }];
+  });
+  const [main, ...others] = found;
+  const { unexcused, excused } = evidence.behaviour;
   const publisher = publisherOf(evidence);
   const mark = findMark(evidence);
   const admission = main === void 0 ? describeAdmission(evidence) : null;
@@ -45160,6 +45208,8 @@ var conclude = (evidence, wellKnownHosts) => {
       ...others.flatMap(({ summary, details }) => [summary, ...details]),
       ...describeEvidence(evidence, wellKnownHosts)
     ],
+    problems: found.map(({ kind }) => kind),
+    dangers: kindsOf([...unexcused, ...excused.stated]),
     ...publisher === null ? {} : { publisher: publisher.name },
     ...mark === null ? {} : { mark },
     ...admission === null ? {} : { admission },
@@ -45233,7 +45283,9 @@ var checkWebsite = Effect_exports.fnUntraced(function* (source) {
   return {
     verdict: "blocked",
     headline: `${host} offers skills under the name of ${original}, but it is another website.`,
-    details: ["Anyone can buy a website with a company's name in it."]
+    details: ["Anyone can buy a website with a company's name in it."],
+    problems: ["imitation"],
+    dangers: []
   };
 });
 var findOfferClaims = (offers) => Array_exports.dedupeWith(
@@ -45248,7 +45300,13 @@ var disprove = Effect_exports.fnUntraced(function* ({ skill, claim }, account) {
   if (!isDisproved(finding)) return null;
   const { verdict, headline, details } = describeFalseClaim(skill, claim);
   const source = `It comes from the GitHub account ${account.login}.`;
-  return { verdict, headline, details: [...details, source] };
+  return {
+    verdict,
+    headline,
+    details: [...details, source],
+    problems: ["false claim"],
+    dangers: []
+  };
 });
 var checkRepository = Effect_exports.fnUntraced(function* (repository, wanted) {
   const files = toFileMap(yield* repository.entries(""));

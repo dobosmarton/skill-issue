@@ -102,9 +102,25 @@ The start page lists up to ten skills that visitors checked in the last six days
 
 On your own computer, reviews use your Claude Code login, and other computers cannot reach the website. With an `AI_GATEWAY_API_KEY`, [another model](#other-models) can review instead.
 
+### For agents
+
+An agent can ask the website too, over [MCP](https://modelcontextprotocol.io). To connect Claude Code to the website on your own computer:
+
+```
+claude mcp add --transport http skill-issue http://127.0.0.1:3000/mcp
+```
+
+It then has three tools. `find_skills` lists what is behind a link, `check_skill` checks exactly one version of it, and `get_key` makes a key for new checks. The plugin is still the better choice in Claude Code, because it stops a skill by itself. The tools only help an agent that asks.
+
+- **Without a key**, an agent can read results from earlier days. Whether something was checked today stays hidden, for the same reason as on the start page.
+- **With a key**, it can start 20 new checks a day. No person has to sign up: the agent makes the key itself, with `get_key` or as `/auth.md` on the website describes it, which follows the [auth.md](https://workos.com/auth-md) standard. A key lasts 90 days. Only its hash is stored, with nothing about who asked for it. To limit new keys, a hash of the address that asked is kept for an hour.
+- **To keep one key**, send it with every request: add `--header "Authorization: Bearer <key>"` to the command above.
+- **The answer** has the colour, the reasons, and the address of the version that was checked. Except for names, it repeats nothing that the skill says about itself, because that could be written to talk the agent into something. The full report is for people, and the answer links to it.
+- What agents check is never listed on the start page.
+
 ### On Vercel
 
-[Vercel](https://vercel.com) can build a website for everyone from this repository without further settings. It serves the page, and one function answers what the page asks.
+[Vercel](https://vercel.com) can build a website for everyone from this repository without further settings. It serves the page, and one function answers what the page and agents ask.
 
 1. Give the project a monthly budget in Vercel's [AI Gateway](https://vercel.com/docs/ai-gateway/observability-and-spend/budgets). This is the only firm limit on what the reviews can cost. It needs no key, because Vercel signs its own projects in.
 2. Create a GitHub token without any permissions. It only reads public repositories.
@@ -113,7 +129,8 @@ On your own computer, reviews use your Claude Code login, and other computers ca
    - A rate limit for paths that start with `/api/`, such as 60 requests in 10 minutes for each IP address.
    - A rule that denies paths that start with `/api` when the header `Sec-Fetch-Site` is missing or is not `same-origin`. Then only the page can ask, and not a script or another website.
    - Bot Protection set to "Challenge", and AI Bots set to "Deny".
-5. Add a free Redis database from [Upstash](https://vercel.com/marketplace/upstash) to the project, and deploy again. It remembers the reports and what to list on the start page. Without it, every copy of the function remembers its own until Vercel stops it.
+   - To let agents in, a rule with the action "Bypass" for the paths in [`src/web/agents/paths.ts`](src/web/agents/paths.ts). An agent cannot pass a test for browsers. These paths have their own limits.
+5. Add a free Redis database from [Upstash](https://vercel.com/marketplace/upstash) to the project, and deploy again. It remembers the reports, what to list on the start page, and the keys of agents. Without it, every copy of the function remembers its own until Vercel stops it.
 
 | Setting                                | Default                      | Meaning                                                                                                                                        |
 | -------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -121,10 +138,12 @@ On your own computer, reviews use your Claude Code login, and other computers ca
 | `AI_GATEWAY_API_KEY`                   | not used on Vercel           | Asks the model that reviews. Without it, Claude Code is asked                                                                                  |
 | `REVIEW_MODEL`                         | `anthropic/claude-haiku-5.5` | The model that reviews. On your own computer, it is only used with an `AI_GATEWAY_API_KEY`                                                     |
 | `QUESTIONS_PER_DAY`                    | 300                          | How often the model may be asked. A check asks 1 to 3 questions, up to about 15 for a very large plugin. After that, there are no more reviews |
+| `AGENT_CHECKS_PER_DAY`                 | 50                           | How many new checks all agents together may start, so that enough is left for people                                                           |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | set by Vercel                | The database from step 5. On your own computer, a folder is used instead                                                                       |
 | `PORT`                                 | 3000, not used on Vercel     | Where the website on your own computer listens                                                                                                 |
 
 - One visitor can look up 40 links and make 30 checks in 10 minutes. Vercel starts more copies of the function when there are many visitors, and stops them again. Every copy counts for itself, visitors as well as `QUESTIONS_PER_DAY`. That is why steps 1 and 4 matter.
+- The new checks and keys of agents are counted in the database, so all copies share these limits: 20 new checks a day for each key, 5 new keys an hour for each address, 100 new keys an hour in all, and `AGENT_CHECKS_PER_DAY`. If the database does not answer, agents get no new checks. To block an agent, delete `agents:` and its number from the database. The log has that number when a key is used up.
 - If the review is missing or a file could not be read, the report is not remembered. Others get it for 1 to 2 minutes, and then the skill is checked again.
 - If every link gets "GitHub did not answer", look in the log. A 401 there means that GitHub no longer accepts `GITHUB_TOKEN`, most often because it has expired. Enter a new one, and deploy again.
 - If the database does not answer, checks still work, but the same skill is checked again more often. The log then says "Reports are not remembered". Upstash deletes a free database that nobody used for about a month.
@@ -176,6 +195,8 @@ Coding agents look up how Effect is really used in a copy of its source, `repos/
 `src/claude-code/` connects the engine to Claude Code: `respond.ts` answers its hooks, `installed-skills.ts` finds the skills on this computer, `claude-process.ts` asks Claude, and `prepare.ts` does the slow work in the background when a session starts.
 
 `src/web/` connects it to the website: `api.ts` describes the API, `link.ts` reads what was pasted, `checks.ts` answers, `report-memory.ts` remembers the reports, `ai-gateway.ts` asks the model, and `github/` reads repositories through GitHub's API. `main.ts` starts it on your own computer and `vercel/main.ts` on Vercel. Both use the same `engine.ts` and `routes.ts`.
+
+`src/web/agents/` answers agents: `tools.ts` describes the tools, `handlers.ts` answers them, `answers.ts` puts a report into words that are safe for an agent, `agents.ts` makes and limits keys, and `sign-up.ts` follows the auth.md standard.
 
 `src/web/page/` is the page itself, built with [React](https://react.dev), [TanStack](https://tanstack.com) Router and Query, [shadcn/ui](https://ui.shadcn.com) and Vite. `page.tsx` sets it up, `place.ts` reads what the address says, `use-answer.ts` asks the API, `words.ts` turns a verdict into words, and `components/` shows them. `sign.tsx` and `halves.tsx` in there draw what a skill says next to what it does: as a whole for green, with a gap for yellow, and slipped apart for red. `components/ui/` holds shadcn's own components, and `style.css` its theme with the colours of the three verdicts.
 

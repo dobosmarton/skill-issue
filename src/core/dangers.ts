@@ -1,25 +1,9 @@
 import type { Contents, TextFile } from "./contents.ts";
 import { cutUp } from "./cut-up.ts";
+import type { DangerKind } from "./danger-kind.ts";
 import { hidesText } from "./hidden-text.ts";
 import { ENV_FILE, KEY_PLACES } from "./key-places.ts";
 import { captured, isLockFile, runnablePart } from "./runnable.ts";
-
-/** Reads as "the skill <kind>". */
-export type DangerKind =
-  | "runs a download"
-  | "runs encoded text"
-  | "deletes files"
-  | "loses git work"
-  | "needs administrator rights"
-  | "skips permission checks"
-  | "runs at startup or on a schedule"
-  | "opens a server to the network"
-  | "touches stored keys"
-  | "sends private files"
-  | "follows text from the internet"
-  | "weakens security settings"
-  | "hides text"
-  | "contains a compiled program";
 
 /** Something that an ordinary user would want to know about before it runs. */
 export type Danger = Readonly<{

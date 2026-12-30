@@ -1,4 +1,5 @@
 import { isReviewed } from "../behaviour.ts";
+import type { DangerKind } from "../danger-kind.ts";
 import { isUnreadable } from "../dangers.ts";
 import type { Danger } from "../dangers.ts";
 import type { Concern } from "../reviewer.ts";
@@ -16,7 +17,7 @@ const MAX_LINES = 5;
 export const describeConcern = ({ what, file }: Concern): string =>
   `${what.replace(/\.$/, "")} (${file ?? "place not confirmed"}).`;
 
-export const kindsOf = (dangers: readonly Danger[]): readonly string[] => [
+export const kindsOf = (dangers: readonly Danger[]): readonly DangerKind[] => [
   ...new Set(dangers.map(({ kind }) => kind)),
 ];
 

@@ -8,6 +8,8 @@ const unknown: Assessment = {
   verdict: "unknown",
   headline: "Nothing shows where pdf comes from.",
   details: [],
+  problems: ["unknown source"],
+  dangers: [],
 };
 
 const pdf: Choice = {

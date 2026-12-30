@@ -9,6 +9,8 @@ const shared = {
   /** Any model that Vercel's AI Gateway offers. */
   model: Config.NonEmptyString("REVIEW_MODEL").pipe(Config.withDefault(HAIKU)),
   questionsPerDay: Config.Int("QUESTIONS_PER_DAY").pipe(Config.withDefault(300)),
+  /** For all agents together, so that enough is left for people. */
+  agentChecksPerDay: Config.Int("AGENT_CHECKS_PER_DAY").pipe(Config.withDefault(50)),
 };
 
 /** Vercel sets both when a database from Upstash is added to the project. */

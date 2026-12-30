@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
+import type { Assessment } from "../src/core/assessment.ts";
 import type { Choice, EarlierCheck, Found, Report } from "../src/web/api.ts";
 import { Page } from "../src/web/page/page.tsx";
 
@@ -25,7 +26,13 @@ export const foundIn = (folder: string, choices: readonly Choice[]): Response =>
 };
 export const found = (...choices: readonly Choice[]): Response => foundIn("", choices);
 export const report = (known: Partial<Report> = {}): Response => {
-  const assessment = { verdict: "unknown", headline: "", details: [] } as const;
+  const assessment: Assessment = {
+    verdict: "unknown",
+    headline: "",
+    details: [],
+    problems: [],
+    dangers: [],
+  };
   const body: Report = { ...PDF, assessment, checkedOn: "2026-12-29", hasOthers: true, ...known };
   return Response.json(body);
 };

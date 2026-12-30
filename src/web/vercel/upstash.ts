@@ -6,7 +6,10 @@ import { Redis } from "effect/persistence";
 type Options = Readonly<{ url: string; token: Redacted.Redacted }>;
 
 /** What comes back depends on the command, so only the one who sends it knows its type. */
-const Answer = Schema.Struct({ result: Schema.Any });
+const Answer = Schema.Union([
+  Schema.Struct({ result: Schema.Any }),
+  Schema.Struct({ error: Schema.String }),
+]);
 
 const toRedisError = (cause: unknown): Redis.RedisError => new Redis.RedisError({ cause });
 
@@ -17,14 +20,16 @@ const make = Effect.fnUntraced(function* ({
   token,
 }: Options): Effect.fn.Return<Redis.Redis["Service"], never, HttpClient.HttpClient | Scope.Scope> {
   const client = (yield* HttpClient.HttpClient).pipe(
-    HttpClient.mapRequest(HttpClientRequest.bearerToken(token)),
-    HttpClient.filterStatusOk
+    HttpClient.mapRequest(HttpClientRequest.bearerToken(token))
   );
   const send: Redis.Redis["Service"]["send"] = (...command) =>
     client.post(url, { body: HttpBody.jsonUnsafe(command) }).pipe(
       Effect.flatMap(HttpClientResponse.schemaBodyJson(Answer)),
-      Effect.map(({ result }) => result),
-      Effect.mapError(toRedisError)
+      Effect.mapError(toRedisError),
+      // Effect has to see this text: it sends a script again that the database forgot.
+      Effect.flatMap((answer) =>
+        "error" in answer ? Effect.fail(toRedisError(answer.error)) : Effect.succeed(answer.result)
+      )
     );
   return yield* Redis.make({ send, connect: noConnection, subscribe: () => noConnection });
 });

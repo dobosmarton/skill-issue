@@ -1,21 +1,19 @@
 import assert from "node:assert/strict";
 import { it } from "@effect/vitest";
-import { ConfigProvider, Effect, Layer, Option, Schema } from "effect";
+import { ConfigProvider, Effect, Option, Schema } from "effect";
 import { Found } from "../src/web/api.ts";
 import type { Choice } from "../src/web/api.ts";
 import { publicSettings } from "../src/web/settings.ts";
-import { vercelFunction } from "../src/web/vercel/function.ts";
-import { memoryLimiter } from "../src/web/visitor-limits.ts";
 import { createWorld, inFolder, skill } from "./fixture.ts";
 import type { World } from "./fixture.ts";
-import { checksIn, loseFiles } from "./website-fixture.ts";
+import { loseFiles, startFunction } from "./website-fixture.ts";
 
 const FINDS_ALLOWED = 40;
 
 type Ask = (path: string, query: Record<string, string>, visitor?: string) => Promise<Response>;
 
 const start = (world: World): Ask => {
-  const { fetch } = vercelFunction(checksIn(world).pipe(Layer.provideMerge(memoryLimiter)));
+  const { fetch } = startFunction(world);
   return (path, query, visitor = "203.0.113.7") =>
     fetch(
       new Request(`https://skill-issue.example/api/${path}?${new URLSearchParams(query)}`, {

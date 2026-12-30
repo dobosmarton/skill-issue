@@ -1,4 +1,4 @@
-import type { Assessment } from "../assessment.ts";
+import type { Assessment, ProblemKind } from "../assessment.ts";
 import { isReviewed } from "../behaviour.ts";
 import { joinWords } from "../wording.ts";
 import {
@@ -34,26 +34,26 @@ import {
 } from "./source-problems.ts";
 
 /** Everything that keeps a skill from being green: what can make it red first. */
-const CHECKS: readonly Check[] = [
-  editedOriginal,
-  changedCopy,
-  falseClaim,
-  imitation,
-  seriousConcern,
-  unconfirmedConcern,
-  unreadFiles,
-  tooLargeForReview,
-  unknownSource,
-  unconfirmedSource,
-  downloadedPackages,
-  unconfirmedCompany,
-  nameOfCompany,
-  unreadableCode,
-  missingPrograms,
-  unexcusedDangers,
-  noDescription,
-  otherAuthor,
-  noReview,
+const CHECKS: readonly (readonly [ProblemKind, Check])[] = [
+  ["edited original", editedOriginal],
+  ["changed copy", changedCopy],
+  ["false claim", falseClaim],
+  ["imitation", imitation],
+  ["serious concern", seriousConcern],
+  ["unconfirmed concern", unconfirmedConcern],
+  ["unread files", unreadFiles],
+  ["too large", tooLargeForReview],
+  ["unknown source", unknownSource],
+  ["unconfirmed source", unconfirmedSource],
+  ["downloaded packages", downloadedPackages],
+  ["unconfirmed company", unconfirmedCompany],
+  ["name of a company", nameOfCompany],
+  ["unreadable code", unreadableCode],
+  ["missing programs", missingPrograms],
+  ["undescribed danger", unexcusedDangers],
+  ["no description", noDescription],
+  ["other author", otherAuthor],
+  ["no review", noReview],
 ];
 
 const describeFine = (evidence: Evidence): string => {
@@ -73,8 +73,12 @@ const describeAdmission = ({ subject, behaviour }: Evidence): string | null => {
  * or dangerous that its description leaves out, and when all of that could be checked.
  */
 export const conclude = (evidence: Evidence, wellKnownHosts: ReadonlySet<string>): Assessment => {
-  const problems = CHECKS.map((check) => check(evidence)).filter((problem) => problem !== null);
-  const [main, ...others] = problems;
+  const found = CHECKS.flatMap(([kind, check]) => {
+    const problem = check(evidence);
+    return problem === null ? [] : [{ kind, ...problem }];
+  });
+  const [main, ...others] = found;
+  const { unexcused, excused } = evidence.behaviour;
   const publisher = publisherOf(evidence);
   const mark = findMark(evidence);
   const admission = main === undefined ? describeAdmission(evidence) : null;
@@ -86,6 +90,8 @@ export const conclude = (evidence: Evidence, wellKnownHosts: ReadonlySet<string>
       ...others.flatMap(({ summary, details }) => [summary, ...details]),
       ...describeEvidence(evidence, wellKnownHosts),
     ],
+    problems: found.map(({ kind }) => kind),
+    dangers: kindsOf([...unexcused, ...excused.stated]),
     ...(publisher === null ? {} : { publisher: publisher.name }),
     ...(mark === null ? {} : { mark }),
     ...(admission === null ? {} : { admission }),

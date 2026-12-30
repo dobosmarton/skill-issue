@@ -5,7 +5,7 @@ import { HttpApiBuilder } from "effect/http-api";
 import { RateLimiter } from "effect/persistence";
 import { Api } from "./api.ts";
 import { Checks, rememberReport } from "./checks.ts";
-import { takeTurn } from "./visitor-limits.ts";
+import { takeTurn, visitorOf } from "./visitor-limits.ts";
 
 /** Only Vercel's network reads this header, and it takes it out of the answer. */
 const SHARED_CACHE = "Vercel-CDN-Cache-Control";
@@ -32,13 +32,13 @@ export const apiHandlers = HttpApiBuilder.group(
     return handlers.handleAll({
       health: () => Effect.void,
       find: ({ query, request }) =>
-        takeTurn(limiter, "find", request).pipe(
+        takeTurn(limiter, "find", visitorOf(request)).pipe(
           Effect.andThen(checks.find(query.link)),
           Effect.tapDefect(Effect.logError)
         ),
       check: ({ query, request }) =>
-        takeTurn(limiter, "check", request).pipe(
-          Effect.andThen(checks.check(query)),
+        takeTurn(limiter, "check", visitorOf(request)).pipe(
+          Effect.andThen(checks.check(query, "visitor")),
           Effect.tap((report) => shareFor(rememberReport(report))),
           Effect.tapDefect(Effect.logError)
         ),

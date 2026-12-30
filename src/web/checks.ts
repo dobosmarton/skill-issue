@@ -21,6 +21,9 @@ import { ReportMemory } from "./report-memory.ts";
 
 type Services = InspectionServices | ReportMemory;
 type Checking<A, E = LinkProblem> = Effect.fn.Return<A, E, Services>;
+/** An agent can ask without the protection that the page has against bots. */
+type Asker = "visitor" | "agent";
+type Question = Readonly<{ target: Target; asker: Asker }>;
 type RepositoryLink = Extract<Link, { kind: "repository" }>;
 
 /** A check mostly waits for others. The limit is there for the memory that its files take. */
@@ -70,6 +73,8 @@ const resolve = Effect.fnUntraced(function* (
 const warnAboutFork = (assessment: Assessment, repo: string): Assessment => ({
   verdict: "blocked",
   headline: `This link does not lead to a version that github.com/${repo} published.`,
+  problems: ["version from a fork", ...assessment.problems],
+  dangers: assessment.dangers,
   details: [
     "None of its branches or tags contain this version. GitHub also shows versions from other people's forks under this address.",
     assessment.headline,
@@ -133,16 +138,18 @@ const isComplete = ({ assessment }: Report): boolean =>
 
 const keepForEveryone = Effect.fnUntraced(function* (
   report: Report,
-  { isPublished }: Version
+  { isPublished }: Version,
+  asker: Asker
 ): Checking<void, never> {
   if (!isComplete(report)) return;
   const memory = yield* ReportMemory;
   yield* memory.keep(report);
-  // Nobody should find a stranger's version in the list under a well-known name.
-  if (isPublished) yield* memory.addToList(report);
+  // Nobody should find a stranger's version in the list under a well-known name, and no program
+  // should be able to put something on the start page.
+  if (isPublished && asker === "visitor") yield* memory.addToList(report);
 });
 
-const makeReport = Effect.fnUntraced(function* (target: Target): Checking<Report> {
+const makeReport = Effect.fnUntraced(function* ({ target, asker }: Question): Checking<Report> {
   const { repo, folder, kind } = target;
   const version = yield* resolve(repo, target.commit);
   const offers = yield* readOffers(repo, version.commit);
@@ -160,13 +167,19 @@ const makeReport = Effect.fnUntraced(function* (target: Target): Checking<Report
     checkedOn: yield* today,
     hasOthers: offers.length > 1,
   };
-  yield* keepForEveryone(report, version);
+  yield* keepForEveryone(report, version, asker);
   return report;
 });
 
-const check = Effect.fnUntraced(function* (target: Target): Checking<Report> {
+const check = Effect.fnUntraced(function* (question: Question): Checking<Report> {
+  const remembered = yield* (yield* ReportMemory).find(question.target);
+  return remembered ?? (yield* makeReport(question));
+});
+
+/** Whoever asks for this again and again must not learn when somebody else checks it. */
+const recall = Effect.fnUntraced(function* (target: Target): Checking<Report | null, never> {
   const remembered = yield* (yield* ReportMemory).find(target);
-  return remembered ?? (yield* makeReport(target));
+  return remembered?.checkedOn === (yield* today) ? null : remembered;
 });
 
 /** How long a report is given to others without looking it up in the shared memory. */
@@ -186,13 +199,16 @@ const make = Effect.gen(function* () {
   ): Effect.Effect<A, LinkProblem> =>
     asked.pipe(Semaphore.withPermit(places), Effect.provideContext(services));
 
-  const reports = yield* Cache.makeWith((target: Target) => answer(check(target)), {
+  const reports = yield* Cache.makeWith((question: Question) => answer(check(question)), {
     capacity: MAX_REMEMBERED,
     timeToLive: rememberFor,
   });
   return {
     find: (pasted: string): Effect.Effect<Found, LinkProblem> => answer(find(pasted)),
-    check: (target: Target): Effect.Effect<Report, LinkProblem> => Cache.get(reports, target),
+    check: (target: Target, asker: Asker): Effect.Effect<Report, LinkProblem> =>
+      Cache.get(reports, { target, asker }),
+    recall: (target: Target): Effect.Effect<Report | null> =>
+      recall(target).pipe(Effect.provideContext(services)),
     earlier: (yield* ReportMemory).earlier,
   };
 });
@@ -202,7 +218,9 @@ export class Checks extends Context.Service<
   Checks,
   {
     readonly find: (pasted: string) => Effect.Effect<Found, LinkProblem>;
-    readonly check: (target: Target) => Effect.Effect<Report, LinkProblem>;
+    readonly check: (target: Target, asker: Asker) => Effect.Effect<Report, LinkProblem>;
+    /** What is remembered from an earlier day, without checking anything. */
+    readonly recall: (target: Target) => Effect.Effect<Report | null>;
     readonly earlier: Effect.Effect<readonly EarlierCheck[]>;
   }
 >()("skill-issue/web/Checks") {

@@ -6,46 +6,15 @@ import { Persistence } from "effect/persistence";
 import { TestClock } from "effect/testing";
 import type { Review, ReviewRequest } from "../src/core/reviewer.ts";
 import { Report } from "../src/web/api.ts";
+import { Checks } from "../src/web/checks.ts";
+import { targetOf } from "../src/web/page/place.ts";
 import { ReportMemory } from "../src/web/report-memory.ts";
 import { createWorld, HARMLESS, skill } from "./fixture.ts";
-import { loseFiles, openWebsite, publishFork, reportOn } from "./website-fixture.ts";
-
-type Storage = Layer.Layer<Persistence.Persistence>;
-type Store = Persistence.BackingPersistence["Service"];
+import { lastingStorage, storageThat } from "./storage-fixture.ts";
+import type { Storage } from "./storage-fixture.ts";
+import { checksIn, loseFiles, openWebsite, publishFork, reportOn } from "./website-fixture.ts";
 
 const DAY = Duration.toMillis("1 day");
-
-const storageWith = (make: Store["make"]): Storage =>
-  Persistence.layer.pipe(Layer.provide(Layer.succeed(Persistence.BackingPersistence, { make })));
-
-const storageThat = (answers: Effect.Effect<never, Persistence.PersistenceError>): Storage =>
-  storageWith(() =>
-    Effect.succeed({
-      get: () => answers,
-      getMany: () => answers,
-      set: () => answers,
-      setMany: () => answers,
-      remove: () => answers,
-      clear: answers,
-    })
-  );
-
-/** Outlives the website, and others can write to it while its answer is on the way. */
-const lastingStorage: Effect.Effect<Storage, never, Scope.Scope> = Layer.build(
-  Persistence.layerBackingMemory
-).pipe(
-  Effect.map(Context.get(Persistence.BackingPersistence)),
-  Effect.map((database) =>
-    storageWith((storeId) =>
-      database.make(storeId).pipe(
-        Effect.map((store) => ({
-          ...store,
-          getMany: (keys) => store.getMany(keys).pipe(Effect.tap(Effect.yieldNow)),
-        }))
-      )
-    )
-  )
-);
 
 /** Starts one more copy of the website's memory. */
 const startCopy = (
@@ -217,6 +186,40 @@ it.effect("memory: after a restart, a skill is not reviewed again", () =>
     assert.deepEqual(yield* website.earlier, [
       { repo, commit, folder, kind, name, verdict: "verified" },
     ]);
+  })
+);
+
+const openChecks = (
+  ...options: Parameters<typeof checksIn>
+): Effect.Effect<Checks["Service"], Error, Scope.Scope> =>
+  Layer.build(checksIn(...options)).pipe(Effect.map(Context.get(Checks)));
+
+it.effect("memory: nobody can find out from an old report what was checked today", () =>
+  Effect.gen(function* () {
+    const world = createWorld();
+    world.publish("someone/tools", { "SKILL.md": skill("handy") });
+    const storage = yield* lastingStorage;
+    const report = yield* (yield* openWebsite(world, storage)).check("someone/tools");
+    const checks = yield* openChecks(world, storage);
+    assert.equal(yield* checks.recall(report), null);
+    yield* TestClock.adjust("1 day");
+    assert.deepEqual(yield* checks.recall(report), report);
+  })
+);
+
+it.effect("memory: what an agent checks is remembered, but is not in the list", () =>
+  Effect.gen(function* () {
+    const world = createWorld();
+    world.publish("someone/tools", { "SKILL.md": skill("handy") });
+    const storage = yield* lastingStorage;
+    const website = yield* openWebsite(world, storage);
+    const [choice] = yield* website.find("someone/tools");
+    assert.ok(choice);
+    const checks = yield* openChecks(world, storage);
+    yield* checks.check(targetOf(choice), "agent");
+    yield* TestClock.adjust("1 day");
+    assert.equal((yield* checks.recall(targetOf(choice)))?.name, "handy");
+    assert.deepEqual(yield* website.earlier, []);
   })
 );
 

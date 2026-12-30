@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import type { SelfDescription } from "./claims.ts";
+import { DangerKind } from "./danger-kind.ts";
 import type { FileMap } from "./skill-files.ts";
 
 /** Where the installer says a skill came from. It is a lead to check, never proof. */
@@ -24,6 +25,31 @@ export type Subject = Readonly<{
 export const Verdict = Schema.Literals(["verified", "unknown", "blocked"]);
 export type Verdict = typeof Verdict.Type;
 
+/** Every reason why a skill can fail to be green. */
+export const ProblemKind = Schema.Literals([
+  "edited original",
+  "changed copy",
+  "false claim",
+  "imitation",
+  "serious concern",
+  "unconfirmed concern",
+  "unread files",
+  "too large",
+  "unknown source",
+  "unconfirmed source",
+  "downloaded packages",
+  "unconfirmed company",
+  "name of a company",
+  "unreadable code",
+  "missing programs",
+  "undescribed danger",
+  "no description",
+  "other author",
+  "no review",
+  "version from a fork",
+]);
+export type ProblemKind = typeof ProblemKind.Type;
+
 /**
  * Says that a company named by the skill did not publish it, or may not have. Shown with every
  * verdict, also when nothing else is wrong.
@@ -39,6 +65,10 @@ export const Assessment = Schema.Struct({
   verdict: Verdict,
   headline: Schema.String,
   details: Schema.Array(Schema.String),
+  /** The same reasons without any text that comes from the skill. The most important one is first. */
+  problems: Schema.Array(ProblemKind),
+  /** What it can do that is dangerous, also when its description says so. */
+  dangers: Schema.Array(DangerKind),
   /** The company that published all of the skill's own files. Absent when that is not proven. */
   publisher: Schema.optionalKey(Schema.String),
   mark: Schema.optionalKey(Mark),

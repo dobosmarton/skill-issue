@@ -6,9 +6,9 @@ import { it } from "@effect/vitest";
 import { Context, Effect, Layer } from "effect";
 import { HttpServer } from "effect/http";
 import { website } from "../src/web/server.ts";
-import { memoryLimiter, toVisitor } from "../src/web/visitor-limits.ts";
+import { toVisitor } from "../src/web/visitor-limits.ts";
 import { createWorld, writeFiles } from "./fixture.ts";
-import { checksIn } from "./website-fixture.ts";
+import { servicesIn } from "./website-fixture.ts";
 
 it.live("the page is served with a policy that keeps other sites out", () =>
   Effect.gen(function* () {
@@ -16,10 +16,7 @@ it.live("the page is served with a policy that keeps other sites out", () =>
     writeFiles(pageDir, { "index.html": "<h1>Page</h1>" });
     const anyFreePort = 0;
     const context = yield* Layer.build(
-      website(anyFreePort, pageDir).pipe(
-        Layer.provide(checksIn(createWorld())),
-        Layer.provide(memoryLimiter)
-      )
+      website(anyFreePort, pageDir).pipe(Layer.provide(servicesIn(createWorld())))
     );
     const address = HttpServer.formatAddress(Context.get(context, HttpServer.HttpServer).address);
     const get = (path: string): Effect.Effect<Response> =>
@@ -30,6 +27,9 @@ it.live("the page is served with a policy that keeps other sites out", () =>
     const policy = response.headers.get("content-security-policy") ?? "";
     assert.match(policy, /default-src 'none'.*frame-ancestors 'none'/);
     assert.equal((yield* get("/api/health")).status, 204);
+    const guide = yield* get("/auth.md");
+    const text = yield* Effect.promise(() => guide.text());
+    assert.ok(text.includes(`MCP server: ${address}/mcp`));
   })
 );
 

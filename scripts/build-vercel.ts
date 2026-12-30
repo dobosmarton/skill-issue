@@ -9,6 +9,7 @@ import { Config, Effect, FileSystem } from "effect";
 import { FetchHttpClient } from "effect/http";
 import type { PlatformError } from "effect/PlatformError";
 import { downloadTranco } from "../src/core/proof/tranco.ts";
+import { AGENT_PATHS } from "../src/web/agents/paths.ts";
 import { SECURITY_HEADERS } from "../src/web/security-headers.ts";
 import { publicSettings, vercelBuildToken } from "../src/web/settings.ts";
 import { buildPage, buildServer, ROOT } from "./website-parts.ts";
@@ -16,13 +17,19 @@ import { buildPage, buildServer, ROOT } from "./website-parts.ts";
 const OUTPUT = join(ROOT, ".vercel", "output");
 const FUNCTION = join(OUTPUT, "functions", "api.func");
 
-/** Vercel serves the page itself, and asks the function about everything under /api. */
+const agentRoutes = Object.values(AGENT_PATHS).map((path) => ({
+  src: path.replaceAll(".", "\\."),
+  dest: "/api",
+}));
+
+/** Vercel serves the page itself. The function answers what the page and agents ask. */
 const SITE = {
   version: 3,
   routes: [
     { src: "/(.*)", headers: SECURITY_HEADERS, continue: true },
     { handle: "filesystem" },
     { src: "/api/(.*)", dest: "/api" },
+    ...agentRoutes,
   ],
 };
 

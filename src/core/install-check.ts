@@ -35,6 +35,8 @@ export const checkWebsite = Effect.fnUntraced(function* (
     verdict: "blocked",
     headline: `${host} offers skills under the name of ${original}, but it is another website.`,
     details: ["Anyone can buy a website with a company's name in it."],
+    problems: ["imitation"],
+    dangers: [],
   };
 });
 
@@ -57,7 +59,13 @@ const disprove = Effect.fnUntraced(function* (
   if (!isDisproved(finding)) return null;
   const { verdict, headline, details } = describeFalseClaim(skill, claim);
   const source = `It comes from the GitHub account ${account.login}.`;
-  return { verdict, headline, details: [...details, source] };
+  return {
+    verdict,
+    headline,
+    details: [...details, source],
+    problems: ["false claim"],
+    dangers: [],
+  };
 });
 
 /** Finds the first impostor among the skills an install command would add from a repository. */
