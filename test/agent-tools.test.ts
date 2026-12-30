@@ -22,9 +22,11 @@ type Protocol = Parameters<typeof McpClient.layerHttp>[0]["protocol"];
 type Result = McpSchema.CallToolResult;
 type Call = (name: string, args: object) => Effect.Effect<Result, Error>;
 
+type Website = Pick<VercelFunction, "fetch">;
+
 /** Connects a real MCP client to the function, without a network. */
 const connect = Effect.fnUntraced(function* (
-  { fetch }: VercelFunction,
+  { fetch }: Website,
   headers: Headers = {},
   protocol: Protocol = McpProtocol.v2026_07_28
 ): Effect.fn.Return<Call, Error, Scope.Scope> {
@@ -84,25 +86,44 @@ const findNotes = Effect.fnUntraced(function* (call: Call): Effect.fn.Return<Tar
   return { repo, commit, folder, kind };
 });
 
-it.live.each([
+const VERSIONS = [
   { version: "2026-07-28", protocol: McpProtocol.v2026_07_28 },
   { version: "2025-11-25", protocol: McpProtocol.v2025_11_25 },
   { version: "2025-06-18", protocol: McpProtocol.v2025_06_18 },
-])("mcp $version: an agent finds a skill and checks exactly that version", ({ protocol }) =>
+];
+
+it.live.each(VERSIONS)(
+  "mcp $version: an agent finds a skill and checks exactly that version",
+  ({ protocol }) =>
+    Effect.gen(function* () {
+      const call = yield* connectWithKey(startFunction(publishNotes()), protocol);
+      const target = yield* findNotes(call);
+      const result = yield* call("check_skill", target);
+      const answer = read(CheckResult, result);
+      assert.deepEqual(result.structuredContent, answer);
+      assert.equal(answer.colour, "green");
+      assert.deepEqual(answer.checked, target);
+      assert.deepEqual(answer.reasons, []);
+      assert.match(
+        answer.install_from,
+        /^https:\/\/github\.com\/someone\/skills\/tree\/[0-9a-f]{40}\/skills\/notes$/
+      );
+      assert.ok(answer.report.startsWith(`${WEBSITE}/?repo=someone%2Fskills&commit=`));
+    })
+);
+
+it.live.each(VERSIONS)("mcp $version: any running copy of the website can answer", ({ protocol }) =>
   Effect.gen(function* () {
-    const call = yield* connectWithKey(startFunction(publishNotes()), protocol);
-    const target = yield* findNotes(call);
-    const result = yield* call("check_skill", target);
-    const answer = read(CheckResult, result);
-    assert.deepEqual(result.structuredContent, answer);
-    assert.equal(answer.colour, "green");
-    assert.deepEqual(answer.checked, target);
-    assert.deepEqual(answer.reasons, []);
-    assert.match(
-      answer.install_from,
-      /^https:\/\/github\.com\/someone\/skills\/tree\/[0-9a-f]{40}\/skills\/notes$/
-    );
-    assert.ok(answer.report.startsWith(`${WEBSITE}/?repo=someone%2Fskills&commit=`));
+    const world = publishNotes();
+    const copies = [startFunction(world), startFunction(world), startFunction(world)];
+    // Every question goes to another copy, as it can on Vercel.
+    const fetch: Website["fetch"] = (request) => {
+      const next = copies.shift() ?? assert.fail("there is no copy");
+      copies.push(next);
+      return next.fetch(request);
+    };
+    const call = yield* connect({ fetch }, {}, protocol);
+    assert.deepEqual(yield* findNotes(call), yield* findNotes(call));
   })
 );
 
@@ -185,23 +206,39 @@ it.live("mcp: a link that leads nowhere is explained", () =>
   })
 );
 
+/** Sends one message without a client. */
+const send = (body: object, headers: Headers): Effect.Effect<Response> =>
+  Effect.promise(() =>
+    startFunction(createWorld()).fetch(
+      new Request(`${WEBSITE}/mcp`, {
+        method: "POST",
+        headers: {
+          ...VISITOR,
+          accept: "application/json, text/event-stream",
+          "content-type": "application/json",
+          ...headers,
+        },
+        body: JSON.stringify(body),
+      })
+    )
+  );
+
+it.live("mcp: an app can go on with a session from before the last deployment", () =>
+  Effect.gen(function* () {
+    const question = { jsonrpc: "2.0", id: 1, method: "tools/list" };
+    const response = yield* send(question, {
+      "mcp-protocol-version": "2025-11-25",
+      "mcp-session-id": "from-another-copy",
+      "content-length": String(JSON.stringify(question).length),
+    });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("mcp-session-id"), null);
+    assert.match(yield* Effect.promise(() => response.text()), /find_skills/);
+  })
+);
+
 it.live("mcp: a website cannot use it from a visitor's browser", () =>
   Effect.gen(function* () {
-    const { fetch } = startFunction(createWorld());
-    const response = yield* Effect.promise(() =>
-      fetch(
-        new Request(`${WEBSITE}/mcp`, {
-          method: "POST",
-          headers: {
-            ...VISITOR,
-            origin: "https://other.example",
-            accept: "application/json, text/event-stream",
-            "content-type": "application/json",
-          },
-          body: "{}",
-        })
-      )
-    );
-    assert.equal(response.status, 403);
+    assert.equal((yield* send({}, { origin: "https://other.example" })).status, 403);
   })
 );

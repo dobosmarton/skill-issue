@@ -24,6 +24,7 @@ Run `npm run build` after every change in `src/` or `data/`, and `npm run check`
 - Except for names, an answer never repeats text from a skill: no description, headline, detail or line of code. Say it in our own words in `answers.ts`, and pass every name through `toPlainName`. A new reason needs a `ProblemKind`.
 - Without a key, an agent only gets results from earlier days, and the same refusal whether or not something was checked today.
 - These addresses are open to bots. New checks and new keys are counted in `agents.ts`, for all copies of the website together, and everything else in `visitor-limits.ts`. Nothing from here gets on the start page.
+- On Vercel, every question can reach another running copy of the website, and most apps still speak a version of MCP with sessions, which only one copy knows. `src/web/vercel/any-copy.ts` makes up for that. Test changes with all three versions and more than one copy.
 
 ## Reference repositories
 

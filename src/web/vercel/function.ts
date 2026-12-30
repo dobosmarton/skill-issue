@@ -5,6 +5,7 @@ import type { Agents } from "../agents/agents.ts";
 import { agentRoutes } from "../agents/routes.ts";
 import type { Checks } from "../checks.ts";
 import { apiRoutes } from "../routes.ts";
+import { answerFromAnyCopy } from "./any-copy.ts";
 
 /** Vercel writes this header itself, so a visitor cannot make up another address. */
 const VISITOR = "x-forwarded-for";
@@ -34,5 +35,5 @@ export const vercelFunction = <E>(services: Layer.Layer<Services, E>): VercelFun
     disableLogger: true,
     middleware: findVisitor,
   });
-  return { fetch: (request) => handler(request), ready };
+  return { fetch: answerFromAnyCopy((request) => handler(request)), ready };
 };

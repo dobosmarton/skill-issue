@@ -196,7 +196,7 @@ Coding agents look up how Effect is really used in a copy of its source, `repos/
 
 `src/web/` connects it to the website: `api.ts` describes the API, `link.ts` reads what was pasted, `checks.ts` answers, `report-memory.ts` remembers the reports, `ai-gateway.ts` asks the model, and `github/` reads repositories through GitHub's API. `main.ts` starts it on your own computer and `vercel/main.ts` on Vercel. Both use the same `engine.ts` and `routes.ts`.
 
-`src/web/agents/` answers agents: `tools.ts` describes the tools, `handlers.ts` answers them, `answers.ts` puts a report into words that are safe for an agent, `agents.ts` makes and limits keys, and `sign-up.ts` follows the auth.md standard.
+`src/web/agents/` answers agents: `tools.ts` describes the tools, `handlers.ts` answers them, `answers.ts` puts a report into words that are safe for an agent, `agents.ts` makes and limits keys, and `sign-up.ts` follows the auth.md standard. On Vercel, `vercel/any-copy.ts` lets every running copy answer apps that speak an older version of MCP.
 
 `src/web/page/` is the page itself, built with [React](https://react.dev), [TanStack](https://tanstack.com) Router and Query, [shadcn/ui](https://ui.shadcn.com) and Vite. `page.tsx` sets it up, `place.ts` reads what the address says, `use-answer.ts` asks the API, `words.ts` turns a verdict into words, and `components/` shows them. `sign.tsx` and `halves.tsx` in there draw what a skill says next to what it does: as a whole for green, with a gap for yellow, and slipped apart for red. `components/ui/` holds shadcn's own components, and `style.css` its theme with the colours of the three verdicts.
 
