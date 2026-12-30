@@ -1,7 +1,7 @@
 {
   "name": "skill-issue",
   "version": "0.1.0",
-  "description": "Checks who really published a skill and whether it does what it says, before it runs.",
+  "description": "Checks who really published a skill and whether it does what it says, before it runs. Looks up the publisher on the internet, and sends the skill's files to Claude for a review.",
   "license": "MIT",
   "keywords": ["security", "skills", "supply-chain"]
 }
