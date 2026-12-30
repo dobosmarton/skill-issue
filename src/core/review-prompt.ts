@@ -45,18 +45,14 @@ export const REVIEW_JSON_SCHEMA = {
   },
 };
 
-const explainPart = ({ number, of }: ReviewRequest["part"]): readonly string[] => {
-  if (of === 1) return [];
-  return [
-    `These are only some of its files (part ${number} of ${of}). The others are reviewed separately, so missing files are not a concern.`,
-  ];
-};
+/** Without this, a model objects to code that it cannot see. */
+const NOT_WHOLE = `You do not see all of this skill. Large files are cut into pieces, and files that are not text are left out. Everything that is not here is checked separately, so a file that is missing or cut off is not a concern. When there is nothing here but the code of well-known libraries, leave "summary" empty.`;
 
-export const reviewPrompt = ({ name, descriptions, texts, part }: ReviewRequest): string => {
+export const reviewPrompt = ({ name, descriptions, texts, isWhole }: ReviewRequest): string => {
   const { marker, wrap } = markUntrusted();
   const files = texts.map(({ path, text }) => `=== FILE ${marker}: ${path}\n${text}`);
   return [
-    ...explainPart(part),
+    ...(isWhole ? [] : [NOT_WHOLE]),
     wrap([
       `Skill: ${name}`,
       "Description shown to the user:",

@@ -64,6 +64,15 @@ export const unreadFiles: Check = (evidence) => {
   return questioned(evidence, isReadable ? "not all of it could be read" : "it could not be read");
 };
 
+/** An established company's skill may run without a review, so also without a complete one. */
+export const tooLargeForReview: Check = (evidence) => {
+  const { tooLarge } = evidence.behaviour;
+  if (tooLarge.length === 0 || publisherOf(evidence) !== null) return null;
+  return questioned(evidence, "it is too large to review completely", [
+    `Nobody has looked closely at ${listSome(tooLarge)}.`,
+  ]);
+};
+
 export const missingPrograms: Check = (evidence) => {
   const { missing } = evidence.behaviour;
   if (missing.length === 0) return null;

@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Clock, Effect } from "effect";
 import type { FileSystem } from "effect";
 import type { Subject } from "./assessment.ts";
 import { readContents } from "./contents.ts";
@@ -10,7 +10,7 @@ import { findFacts } from "./facts.ts";
 import type { Facts } from "./facts.ts";
 import { findMissingFiles } from "./missing-files.ts";
 import { Reviewer } from "./reviewer.ts";
-import type { Excused, Review } from "./reviewer.ts";
+import type { Excused, Review, ReviewRequest } from "./reviewer.ts";
 
 /** What a skill does, as far as its files and a review of them show. */
 export type Behaviour = Readonly<{
@@ -21,6 +21,8 @@ export type Behaviour = Readonly<{
   /** Programs that it runs, but does not contain. */
   missing: readonly string[];
   unread: readonly UnreadFile[];
+  /** Files that no review has room for. */
+  tooLarge: readonly string[];
   /** Whether there was anything to review at all. */
   isReadable: boolean;
   /** False when some file could not be read, so nobody knows all that it does. */
@@ -35,6 +37,8 @@ type Described = Pick<Subject, "name" | "self">;
 type Reviewed = Pick<Behaviour, "reviews" | "unreviewedFiles">;
 
 const REVIEWS_AT_ONCE = 4;
+/** The plugin has two minutes for a whole check. What is unanswered by then stays unreviewed. */
+const REVIEW_TIME_MS = 90_000;
 /** More dangerous lines than this are no longer something that a description can explain. */
 const MAX_EXCUSED = 12;
 
@@ -46,28 +50,36 @@ export const isReviewed = ({ isReadable, unreviewedFiles }: Behaviour): boolean 
 const describe = ({ self }: Described): readonly string[] =>
   self.map((one) => `${one.name}: ${one.description ?? "(no description)"}`);
 
+/** Null when there is no answer before the deadline. */
+const reviewPart = Effect.fnUntraced(function* (
+  request: ReviewRequest,
+  deadline: number
+): Effect.fn.Return<Review | null, never, Reviewer> {
+  const reviewer = yield* Reviewer;
+  const timeLeft = deadline - (yield* Clock.currentTimeMillis);
+  return yield* reviewer.review(request).pipe(
+    Effect.timeout(Math.max(timeLeft, 0)),
+    Effect.orElseSucceed(() => null)
+  );
+});
+
 const reviewParts = Effect.fnUntraced(function* (
   described: Described,
-  parts: Contents["parts"]
+  { parts, unread }: Contents
 ): Effect.fn.Return<Reviewed, never, Reviewer> {
-  const reviewer = yield* Reviewer;
+  const { name } = described;
   const descriptions = describe(described);
+  const isWhole = parts.length === 1 && unread.length === 0;
+  const deadline = (yield* Clock.currentTimeMillis) + REVIEW_TIME_MS;
   const answers = yield* Effect.forEach(
     parts,
-    (texts, index) =>
-      reviewer
-        .review({
-          name: described.name,
-          descriptions,
-          texts,
-          part: { number: index + 1, of: parts.length },
-        })
-        .pipe(Effect.orElseSucceed(() => null)),
+    (texts) => reviewPart({ name, descriptions, texts, isWhole }, deadline),
     { concurrency: REVIEWS_AT_ONCE }
   );
+  const unanswered = parts.filter((_, index) => answers[index] === null).flat();
   return {
     reviews: answers.filter((answer) => answer !== null),
-    unreviewedFiles: parts.filter((_, index) => answers[index] === null).flat().length,
+    unreviewedFiles: new Set(unanswered.map(({ path }) => path)).size,
   };
 });
 
@@ -93,7 +105,7 @@ export const study = Effect.fnUntraced(function* (
   const contents = yield* readContents(source);
   const dangers = findDangers(contents);
   const [reviewed, excused] = yield* Effect.all(
-    [reviewParts(described, contents.parts), findExcused(described, dangers)],
+    [reviewParts(described, contents), findExcused(described, dangers)],
     { concurrency: "unbounded" }
   );
   const known = new Set([...excused.stated, ...excused.mentioned]);
@@ -104,6 +116,7 @@ export const study = Effect.fnUntraced(function* (
     excused,
     missing: findMissingFiles(contents.texts, source.paths),
     unread: contents.unread,
+    tooLarge: contents.tooLarge,
     isReadable: contents.parts.length > 0,
     isFullyRead: contents.isFullyRead,
   };

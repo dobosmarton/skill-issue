@@ -1,5 +1,6 @@
 import { Array as Arr, Effect } from "effect";
 import type { FileSystem } from "effect";
+import { cutUp } from "./cut-up.ts";
 import type { ReadError } from "./errors.ts";
 import { isSkillFile } from "./skill-path.ts";
 
@@ -24,15 +25,17 @@ export type FileSource = Readonly<{
 export type Contents = Readonly<{
   /** Every readable file, whether or not there is room to review it. */
   texts: readonly TextFile[];
-  /** The files to review, in parts that each fit in one review. */
+  /** The files to review, in parts that each fit in one review. Large files are in pieces. */
   parts: readonly (readonly TextFile[])[];
+  /** Files that were read, but that no review has room for. */
+  tooLarge: readonly string[];
   /** Compiled programs, recognised by their first bytes. */
   programs: readonly string[];
   /** Files left out of the review, with the reason. These are always reported. */
   unread: readonly UnreadFile[];
   /**
    * False when a file could not be read at all, or when there is nothing to review. The skill can
-   * then hold anything. A file that was read but did not fit in the review does not count.
+   * then hold anything. A file that is only too large for a review does not count.
    */
   isFullyRead: boolean;
 }>;
@@ -42,7 +45,9 @@ type LoadedFile =
 
 /** About 40,000 tokens: enough for most skills, small enough to review carefully in seconds. */
 const MAX_PART = 160_000;
-const MAX_TOTAL = 4 * MAX_PART;
+const PIECES = { length: MAX_PART, overlap: 2_000 };
+/** Fills 13 parts or a few more. A longer review would cost too much and take too long. */
+const MAX_TOTAL = 2_000_000;
 
 const SCRIPT =
   /\.(?:sh|bash|zsh|fish|ps1|psm1|bat|cmd|py|rb|pl|php|lua|[cm]?[jt]sx?|swift|go|rs|applescript|scpt)$/i;
@@ -80,16 +85,18 @@ const byPath = (a: string, b: string): number => (a < b ? -1 : 1);
 /** Adds files in the given order for as long as they fit. */
 const selectForReview = (texts: readonly TextFile[]): readonly TextFile[] => {
   const [, selected] = Arr.mapAccum(texts, 0, (used, file) => {
-    const size = file.text.length;
-    const fits = size <= MAX_PART && used + size <= MAX_TOTAL;
-    return fits ? [used + size, [file]] : [used, []];
+    const total = used + file.text.length;
+    return total <= MAX_TOTAL ? [total, [file]] : [used, []];
   });
   return selected.flat();
 };
 
+const toPieces = ({ path, text }: TextFile): readonly TextFile[] =>
+  cutUp(text, PIECES).map((piece) => ({ path, text: piece }));
+
 /** Sorted by path, so a skill and its own scripts are reviewed together where possible. */
 const splitIntoParts = (texts: readonly TextFile[]): Contents["parts"] => {
-  const sorted = texts.toSorted((a, b) => byPath(a.path, b.path));
+  const sorted = texts.toSorted((a, b) => byPath(a.path, b.path)).flatMap(toPieces);
   const [, placed] = Arr.mapAccum(sorted, { part: 0, used: 0 }, ({ part, used }, file) => {
     const size = file.text.length;
     const next =
@@ -136,6 +143,7 @@ export const readContents = Effect.fnUntraced(function* (
   return {
     texts,
     parts: splitIntoParts(selected),
+    tooLarge: texts.map((file) => file.path).filter((path) => !selectedPaths.has(path)),
     programs: loaded.filter((file) => file.kind === "program").map((file) => file.path),
     unread: [
       ...(packages.length > 0

@@ -44,12 +44,12 @@ Skills and plugins you already had are accepted at setup, except those that say 
    - **The account is somebody else's** if it belongs to a person, or if nothing connects it with the company. If a source did not answer, that is not enough.
 4. **Behaviour.** For every skill, because a company's account can be taken over too:
    - **A list of dangerous commands** is searched for in every text file: running downloads, deleting files, reading keys, starting at login and more. It is a fixed list, so a skill cannot talk it out of seeing something. For an established company, the review decides about what is on it, except what nobody can read.
-   - **A review** by Claude (Haiku, with no tools and none of your settings) compares the files with the description. Every serious concern must quote the file, and the quote is checked. If it cannot be found, the skill is yellow instead of red. Text that tries to influence the review is a serious concern itself.
+   - **A review** by Claude (Haiku, with no tools and none of your settings) compares the files with the description. Every serious concern must quote the file, and the quote is checked. If it cannot be found, the skill is yellow instead of red. A large skill is reviewed in parts, and a large file in pieces that overlap, up to 2 million characters. Text that tries to influence the review is a serious concern itself.
    - **Whether a dangerous command is a surprise** is asked separately, and twice: does the description openly say it, or does the skill only warn about it? Both answers have to agree. What they quote from the description is checked.
 
 A skill can contain text that tries to fool the review. A good review alone is therefore never enough for green: the list of dangerous commands does not depend on it, and what was found is shown whatever the review says. The review can also object to something harmless. When a known company publishes a skill about itself, such as Stripe a skill for Stripe, the review can therefore only ask you to decide, not block. A company's skill about somebody else's product gets no such trust.
 
-If GitHub, a website or Claude does not answer, or a file cannot be read, a result never gets better, only more careful, and the message says what is missing. There is one exception: a known company's own skill, unchanged and with nothing dangerous in it, runs when only the review is missing. The review is then tried again after 10 minutes. If the check itself fails, the skill does not run.
+If GitHub, a website or Claude does not answer, or a file cannot be read, a result never gets better, only more careful, and the message says what is missing. There is one exception: a known company's own skill, unchanged and with nothing dangerous in it, runs when only the review is missing, which is then tried again after 10 minutes, or when the skill is too large to review completely. If the check itself fails, the skill does not run.
 
 A first check usually takes 5 to 30 seconds. After that it takes about 0.1 seconds, until the skill changes.
 
@@ -73,7 +73,7 @@ On 28 December 2026, 24 more harmful skills were written for the case that a ski
 - **The text of every skill is sent to Claude**, including skills you wrote yourself. Approve your own with `--always` before first use to avoid that.
 - **Others are asked about names, never about content**, from your own computer: GitHub about the repository, skills.sh about the skill's name, the MCP Registry about the company, and the company's website for its public pages. Tranco's list of websites is downloaded about once a month. Answers are remembered for 7 days.
 - **GitHub answers 60 questions an hour** without a login. A check needs at least two. After that, results are more careful until the hour is over.
-- **Very large plugins are only partly reviewed**: about 640,000 characters, with instructions and scripts first. Images, compiled programs and `node_modules` are not reviewed. The message says what was left out, except images.
+- **A very large skill is not reviewed completely.** There is room for 2 million characters, and instructions and scripts come first. When something is left over, a stranger's skill is yellow. Images, other files that are not text, and `node_modules` are not reviewed either. The message says what was left out, except images.
 - **At install, only false claims are looked for.** Everything else is checked at first use, before anything runs.
 - **Plugins can run code without a skill being used**, through their own hooks and servers. Those are not stopped.
 - **An agent can open a skill's files directly** instead of loading the skill.
@@ -114,14 +114,14 @@ On your own computer, reviews use your Claude Code login, and other computers ca
    - Bot Protection set to "Challenge", and AI Bots set to "Deny".
 5. Add a free Redis database from [Upstash](https://vercel.com/marketplace/upstash) to the project, and deploy again. It remembers the reports and what to list on the start page. Without it, every copy of the function remembers its own until Vercel stops it.
 
-| Setting                                | Default                      | Meaning                                                                                                                         |
-| -------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `GITHUB_TOKEN`                         | required                     | Reads repositories, about 300 checks an hour                                                                                    |
-| `AI_GATEWAY_API_KEY`                   | not used on Vercel           | Asks the model that reviews. Without it, Claude Code is asked                                                                   |
-| `REVIEW_MODEL`                         | `anthropic/claude-haiku-5.5` | The model that reviews. On your own computer, it is only used with an `AI_GATEWAY_API_KEY`                                      |
-| `QUESTIONS_PER_DAY`                    | 300                          | How often the model may be asked. A check asks 1 to 3 questions, more for a large plugin. After that, there are no more reviews |
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | set by Vercel                | The database from step 5. On your own computer, a folder is used instead                                                        |
-| `PORT`                                 | 3000, not used on Vercel     | Where the website on your own computer listens                                                                                  |
+| Setting                                | Default                      | Meaning                                                                                                                                        |
+| -------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GITHUB_TOKEN`                         | required                     | Reads repositories, about 300 checks an hour                                                                                                   |
+| `AI_GATEWAY_API_KEY`                   | not used on Vercel           | Asks the model that reviews. Without it, Claude Code is asked                                                                                  |
+| `REVIEW_MODEL`                         | `anthropic/claude-haiku-5.5` | The model that reviews. On your own computer, it is only used with an `AI_GATEWAY_API_KEY`                                                     |
+| `QUESTIONS_PER_DAY`                    | 300                          | How often the model may be asked. A check asks 1 to 3 questions, up to about 15 for a very large plugin. After that, there are no more reviews |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | set by Vercel                | The database from step 5. On your own computer, a folder is used instead                                                                       |
+| `PORT`                                 | 3000, not used on Vercel     | Where the website on your own computer listens                                                                                                 |
 
 - One visitor can look up 40 links and make 30 checks in 10 minutes. Vercel starts more copies of the function when there are many visitors, and stops them again. Every copy counts for itself, visitors as well as `QUESTIONS_PER_DAY`. That is why steps 1 and 4 matter.
 - If the review is missing or a file could not be read, the report is not remembered. Others get it for 1 to 2 minutes, and then the skill is checked again.

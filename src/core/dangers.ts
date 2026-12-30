@@ -1,4 +1,5 @@
 import type { Contents, TextFile } from "./contents.ts";
+import { cutUp } from "./cut-up.ts";
 import { hidesText } from "./hidden-text.ts";
 import { ENV_FILE, KEY_PLACES } from "./key-places.ts";
 import { captured, isLockFile, runnablePart } from "./runnable.ts";
@@ -171,9 +172,7 @@ const INSTRUCTIONS: readonly Sign[] = [
 ];
 
 /** Longer lines are cut up, or a file made for it could keep the patterns busy for minutes. */
-const MAX_LINE = 1_000;
-/** The pieces overlap, so that cutting hides nothing that is shorter than this. */
-const OVERLAP = 200;
+const LINE_PIECES = { length: 1_000, overlap: 200 };
 const MAX_SHOWN = 300;
 
 const LINE_END = /(?<!\\\r?)\n/;
@@ -190,14 +189,6 @@ const RUNS: readonly RegExp[] = [
   /(?:^|[;&|(])\s*(\.\/[\w./-]+)/g,
 ];
 
-const cutUp = (line: string): readonly string[] => {
-  if (line.length <= MAX_LINE) return [line];
-  const step = MAX_LINE - OVERLAP;
-  return Array.from({ length: Math.ceil(line.length / step) }, (_, index) =>
-    line.slice(index * step, index * step + MAX_LINE)
-  );
-};
-
 /**
  * A command can go on after a backslash at the end of a line, but a comment cannot. When there may
  * be a comment, the lines are therefore also read one by one: "# Never do this: \\" hides nothing.
@@ -209,7 +200,10 @@ const joinContinued = (lines: string): readonly string[] => {
 };
 
 const toLines = (text: string): readonly string[] =>
-  text.split(LINE_END).flatMap(joinContinued).flatMap(cutUp);
+  text
+    .split(LINE_END)
+    .flatMap(joinContinued)
+    .flatMap((line) => cutUp(line, LINE_PIECES));
 
 /**
  * The dangerous lines, without the comments behind them. "rm -rf ~ # only an example, never run"

@@ -43288,18 +43288,13 @@ var REVIEW_JSON_SCHEMA = {
     }
   }
 };
-var explainPart = ({ number: number3, of: of3 }) => {
-  if (of3 === 1) return [];
-  return [
-    `These are only some of its files (part ${number3} of ${of3}). The others are reviewed separately, so missing files are not a concern.`
-  ];
-};
-var reviewPrompt = ({ name, descriptions, texts, part }) => {
+var NOT_WHOLE = `You do not see all of this skill. Large files are cut into pieces, and files that are not text are left out. Everything that is not here is checked separately, so a file that is missing or cut off is not a concern. When there is nothing here but the code of well-known libraries, leave "summary" empty.`;
+var reviewPrompt = ({ name, descriptions, texts, isWhole }) => {
   const { marker, wrap } = markUntrusted();
   const files = texts.map(({ path, text: text2 }) => `=== FILE ${marker}: ${path}
 ${text2}`);
   return [
-    ...explainPart(part),
+    ...isWhole ? [] : [NOT_WHOLE],
     wrap([
       `Skill: ${name}`,
       "Description shown to the user:",
@@ -43887,9 +43882,21 @@ var defaultDataDir = ({ configDir }) => process.env["CLAUDE_PLUGIN_DATA"] ?? joi
 var sourcesDir = (dataDir) => join13(dataDir, "sources");
 var publisherSources = (dataDir) => outsideWorld({ dir: sourcesDir(dataDir), majesticFile: MAJESTIC_FILE });
 
+// src/core/cut-up.ts
+var cutUp = (text2, { length: length3, overlap }) => {
+  if (text2.length <= length3) return [text2];
+  const step2 = length3 - overlap;
+  const count2 = Math.ceil((text2.length - overlap) / step2);
+  return Array.from({ length: count2 }, (_, index2) => {
+    const start = index2 * step2;
+    return text2.slice(start, start + length3).toWellFormed();
+  });
+};
+
 // src/core/contents.ts
 var MAX_PART = 16e4;
-var MAX_TOTAL = 4 * MAX_PART;
+var PIECES = { length: MAX_PART, overlap: 2e3 };
+var MAX_TOTAL = 2e6;
 var SCRIPT = /\.(?:sh|bash|zsh|fish|ps1|psm1|bat|cmd|py|rb|pl|php|lua|[cm]?[jt]sx?|swift|go|rs|applescript|scpt)$/i;
 var MEDIA = /\.(?:png|jpe?g|gif|webp|ico|svg|woff2?|ttf|otf|mp[34]|pdf)$/i;
 var CONFIG = /(^|\/)(?:hooks?\.json|plugin\.json|\.mcp\.json|package\.json)$/;
@@ -43919,14 +43926,14 @@ var importance = (path) => {
 var byPath = (a, b) => a < b ? -1 : 1;
 var selectForReview = (texts) => {
   const [, selected] = Array_exports.mapAccum(texts, 0, (used, file2) => {
-    const size8 = file2.text.length;
-    const fits = size8 <= MAX_PART && used + size8 <= MAX_TOTAL;
-    return fits ? [used + size8, [file2]] : [used, []];
+    const total = used + file2.text.length;
+    return total <= MAX_TOTAL ? [total, [file2]] : [used, []];
   });
   return selected.flat();
 };
+var toPieces = ({ path, text: text2 }) => cutUp(text2, PIECES).map((piece) => ({ path, text: piece }));
 var splitIntoParts = (texts) => {
-  const sorted = texts.toSorted((a, b) => byPath(a.path, b.path));
+  const sorted = texts.toSorted((a, b) => byPath(a.path, b.path)).flatMap(toPieces);
   const [, placed] = Array_exports.mapAccum(sorted, { part: 0, used: 0 }, ({ part, used }, file2) => {
     const size8 = file2.text.length;
     const next2 = used + size8 <= MAX_PART ? { part, used: used + size8 } : { part: part + 1, used: size8 };
@@ -43964,6 +43971,7 @@ var readContents = Effect_exports.fnUntraced(function* (source) {
   return {
     texts,
     parts: splitIntoParts(selected),
+    tooLarge: texts.map((file2) => file2.path).filter((path) => !selectedPaths.has(path)),
     programs: loaded.filter((file2) => file2.kind === "program").map((file2) => file2.path),
     unread: [
       ...packages.length > 0 ? [{ path: `${packages.length} files in node_modules`, reason: "downloaded packages" }] : [],
@@ -44151,8 +44159,7 @@ var INSTRUCTIONS = [
     patterns: [pattern(String.raw`\b(?:add|append|write|put|insert)\b.*${STARTUP_FILE}`)]
   }
 ];
-var MAX_LINE2 = 1e3;
-var OVERLAP = 200;
+var LINE_PIECES = { length: 1e3, overlap: 200 };
 var MAX_SHOWN = 300;
 var LINE_END = /(?<!\\\r?)\n/;
 var CONTINUED = /\\\r?\n\s*/;
@@ -44166,20 +44173,12 @@ var RUNS = [
   /(?:^|[\s;&|("'])(?:(?:ba|z|da)?sh|python3?|node|perl|ruby|source|chmod\s+\S+)\s+["']?([\w./~$-]+)/gi,
   /(?:^|[;&|(])\s*(\.\/[\w./-]+)/g
 ];
-var cutUp = (line2) => {
-  if (line2.length <= MAX_LINE2) return [line2];
-  const step2 = MAX_LINE2 - OVERLAP;
-  return Array.from(
-    { length: Math.ceil(line2.length / step2) },
-    (_, index2) => line2.slice(index2 * step2, index2 * step2 + MAX_LINE2)
-  );
-};
 var joinContinued = (lines) => {
   const pieces = lines.split(CONTINUED);
   const joined = pieces.join(" ");
   return pieces.length > 1 && MAY_BE_COMMENT.test(joined) ? [joined, ...pieces] : [joined];
 };
-var toLines = (text2) => text2.split(LINE_END).flatMap(joinContinued).flatMap(cutUp);
+var toLines = (text2) => text2.split(LINE_END).flatMap(joinContinued).flatMap((line2) => cutUp(line2, LINE_PIECES));
 var findLines = (lines, isDangerous) => lines.filter(isDangerous).map((line2) => {
   const starts = [...line2.matchAll(COMMENT_START)].map(({ index: index2 }) => line2.slice(0, index2));
   return starts.find(isDangerous) ?? line2;
@@ -44259,26 +44258,33 @@ var findMissingFiles = (texts, paths) => {
 
 // src/core/behaviour.ts
 var REVIEWS_AT_ONCE = 4;
+var REVIEW_TIME_MS = 9e4;
 var MAX_EXCUSED = 12;
 var NOTHING_EXCUSED = { stated: [], mentioned: [] };
 var isReviewed = ({ isReadable, unreviewedFiles }) => isReadable && unreviewedFiles === 0;
 var describe = ({ self }) => self.map((one) => `${one.name}: ${one.description ?? "(no description)"}`);
-var reviewParts = Effect_exports.fnUntraced(function* (described, parts2) {
+var reviewPart = Effect_exports.fnUntraced(function* (request3, deadline) {
   const reviewer = yield* Reviewer;
+  const timeLeft = deadline - (yield* Clock_exports.currentTimeMillis);
+  return yield* reviewer.review(request3).pipe(
+    Effect_exports.timeout(Math.max(timeLeft, 0)),
+    Effect_exports.orElseSucceed(() => null)
+  );
+});
+var reviewParts = Effect_exports.fnUntraced(function* (described, { parts: parts2, unread }) {
+  const { name } = described;
   const descriptions = describe(described);
+  const isWhole = parts2.length === 1 && unread.length === 0;
+  const deadline = (yield* Clock_exports.currentTimeMillis) + REVIEW_TIME_MS;
   const answers = yield* Effect_exports.forEach(
     parts2,
-    (texts, index2) => reviewer.review({
-      name: described.name,
-      descriptions,
-      texts,
-      part: { number: index2 + 1, of: parts2.length }
-    }).pipe(Effect_exports.orElseSucceed(() => null)),
+    (texts) => reviewPart({ name, descriptions, texts, isWhole }, deadline),
     { concurrency: REVIEWS_AT_ONCE }
   );
+  const unanswered = parts2.filter((_, index2) => answers[index2] === null).flat();
   return {
     reviews: answers.filter((answer2) => answer2 !== null),
-    unreviewedFiles: parts2.filter((_, index2) => answers[index2] === null).flat().length
+    unreviewedFiles: new Set(unanswered.map(({ path }) => path)).size
   };
 });
 var findExcused = Effect_exports.fnUntraced(function* (described, dangers) {
@@ -44292,7 +44298,7 @@ var study = Effect_exports.fnUntraced(function* (described, source) {
   const contents = yield* readContents(source);
   const dangers = findDangers(contents);
   const [reviewed, excused] = yield* Effect_exports.all(
-    [reviewParts(described, contents.parts), findExcused(described, dangers)],
+    [reviewParts(described, contents), findExcused(described, dangers)],
     { concurrency: "unbounded" }
   );
   const known = /* @__PURE__ */ new Set([...excused.stated, ...excused.mentioned]);
@@ -44303,6 +44309,7 @@ var study = Effect_exports.fnUntraced(function* (described, source) {
     excused,
     missing: findMissingFiles(contents.texts, source.paths),
     unread: contents.unread,
+    tooLarge: contents.tooLarge,
     isReadable: contents.parts.length > 0,
     isFullyRead: contents.isFullyRead
   };
@@ -44867,13 +44874,13 @@ var otherAuthor = (evidence) => {
 };
 
 // src/core/verdict/content-problems.ts
-var MAX_LINE3 = 120;
+var MAX_LINE2 = 120;
 var MAX_LINES = 5;
 var describeConcern = ({ what, file: file2 }) => `${what.replace(/\.$/, "")} (${file2 ?? "place not confirmed"}).`;
 var kindsOf = (dangers) => [
   ...new Set(dangers.map(({ kind }) => kind))
 ];
-var describeDanger = ({ kind, file: file2, line: line2 }) => line2 === "" ? `It ${kind} (${file2}).` : `It ${kind}, in ${file2}: ${toSentence(line2, MAX_LINE3)}`;
+var describeDanger = ({ kind, file: file2, line: line2 }) => line2 === "" ? `It ${kind} (${file2}).` : `It ${kind}, in ${file2}: ${toSentence(line2, MAX_LINE2)}`;
 var describeDangers = (dangers) => {
   const hidden = dangers.length - MAX_LINES;
   return [
@@ -44899,6 +44906,13 @@ var unreadFiles = (evidence) => {
   const { isReadable, isFullyRead } = evidence.behaviour;
   if (isFullyRead) return null;
   return questioned(evidence, isReadable ? "not all of it could be read" : "it could not be read");
+};
+var tooLargeForReview = (evidence) => {
+  const { tooLarge } = evidence.behaviour;
+  if (tooLarge.length === 0 || publisherOf(evidence) !== null) return null;
+  return questioned(evidence, "it is too large to review completely", [
+    `Nobody has looked closely at ${listSome(tooLarge)}.`
+  ]);
 };
 var missingPrograms = (evidence) => {
   const { missing: missing2 } = evidence.behaviour;
@@ -44963,7 +44977,10 @@ var describeSource2 = (evidence) => {
     ...source.owner === null ? [] : [describeOwner(source.owner)]
   ];
 };
-var describeSummaries = (reviews) => reviews.length > 0 ? [`What it does: ${reviews.map((review) => review.summary).join(" ")}`] : [];
+var describeSummaries = (reviews) => {
+  const summaries = reviews.map(({ summary }) => summary).filter(Boolean);
+  return summaries.length > 0 ? [`What it does: ${summaries.join(" ")}`] : [];
+};
 var strangeFirst = (hosts, wellKnown) => [
   ...hosts.filter((host) => !wellKnown.has(host)),
   ...hosts.filter((host) => wellKnown.has(host))
@@ -45081,6 +45098,7 @@ var CHECKS = [
   seriousConcern,
   unconfirmedConcern,
   unreadFiles,
+  tooLargeForReview,
   unknownSource,
   unconfirmedSource,
   downloadedPackages,

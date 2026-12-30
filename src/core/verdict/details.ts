@@ -56,8 +56,11 @@ const describeSource = (evidence: Evidence): readonly string[] => {
   ];
 };
 
-const describeSummaries = (reviews: readonly Review[]): readonly string[] =>
-  reviews.length > 0 ? [`What it does: ${reviews.map((review) => review.summary).join(" ")}`] : [];
+/** A part of a large skill can be without one, when it only holds libraries. */
+const describeSummaries = (reviews: readonly Review[]): readonly string[] => {
+  const summaries = reviews.map(({ summary }) => summary).filter(Boolean);
+  return summaries.length > 0 ? [`What it does: ${summaries.join(" ")}`] : [];
+};
 
 /** Well-known addresses come last, so they cannot push a strange one out of view. */
 const strangeFirst = (

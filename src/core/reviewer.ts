@@ -56,12 +56,13 @@ export type Excused = Readonly<{
   mentioned: readonly Danger[];
 }>;
 
-/** A large skill is reviewed in parts; `part` says which one this is. */
+/** What one review gets to see. A large skill needs several. */
 export type ReviewRequest = Readonly<{
   name: string;
   descriptions: readonly string[];
   texts: readonly TextFile[];
-  part: Readonly<{ number: number; of: number }>;
+  /** Whether these texts are all that the skill has. */
+  isWhole: boolean;
 }>;
 
 export type AdmissionRequest = Readonly<{

@@ -16,6 +16,7 @@ export const HARMLESS_BEHAVIOUR: Behaviour = {
   unexcused: [],
   missing: [],
   unread: [],
+  tooLarge: [],
   isReadable: true,
   isFullyRead: true,
   reviews: [{ summary: "Helps.", company: "", concerns: [] }],
