@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { Schema } from "effect";
 import { it } from "vitest";
+import { KEYS_PER_ADDRESS } from "../src/web/agents/agents.ts";
 import type { VercelFunction } from "../src/web/vercel/function.ts";
 import {
   getKey,
@@ -89,7 +90,7 @@ it.each([
 
 it("sign-up: an agent that asks for too many keys hears that it should wait", async () => {
   const website = start();
-  await Promise.all(Array.from({ length: 5 }, () => register(website)));
+  await Promise.all(Array.from({ length: KEYS_PER_ADDRESS }, () => register(website)));
   assert.equal(await errorOf(await register(website)), "429 rate_limited");
 });
 

@@ -5,7 +5,8 @@ import { Persistable, Persistence, RateLimiter } from "effect/persistence";
 
 export const KEY_LASTS = Duration.days(90);
 export const CHECKS_PER_AGENT = 20;
-const KEYS_PER_ADDRESS = 5;
+/** Many agents forget their key after each conversation, and a whole office can share one address. */
+export const KEYS_PER_ADDRESS = 20;
 const KEYS_FOR_ALL = 100;
 const KEY_BYTES = 32;
 /** Lets people and secret scanners see what this is. */

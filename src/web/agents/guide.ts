@@ -1,5 +1,5 @@
 import { Duration } from "effect";
-import { CHECKS_PER_AGENT, KEY_LASTS } from "./agents.ts";
+import { CHECKS_PER_AGENT, KEY_LASTS, KEYS_PER_ADDRESS } from "./agents.ts";
 import { AGENT_PATHS } from "./paths.ts";
 
 export const JWT_BEARER = "urn:ietf:params:oauth:grant-type:jwt-bearer";
@@ -8,8 +8,8 @@ const DAYS = Duration.toDays(KEY_LASTS);
 
 const KEEPING = `## Keep the key
 
-Use the same key until it expires. One address only gets a few new keys in an hour. Keep the key out
-of files that you share.
+Use the same key until it expires. Everyone at your IP address shares ${KEYS_PER_ADDRESS} new keys an hour. Keep the
+key out of files that you share.
 
 ## Errors
 

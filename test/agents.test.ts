@@ -62,10 +62,10 @@ it.effect("agents: every copy of the website knows a key, but no storage holds i
   })
 );
 
-it.effect("agents: one address gets five keys in an hour, and others still get theirs", () =>
+it.effect("agents: one address gets twenty keys in an hour, and others still get theirs", () =>
   Effect.gen(function* () {
     const agents = yield* start();
-    yield* times(5, agents.register(HOME));
+    yield* times(20, agents.register(HOME));
     assert.match((yield* refusal(agents.register(HOME))) ?? "", /Too many new keys/);
     assert.equal(yield* refusal(agents.register("203.0.113.8")), null);
     yield* TestClock.adjust("1 hour");

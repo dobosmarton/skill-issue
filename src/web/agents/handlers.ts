@@ -6,7 +6,7 @@ import { LinkProblem } from "../api.ts";
 import type { TooManyChecks } from "../api.ts";
 import { Checks } from "../checks.ts";
 import { takeTurn, visitorOf } from "../visitor-limits.ts";
-import { AgentProblem, Agents } from "./agents.ts";
+import { AgentProblem, Agents, KEYS_PER_ADDRESS } from "./agents.ts";
 import type { Agent } from "./agents.ts";
 import { describeReport, listSkills } from "./answers.ts";
 import { originOf } from "./origin.ts";
@@ -19,8 +19,7 @@ const IMITATED_WEBSITE =
 const HOW_TO_GET_ONE =
   "The tool get_key makes one for you. It is free, opens no account, and asks nothing about you or your user.";
 const NEEDS_KEY = `There is no result from an earlier day for this version, and a new check needs a key. ${HOW_TO_GET_ONE}`;
-const KEEP_KEY =
-  "Give this to check_skill as key, and use it for all checks. There are only a few new keys in an hour.";
+const KEEP_KEY = `Give this to check_skill as key, and use it for all checks. Everyone at your IP address shares ${KEYS_PER_ADDRESS} new keys an hour.`;
 
 const BEARER = /^Bearer +(\S+)$/i;
 

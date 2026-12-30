@@ -6,6 +6,7 @@ import { McpClient, McpProtocol } from "effect/ai";
 import type { McpSchema } from "effect/ai";
 import { FetchHttpClient } from "effect/http";
 import { TestClock } from "effect/testing";
+import { KEYS_PER_ADDRESS } from "../src/web/agents/agents.ts";
 import { CheckResult, SkillList } from "../src/web/agents/answers.ts";
 import type { Target } from "../src/web/api.ts";
 import { targetOf } from "../src/web/page/place.ts";
@@ -167,7 +168,7 @@ it.live("mcp: without a key, an agent can read what was checked on an earlier da
 it.live("mcp: one address does not get key after key", () =>
   Effect.gen(function* () {
     const call = yield* connect(startFunction(createWorld()));
-    yield* Effect.forEach(Array.from({ length: 5 }), () => call("get_key", {}));
+    yield* Effect.forEach(Array.from({ length: KEYS_PER_ADDRESS }), () => call("get_key", {}));
     assert.match(refusalOf(yield* call("get_key", {})), /Too many new keys/);
   })
 );
